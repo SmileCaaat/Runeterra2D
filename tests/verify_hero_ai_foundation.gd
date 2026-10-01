@@ -96,6 +96,16 @@ func _initialize() -> void:
 	intent_ctx.now_seconds = 0.2
 	var switched := intent.think(intent_ctx)
 	var hysteresis_ok := first.action_id == &"skill_r" and kept.action_id == &"skill_r" and kept.generation == first.generation and switched.action_id == &"skill_w" and switched.generation != first.generation
+	var hold_kit := FixedKit.new()
+	hold_kit.scores = {&"hold": 40.0}
+	var hold_brain := HeroBrain.new()
+	hold_brain.configure(AIArchetypeEvaluator.new(), hold_kit)
+	var hold_ctx := _context(target, juggernaut, 1.0)
+	var held := hold_brain.think(hold_ctx)
+	hold_kit.scores = {&"hold": 40.0, &"basic_attack": 42.0}
+	hold_ctx.now_seconds = 0.1
+	var exited_hold := hold_brain.think(hold_ctx)
+	var hold_exit_ok := held.action_id == &"hold" and exited_hold.action_id == &"basic_attack"
 	fixed.scores = {&"skill_r": 100.0, &"skill_w": 60.0}
 	intent_ctx.now_seconds = 0.5
 	intent_ctx.block_action(&"skill_r", "casting")
@@ -212,9 +222,9 @@ func _initialize() -> void:
 	var fleeing_outcome: Dictionary = fleeing_ctx.outcome_evaluations.get(&"ryze_r_engage", {})
 	var fleeing_allow_ok := bool(fleeing_outcome.get(&"accepted", false)) and _has(outcome_brain.last_candidates, &"ryze_r_engage") and fleeing_outcome.has(&"net_gain")
 
-	var passed := distant_ok and close_ok and ideal_ok and execute_ok and empowered_ok and hysteresis_ok and filter_ok and e_w_ok and warp_slot_ok and slot_gate_ok
+	var passed := distant_ok and close_ok and ideal_ok and execute_ok and empowered_ok and hysteresis_ok and hold_exit_ok and filter_ok and e_w_ok and warp_slot_ok and slot_gate_ok
 	passed = passed and anti_dive_ok and root_reassess_ok and rooted_escape_ok and reposition_threshold_ok and closing_reject_ok and debug_values_ok and fleeing_allow_ok
-	print("HERO_AI_FOUNDATION far=%s close=%s ideal=%s execute=%s empowered=%s hysteresis=%s filter=%s e_w=%s slot=%s/%s fast_chase_w=%s rooted_reassess=%s rooted_escape=%s reposition_threshold=%s closing_r_rejected=%s fleeing_r_allowed=%s metrics=%s" % [distant_ok, close_ok, ideal_ok, execute_ok, empowered_ok, hysteresis_ok, filter_ok, e_w_ok, warp_slot_ok, slot_gate_ok, anti_dive_ok, root_reassess_ok, rooted_escape_ok, reposition_threshold_ok, closing_reject_ok, fleeing_allow_ok, debug_values_ok])
+	print("HERO_AI_FOUNDATION far=%s close=%s ideal=%s execute=%s empowered=%s hysteresis=%s hold_exit=%s filter=%s e_w=%s slot=%s/%s fast_chase_w=%s rooted_reassess=%s rooted_escape=%s reposition_threshold=%s closing_r_rejected=%s fleeing_r_allowed=%s metrics=%s" % [distant_ok, close_ok, ideal_ok, execute_ok, empowered_ok, hysteresis_ok, hold_exit_ok, filter_ok, e_w_ok, warp_slot_ok, slot_gate_ok, anti_dive_ok, root_reassess_ok, rooted_escape_ok, reposition_threshold_ok, closing_reject_ok, fleeing_allow_ok, debug_values_ok])
 	target.queue_free()
 	quit(0 if passed else 1)
 

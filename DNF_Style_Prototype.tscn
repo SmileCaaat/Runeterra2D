@@ -32,8 +32,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/battle_hud.tscn" id="32_battle_hud"]
 [ext_resource type="Script" uid="uid://bq5564jbeieq2" path="res://scripts/characters/garen_model_animator.gd" id="33_garen_model_animator"]
 [ext_resource type="Script" uid="uid://ovl5floywgdp" path="res://scripts/presentation/mesh_outline_highlight_3d.gd" id="34_outline"]
-
-[ext_resource type="Script" path="res://scripts/combat/battle_control_coordinator.gd" id="35_control"]
+[ext_resource type="Script" uid="uid://bqr315oa831xj" path="res://scripts/combat/battle_control_coordinator.gd" id="35_control"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_qf7t4"]
 sky_top_color = Color(0.11372549, 0.15294118, 0.21960784, 1)
@@ -576,7 +575,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.5)
 [node name="DepthLaneFar" type="Marker3D" parent="Markers" unique_id=1365935374]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4.5)
 
-[node name="BattleControlCoordinator" type="Node" parent="."]
+[node name="BattleControlCoordinator" type="Node" parent="." unique_id=380546558]
 script = ExtResource("35_control")
 
 [node name="BattleHUD" parent="." unique_id=936934129 instance=ExtResource("32_battle_hud")]

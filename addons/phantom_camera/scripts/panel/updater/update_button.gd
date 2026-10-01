@@ -59,8 +59,9 @@ func _request_request_completed(result: int, response_code: int, headers: Packed
 	var current_version: String = editor_plugin.get_version()
 
 	# Work out the next version from the releases information on GitHub
-	var response: Array = JSON.parse_string(body.get_string_from_utf8())
-	if typeof(response) != TYPE_ARRAY: return
+	var parsed_response: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(parsed_response) != TYPE_ARRAY: return
+	var response: Array = parsed_response
 
 	# GitHub releases are in order of creation, not order of version
 	var versions: Array = response.filter(func(release):

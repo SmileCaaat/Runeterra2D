@@ -66,9 +66,10 @@
 
 ## 已接入美术资源
 
+- 普攻与 Q/W/E 的实战视觉已切换到 `res://scenes/vfx/ryze_replicas/` 的 Concat 迁入场景；普攻/Q/E 的新场景只跟随控制器已有的弹道与目标，不参与碰撞或结算。W 的视觉命中点同步原施法事件，控制时间仍来自 `CombatDatabase`。E 每一跳播放对应飞行、命中与减益计时表现。R 保留原落地、Winddown 与落雷表现，并在原引导上叠加 `Start_Ally` / `End_Ally`。具体场景和预览入口见 [ryze-archive-delivery.md](../vfx/ryze-archive-delivery.md)。
 - 角色本体当前使用 `res://assets/characters/rune_mage_ryze_3d/rune_mage_ryze.glb`，由 `RyzeModel` 的语义状态机驱动；`idle → Idle1`、`run → Run_Normal`、`attack1/2/3 → Attack1/2/3`、`crit → Crit`、`spell1/2/3 → Spell1/2/3`、`spell4 → Spell4_Idle`、`spell4_winddown → Ryze_Spell4_Winddown.anm`、`taunt → Taunt`、`death → Death`。`taunt` 是预留给项目 T 槽位的角色动画；它不是对当前 PC 技能组存在 T 技能的声明。
 - 瑞兹角色本体序列帧（原 21 个状态、501 帧）及其生成工具已在无引用审计后删除；本体动画由 `RyzeModel` 的 GLB 状态机驱动，普攻与 Q/W/E 事件直接使用秒制时序。
-- 技能序列帧、普攻法球、护盾、图标、觉醒语音和原画已复制到 `res://assets/vfx/ryze_skills/`，并由 `build_ryze_skill_vfx.gd` 生成 `ryze_skill_vfx_frames.tres`：`basic_attack`（12 帧）、`Ryze_Shield`（32 帧循环，Screen/滤色材质）、`Spell1_Q`、`Spell2_W`、`Spell3_E`、`Spell4_R_winddown`、`W_loop`、`T_Buff` 与 `impact`。
+- 原有技能序列帧、普攻法球、护盾、图标、觉醒语音和原画保留在 `res://assets/vfx/ryze_skills/`；当前实战普攻/Q/W/E 使用上条所述 Concat 场景，SpriteFrames 仍供护盾、TBuff、RWinddown 等资源使用。该图集由 `build_ryze_skill_vfx.gd` 生成 `ryze_skill_vfx_frames.tres`，含 `Ryze_Shield`（32 帧循环，Screen/滤色材质）、`Spell4_R_winddown`、`T_Buff` 等序列。
 - `W_loop` 在命中后随通用禁锢计时器播放，到时立即停止；禁锢状态由 `CombatUnitInstance.apply_root()` 统一记录，所有继承该战斗单位基类且在移动循环读取 `tick_root()` 的英雄、怪物与训练目标均会停止移动。禁锢不禁止普攻或施法。W 的控制时长位于 `ryze_w_root` 独立等级数据，不再和伤害行耦合。觉醒 Cut-In 已接入 `awakening_cutin_profiles.csv` 的 `ryze_desperate_power_awaken`。
 - 瑞兹体型与盖伦相同；角色 `pixel_size`、逻辑脚底锚点与受击高度将复用盖伦的同量级标尺，不能仅按瑞兹图集的像素尺寸自动放大或缩小。
 - 普攻动作的语义连段固定为 `attack1 → attack2 → attack3 → crit`；当前 GLB 本体分别映射为 `Attack1/2/3/Crit`。法球仍使用 `basic_attack`，其射程、速度、碰撞宽度与命中时机仍须通过基础攻击 hit profile 接线。

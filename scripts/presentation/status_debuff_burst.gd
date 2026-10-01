@@ -5,6 +5,9 @@ const FRAMES := preload("res://assets/vfx/status/armor_shred/armor_shred_burst_f
 const METAL_HATCH := preload("res://addons/Sound FX Starter Pack Vol. 1/Motions and Impacts/Impact Metal Hatch.wav")
 const OVERWHELM_ICON := preload("res://assets/icons/status/overwhelm.png")
 const MAGIC_RESIST_ICON := preload("res://assets/icons/status/MagicResistanceReduction.png")
+const OVERWHELM_ICON_SOURCE_SIZE := Vector2(1000.0, 1000.0)
+const MAGIC_RESIST_ICON_SOURCE_SIZE := Vector2(500.0, 500.0)
+const STATUS_ICON_AUTHORED_PIXEL_SIZE := 0.00042
 const LIBRARY_SPARKS := preload("res://addons/vfx_library/effects/sparks.tscn")
 
 var burst_frames: AnimatedSprite3D
@@ -40,7 +43,7 @@ func _ready() -> void:
 	icon = Sprite3D.new()
 	icon.texture = OVERWHELM_ICON
 	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	icon.pixel_size = 0.00042
+	icon.pixel_size = _compensated_icon_pixel_size(OVERWHELM_ICON)
 	icon.no_depth_test = true
 	icon.render_priority = 47
 	icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -107,6 +110,7 @@ func _play_status_burst(icon_texture: Texture2D, physical: bool) -> void:
 		sparks_sprite.visible = false
 		sparks_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	icon.texture = icon_texture
+	icon.pixel_size = _compensated_icon_pixel_size(icon_texture)
 	icon.visible = true
 	icon.position = Vector3(0.0, 1.10, 0.04)
 	icon.scale = Vector3.ONE * 0.396
@@ -138,3 +142,10 @@ func _play_library_sparks() -> void:
 	sparks_sprite.position = Vector3(0.0, 1.10, 0.08)
 	sparks_sprite.visible = true
 	sparks_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+func _compensated_icon_pixel_size(texture: Texture2D) -> float:
+	if texture == null or texture.get_width() <= 0:
+		return STATUS_ICON_AUTHORED_PIXEL_SIZE
+	var source_size := OVERWHELM_ICON_SOURCE_SIZE if texture == OVERWHELM_ICON else MAGIC_RESIST_ICON_SOURCE_SIZE
+	return STATUS_ICON_AUTHORED_PIXEL_SIZE * source_size.x / float(texture.get_width())

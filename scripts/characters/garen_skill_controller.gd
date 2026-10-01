@@ -1635,7 +1635,6 @@ func _apply_combat_data() -> bool:
 		push_error("GarenSkillController requires breaker_speed move modifier")
 		return false
 
-	var breaker := _definition(SKILL_BREAKER)
 	var perseverance := combat_database.get_skill(&"garen_perseverance")
 	var perseverance_effect := _effect(&"perseverance_regen")
 	if perseverance == null or perseverance_effect == null:
@@ -1670,7 +1669,6 @@ func _apply_combat_data() -> bool:
 	breaker_silence_duration = breaker_silence_effect.control_duration
 	breaker_cooldown = breaker_rank_data.cooldown
 
-	var black_sail := _definition(SKILL_BLACK_SAIL)
 	var black_sail_buff := combat_database.get_buff(&"black_sail")
 	var black_sail_rank := get_skill_rank(SKILL_BLACK_SAIL)
 	var black_sail_rank_data := combat_database.get_skill_rank(&"garen_black_sail", black_sail_rank)
@@ -1829,7 +1827,7 @@ func _effect(effect_id: StringName) -> SkillEffectDefinition:
 	return null
 
 
-func _modifier_value(buff_id: StringName, stat_id: StringName, fallback: float) -> float:
+func _modifier_value(buff_id: StringName, stat_id: StringName, _fallback: float) -> float:
 	var modifier := combat_database.get_buff_modifier(buff_id, stat_id) if combat_database != null else null
 	if modifier == null:
 		push_error("Garen requires buff modifier %s/%s" % [buff_id, stat_id])
@@ -1847,7 +1845,7 @@ func _skill_windup_animation(skill_index: int, fallback: StringName) -> StringNa
 	return definition.windup_animation_name if definition != null and not definition.windup_animation_name.is_empty() else fallback
 
 
-func _skill_float(skill_index: int, property_name: StringName, fallback: float) -> float:
+func _skill_float(skill_index: int, property_name: StringName, _fallback: float) -> float:
 	var definition := _definition(skill_index)
 	if definition == null:
 		push_error("Garen requires skill slot %d for %s" % [skill_index, property_name])
@@ -1879,6 +1877,8 @@ func _apply_asset_profile(effect: AnimatedSprite3D, audio: AudioStreamPlayer3D, 
 	effect.scale = profile.scale
 	effect.offset = profile.offset
 	effect.pixel_size = profile.pixel_size
+	if not _apply_vfx_atlas_scale(effect):
+		return false
 	effect.render_priority = profile.render_priority
 	effect.no_depth_test = profile.no_depth_test
 	if not profile.shader_material_path.is_empty():
@@ -1915,11 +1915,58 @@ func _apply_sprite_asset_profile(effect: AnimatedSprite3D, asset_id: StringName)
 	effect.scale = profile.scale
 	effect.offset = profile.offset
 	effect.pixel_size = profile.pixel_size
+	if not _apply_vfx_atlas_scale(effect):
+		return
 	if effect.sprite_frames != null:
 		var source_frame_rate := effect.sprite_frames.get_animation_speed(effect.animation)
 		effect.speed_scale = passive_vfx_frame_rate / maxf(source_frame_rate, 0.01)
 	effect.render_priority = profile.render_priority
 	effect.no_depth_test = profile.no_depth_test
+
+
+## Preserves source VFX dimensions and profile anchors when an atlas is imported
+## smaller. Sprite3D offset is in texture pixels, while pixel_size is world size.
+func _apply_vfx_atlas_scale(effect: AnimatedSprite3D) -> bool:
+	if effect == null or effect.sprite_frames == null or not effect.sprite_frames.has_animation(effect.animation):
+		push_error("Garen VFX scale compensation requires an assigned animation")
+		return false
+	var frame_index := clampi(effect.frame, 0, effect.sprite_frames.get_frame_count(effect.animation) - 1)
+	var frame_texture := effect.sprite_frames.get_frame_texture(effect.animation, frame_index)
+	if not frame_texture is AtlasTexture:
+		return true
+	var atlas_texture := frame_texture as AtlasTexture
+	if atlas_texture.atlas == null:
+		push_error("Garen VFX scale compensation found an atlas frame without a texture")
+		return false
+	var metadata_path := String(atlas_texture.atlas.resource_path).get_base_dir().path_join("spritesheet.json")
+	var file := FileAccess.open(metadata_path, FileAccess.READ)
+	if file == null:
+		push_error("Garen VFX source frame metadata is missing: %s" % metadata_path)
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary:
+		push_error("Garen VFX source frame metadata is invalid: %s" % metadata_path)
+		return false
+	var raw_frames: Variant = (parsed as Dictionary).get("frames", {})
+	var first_entry: Dictionary = {}
+	if raw_frames is Dictionary:
+		for key: String in raw_frames:
+			first_entry = raw_frames[key] as Dictionary
+			break
+	elif raw_frames is Array and not raw_frames.is_empty():
+		first_entry = raw_frames[0] as Dictionary
+	var source_rect: Dictionary = first_entry.get("frame", {})
+	var source_size := Vector2(float(source_rect.get("w", 0.0)), float(source_rect.get("h", 0.0)))
+	if source_size.x <= 0.0 or source_size.y <= 0.0:
+		push_error("Garen VFX source frame metadata has no frame size: %s" % metadata_path)
+		return false
+	var region_scale := atlas_texture.region.size / source_size
+	if region_scale.x <= 0.0 or region_scale.y <= 0.0:
+		push_error("Garen VFX atlas frame has invalid region scale: %s" % effect.animation)
+		return false
+	effect.pixel_size /= (region_scale.x + region_scale.y) * 0.5
+	effect.offset = Vector2(effect.offset.x * region_scale.x, effect.offset.y * region_scale.y)
+	return true
 
 
 func _record_buff(buff_id: StringName, active: bool) -> void:

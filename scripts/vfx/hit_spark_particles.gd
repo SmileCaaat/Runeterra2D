@@ -7,6 +7,7 @@ const SYSTEM_CONFIG := preload("res://assets/vfx/hit/hit_impact_system.tres")
 const SHEET_COLUMNS := 4
 const SHEET_ROWS := 4
 const FRAME_COUNT := SHEET_COLUMNS * SHEET_ROWS
+const HIT_TEXTURE_SOURCE_SIZE := Vector2(4096.0, 4096.0)
 
 var burst_count := 0
 var last_critical := false
@@ -31,7 +32,7 @@ func _ready() -> void:
 	hit_sprite.hframes = SHEET_COLUMNS
 	hit_sprite.vframes = SHEET_ROWS
 	hit_sprite.frame = 0
-	hit_sprite.pixel_size = SYSTEM_CONFIG.normal_sequence_pixel_size
+	hit_sprite.pixel_size = _compensated_pixel_size(SYSTEM_CONFIG.normal_sequence_pixel_size)
 	hit_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	hit_sprite.shaded = false
 	hit_sprite.no_depth_test = true
@@ -65,7 +66,8 @@ func burst(
 	var play_physical_sequence := not String(hit_profile_id).begins_with("ryze_")
 	if play_physical_sequence:
 		hit_sprite.texture = CRITICAL_HIT_TEXTURE if critical else NORMAL_HIT_TEXTURE
-		hit_sprite.pixel_size = SYSTEM_CONFIG.critical_sequence_pixel_size if critical else SYSTEM_CONFIG.normal_sequence_pixel_size
+		var authored_pixel_size := SYSTEM_CONFIG.critical_sequence_pixel_size if critical else SYSTEM_CONFIG.normal_sequence_pixel_size
+		hit_sprite.pixel_size = _compensated_pixel_size(authored_pixel_size)
 		hit_sprite.flip_h = impact_direction.x < 0.0
 		hit_sprite.frame = 0
 		hit_sprite.visible = true
@@ -95,3 +97,9 @@ func _resolve_procedural_profile(hit_profile_id: StringName, critical: bool) -> 
 	if critical:
 		return SYSTEM_CONFIG.critical_profile_id
 	return SYSTEM_CONFIG.hit_profile_map.get(hit_profile_id, &"normal")
+
+
+func _compensated_pixel_size(authored_pixel_size: float) -> float:
+	if hit_sprite == null or hit_sprite.texture == null or hit_sprite.texture.get_width() <= 0:
+		return authored_pixel_size
+	return authored_pixel_size * HIT_TEXTURE_SOURCE_SIZE.x / float(hit_sprite.texture.get_width())

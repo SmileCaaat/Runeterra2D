@@ -93,13 +93,13 @@ func _rule(id: StringName, fallback: Variant) -> Variant:
 
 
 func _load_sheet(path: String) -> Texture2D:
-	# Loading from an Image keeps this lightweight atlas usable immediately after
-	# an external PNG replacement, without depending on an editor reimport pass.
-	var image := Image.load_from_file(ProjectSettings.globalize_path(path))
-	return ImageTexture.create_from_image(image) if image != null else null
+	# Load the imported resource so its size limit can reduce GPU texture memory.
+	return load(path) as Texture2D
 
 
 class DamageEntry extends Node3D:
+	const DAMAGE_SHEET_SOURCE_SIZE := Vector2(1000.0, 667.0)
+
 	var active := false
 	var age := 0.0
 	var _duration := 0.42
@@ -133,8 +133,8 @@ class DamageEntry extends Node3D:
 	func show_number(value: int, row: int, is_critical: bool, settings: Dictionary) -> void:
 		var characters := str(value)
 		_start(is_critical, settings)
-		var pixel_size := float(settings.pixel_size)
-		var spacing := DIGIT_CELL_SIZE.x * pixel_size * 0.87
+		var authored_pixel_size := float(settings.pixel_size)
+		var spacing := DIGIT_CELL_SIZE.x * authored_pixel_size * 0.87
 		var total_width := (characters.length() - 1) * spacing
 		for glyph_index: int in _glyphs.size():
 			var glyph := _glyphs[glyph_index]
@@ -143,7 +143,7 @@ class DamageEntry extends Node3D:
 				continue
 			var digit := int(characters.substr(glyph_index, 1))
 			glyph.texture = _atlas(_color_sheet, Rect2(digit * DIGIT_CELL_SIZE.x, row * DIGIT_CELL_SIZE.y, DIGIT_CELL_SIZE.x, DIGIT_CELL_SIZE.y))
-			glyph.pixel_size = pixel_size
+			glyph.pixel_size = _compensated_pixel_size(_color_sheet, authored_pixel_size)
 			glyph.position = Vector3(glyph_index * spacing - total_width * 0.5, 0.0, 0.0)
 
 	func show_miss(settings: Dictionary) -> void:
@@ -153,7 +153,7 @@ class DamageEntry extends Node3D:
 			glyph.visible = glyph_index == 0
 			if glyph.visible:
 				glyph.texture = _atlas(_miss_sheet, MISS_REGION)
-				glyph.pixel_size = float(settings.pixel_size)
+				glyph.pixel_size = _compensated_pixel_size(_miss_sheet, float(settings.pixel_size))
 				glyph.position = Vector3.ZERO
 
 	func _start(is_critical: bool, settings: Dictionary) -> void:
@@ -194,8 +194,19 @@ class DamageEntry extends Node3D:
 	func _atlas(sheet: Texture2D, region: Rect2) -> AtlasTexture:
 		var atlas := AtlasTexture.new()
 		atlas.atlas = sheet
-		atlas.region = region
+		var region_scale := Vector2(
+			float(sheet.get_width()) / DAMAGE_SHEET_SOURCE_SIZE.x,
+			float(sheet.get_height()) / DAMAGE_SHEET_SOURCE_SIZE.y
+		)
+		atlas.region = Rect2(region.position * region_scale, region.size * region_scale)
 		return atlas
+
+	func _compensated_pixel_size(sheet: Texture2D, authored_pixel_size: float) -> float:
+		if sheet == null or sheet.get_width() <= 0:
+			return authored_pixel_size
+		var ratio_x := float(sheet.get_width()) / DAMAGE_SHEET_SOURCE_SIZE.x
+		var ratio_y := float(sheet.get_height()) / DAMAGE_SHEET_SOURCE_SIZE.y
+		return authored_pixel_size / ((ratio_x + ratio_y) * 0.5)
 
 	func _set_alpha(alpha: float) -> void:
 		for glyph: Sprite3D in _glyphs:

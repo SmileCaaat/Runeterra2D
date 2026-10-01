@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/vfx/ryze_replicas/e_preview.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/vfx/ryze_replicas/preview_camera.gd" id="2_cam"]
+
+[sub_resource type="Environment" id="Env_preview"]
+background_mode = 1
+background_color = Color(0.33, 0.34, 0.36, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.47, 0.5, 1)
+ambient_light_energy = 0.4
+glow_enabled = true
+glow_intensity = 0.85
+glow_strength = 0.9
+glow_bloom = 0.12
+glow_hdr_threshold = 0.55
+glow_hdr_scale = 1.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_Ground"]
+albedo_color = Color(0.11, 0.12, 0.14, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_Ground"]
+size = Vector2(16, 16)
+
+[node name="E_Preview" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_preview")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(0.939693, -0.17101, 0.296198, 0, 0.866025, 0.5, -0.34202, -0.469846, 0.813798, 1.6, 1.9, 2.4)
+current = true
+script = ExtResource("2_cam")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.81915206, -0.43938506, 0.36868784, 0, 0.64278764, 0.76604444, -0.57357645, -0.62750685, 0.5265408, 0, 0, 0)
+
+[node name="Cast" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.2)
+
+[node name="Missile" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 3.2)
+
+[node name="Impact" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -3.2)
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+material_override = SubResource("Mat_Ground")
+mesh = SubResource("Mesh_Ground")

@@ -133,8 +133,8 @@ func _weighted_state_value(ctx: HeroAIContext, features: Dictionary) -> float:
 	for feature: StringName in [&"position_value", &"output_opportunity", &"threat", &"control_opportunity"]:
 		var weight := float(weights.get(feature, 0.0))
 		total_weight += weight
-		var sign := -1.0 if feature == &"threat" else 1.0
-		value += float(features.get(feature, 0.0)) * weight * sign
+		var value_sign := -1.0 if feature == &"threat" else 1.0
+		value += float(features.get(feature, 0.0)) * weight * value_sign
 	return value / maxf(total_weight, 0.001) * 100.0
 
 

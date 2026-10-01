@@ -9,6 +9,11 @@ const BASIC_PROJECTILE_ANCHOR_JSON := "res://assets/vfx/ryze_skills/projectile/s
 const Q_PROJECTILE_ANCHOR_JSON := "res://assets/vfx/ryze_skills/Spell1_Q/spritesheet.json"
 const IMPACT_ANCHOR_JSON := "res://assets/vfx/ryze_skills/impact/spritesheet.json"
 const E_PROJECTILE_ANCHOR_JSON := "res://assets/vfx/ryze_skills/Spell3_E/spritesheet.json"
+const ARCHIVE_BASIC_VFX := preload("res://scenes/vfx/ryze_replicas/basic_attack_preview.tscn")
+const ARCHIVE_Q_VFX := preload("res://scenes/vfx/ryze_replicas/q_preview.tscn")
+const ARCHIVE_W_VFX := preload("res://scenes/vfx/ryze_replicas/w_preview.tscn")
+const ARCHIVE_E_VFX := preload("res://scenes/vfx/ryze_replicas/e_preview.tscn")
+const ARCHIVE_R_VFX := preload("res://scenes/vfx/ryze_replicas/r_preview.tscn")
 const DEFAULT_PIXEL_SIZE := 0.004
 const DEFAULT_IMPACT_CONTACT_Y_BIAS := 0.0
 const DEFAULT_E_LAUNCH_Y_BIAS := 0.8
@@ -85,9 +90,6 @@ var r_winddown_authored_position := Vector3.ZERO
 var r_winddown_authored_scale := Vector3.ONE
 var supercharge_mesh_afterimage: Node
 var e_orb_from_center_px := Vector2(126.5, 622.5)
-var _r_landing_resolving: bool:
-	get: return skill_controller.r_landing_resolving
-	set(value): skill_controller.r_landing_resolving = value
 var _r_landing_zapped: Dictionary:
 	get: return skill_controller.r_landing_zapped
 	set(value): skill_controller.r_landing_zapped = value
@@ -208,6 +210,56 @@ func _apply_vfx_canvas_anchor(sprite: AnimatedSprite3D, json_path: String) -> vo
 	sprite.offset = Vector2(width * 0.5 - origin_x, origin_y - height * 0.5)
 
 
+## Restores authored world size and anchor placement after atlas downscaling.
+## Sprite3D offsets are measured in texture pixels, so both pixel_size and offset
+## must use the imported frame's scale while its world-space result stays fixed.
+func _apply_vfx_atlas_scale(sprite: AnimatedSprite3D) -> Vector2:
+	var region_scale := _vfx_atlas_region_scale(sprite)
+	if region_scale.x <= 0.0 or region_scale.y <= 0.0:
+		if sprite != null:
+			sprite.visible = false
+		return Vector2.ZERO
+	var average_ratio := (region_scale.x + region_scale.y) * 0.5
+	sprite.pixel_size /= average_ratio
+	sprite.offset = Vector2(sprite.offset.x * region_scale.x, sprite.offset.y * region_scale.y)
+	sprite.set_meta(&"vfx_atlas_region_scale", region_scale)
+	return region_scale
+
+
+func _vfx_atlas_region_scale(sprite: AnimatedSprite3D) -> Vector2:
+	if sprite == null or sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(sprite.animation):
+		push_error("Ryze VFX scale metadata requires an assigned SpriteFrames animation")
+		return Vector2.ZERO
+	var frame_index := clampi(sprite.frame, 0, sprite.sprite_frames.get_frame_count(sprite.animation) - 1)
+	var frame_texture := sprite.sprite_frames.get_frame_texture(sprite.animation, frame_index) as AtlasTexture
+	if frame_texture == null or frame_texture.atlas == null:
+		push_error("Ryze VFX scale metadata requires an AtlasTexture frame: %s" % sprite.animation)
+		return Vector2.ZERO
+	var metadata_path := String(frame_texture.atlas.resource_path).get_base_dir().path_join("spritesheet.json")
+	var file := FileAccess.open(metadata_path, FileAccess.READ)
+	if file == null:
+		push_error("Ryze VFX source frame metadata is missing: %s" % metadata_path)
+		return Vector2.ZERO
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary:
+		push_error("Ryze VFX source frame metadata is invalid: %s" % metadata_path)
+		return Vector2.ZERO
+	var raw_frames: Variant = (parsed as Dictionary).get("frames", null)
+	var first_entry: Dictionary = {}
+	if raw_frames is Dictionary:
+		for key: String in raw_frames:
+			first_entry = raw_frames[key] as Dictionary
+			break
+	elif raw_frames is Array and not raw_frames.is_empty():
+		first_entry = raw_frames[0] as Dictionary
+	var source_rect: Dictionary = first_entry.get("frame", {})
+	var source_size := Vector2(float(source_rect.get("w", 0.0)), float(source_rect.get("h", 0.0)))
+	if source_size.x <= 0.0 or source_size.y <= 0.0:
+		push_error("Ryze VFX source frame metadata has no frame size: %s" % metadata_path)
+		return Vector2.ZERO
+	return frame_texture.region.size / source_size
+
+
 func _bind_self_vfx_anchors() -> void:
 	if shield == null:
 		shield = get_node_or_null("Shield") as AnimatedSprite3D
@@ -227,6 +279,9 @@ func _bind_self_vfx_anchors() -> void:
 		t_buff.sprite_frames = VFX_FRAMES
 	if t_buff_flip != null:
 		t_buff_flip.sprite_frames = VFX_FRAMES
+	for sprite: AnimatedSprite3D in [shield, shield_flip, t_buff, t_buff_flip]:
+		if sprite != null:
+			_apply_vfx_atlas_scale(sprite)
 
 
 func _hide_self_vfx_nodes() -> void:
@@ -315,7 +370,6 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_target := target.global_position - global_position
 	to_target.y = 0.0
-	var distance := to_target.length()
 	_face(to_target)
 	_update_ai_decision(delta)
 	_execute_ai_decision(ai_decision)
@@ -931,17 +985,98 @@ func _launch_projectile(victim: CharacterBody3D, animation: StringName, speed: f
 	skill_controller.launch_projectile(victim, animation, speed, payload)
 
 
-func _create_projectile(payload: StringName, animation: StringName) -> AnimatedSprite3D:
+func _create_projectile(payload: StringName, _animation: StringName) -> AnimatedSprite3D:
 	var template := _projectile_template(payload)
 	if template == null:
 		push_error("Ryze projectile template missing for %s" % payload)
 		return null
 	var projectile := template.duplicate() as AnimatedSprite3D
-	projectile.visible = true
+	projectile.visible = false
 	projectile.set_meta(&"authored_offset", projectile.offset)
 	get_tree().current_scene.add_child(projectile)
 	projectile.global_position = _projectile_origin(payload)
 	return projectile
+
+
+## Creates one archived emitter scene as a presentation-only runtime effect.
+## Preview cameras, lights, environments, and floors are removed before it joins
+## the live world; scene-authored combat actors and gameplay logic stay untouched.
+func _spawn_archive_vfx(scene: PackedScene, settings: Dictionary, lifetime: float) -> Node3D:
+	var effect := scene.instantiate() as Node3D
+	if effect == null:
+		push_error("Ryze requires an archived VFX scene to instantiate")
+		return null
+	for child: Node in effect.get_children():
+		if child is Camera3D or child is WorldEnvironment or child is Light3D or child.name == "Ground":
+			effect.remove_child(child)
+			child.free()
+	effect.top_level = true
+	effect.position = Vector3.ZERO
+	for key: StringName in settings:
+		effect.set(key, settings[key])
+	var host := get_tree().current_scene
+	if host == null:
+		push_error("Ryze archived VFX requires an active scene tree")
+		effect.free()
+		return null
+	host.add_child(effect)
+	effect.call("play")
+	get_tree().create_timer(maxf(lifetime, 0.1)).timeout.connect(func() -> void:
+		if is_instance_valid(effect):
+			effect.queue_free()
+	)
+	return effect
+
+
+## Starts a guided archive orb while the invisible logic projectile retains
+## target tracking, collision, speed, and damage ownership.
+func _play_archive_orb(payload: StringName, start: Vector3, victim: CharacterBody3D, destination: Vector3, flight_time: float) -> Node3D:
+	var scene: PackedScene = ARCHIVE_BASIC_VFX if payload == &"basic" else ARCHIVE_Q_VFX
+	var settings := {
+		&"start_pos": start,
+		&"end_pos": destination,
+		&"flight_time": maxf(flight_time, 0.001),
+		&"runtime_target": victim,
+		&"runtime_target_offset": destination - victim.global_position if victim != null else Vector3.ZERO,
+	}
+	return _spawn_archive_vfx(scene, settings, flight_time + 1.0)
+
+
+## Adds the finalized W cage at the cast event; root duration still comes from
+## the combat database and is independent of the effect's authored linger.
+func _play_archive_w(victim: CharacterBody3D, hit_delay: float, root_duration: float) -> Node3D:
+	var settings := {
+		&"start_pos": global_position,
+		&"end_pos": victim.global_position + Vector3(0.0, 0.02, 0.0),
+		&"runtime_target": victim,
+		&"hit_delay": maxf(hit_delay, 0.0),
+		&"root_time": maxf(root_duration, 0.0),
+	}
+	return _spawn_archive_vfx(ARCHIVE_W_VFX, settings, maxf(root_duration, 2.35) + 2.0)
+
+
+## Plays one archived E leg and mark on a real target. The caller retains
+## bounce selection and damage; these emitters only follow the selected leg.
+func _play_archive_e(start: Vector3, victim: CharacterBody3D, destination: Vector3, flight_time: float, debuff_duration: float) -> Node3D:
+	var settings := {
+		&"start_pos": start,
+		&"flight_time": maxf(flight_time, 0.001),
+		&"debuff_time": maxf(debuff_duration, 0.0),
+		&"runtime_target": victim,
+		&"runtime_target_offset": Vector3(destination.x - victim.global_position.x, 0.0, destination.z - victim.global_position.z),
+		&"runtime_instant_break": true,
+	}
+	return _spawn_archive_vfx(ARCHIVE_E_VFX, settings, flight_time + 2.0)
+
+
+## Adds Start_Ally and End_Ally presentation alongside the existing R effects.
+func _play_archive_r(start: Vector3, destination: Vector3, channel_duration: float) -> Node3D:
+	var settings := {
+		&"start_pos": start,
+		&"end_pos": destination,
+		&"channel_time": maxf(channel_duration, 0.0),
+	}
+	return _spawn_archive_vfx(ARCHIVE_R_VFX, settings, channel_duration + 5.0)
 
 
 func _launch_directional_projectile(animation: StringName, speed: float, payload: StringName, direction: Vector3, max_range: float) -> void:
@@ -1098,6 +1233,8 @@ func _configure_cast_vfx_templates() -> void:
 		impact_template.offset = Vector2.ZERO
 	for template: AnimatedSprite3D in [basic_projectile_template, q_projectile_template, w_effect_template, e_projectile_template, r_winddown_template, w_loop_template, impact_template]:
 		template.sprite_frames = VFX_FRAMES
+		if _apply_vfx_atlas_scale(template) == Vector2.ZERO:
+			continue
 		template.visible = cast_vfx_preview_enabled
 		if cast_vfx_preview_enabled:
 			template.play()
@@ -1170,7 +1307,11 @@ func _cache_e_orb_from_center() -> void:
 		return
 	var origin_x := float(canvas.get("originPixelX", width * 0.5))
 	var origin_y := float(canvas.get("originPixelY", height * 0.5))
-	e_orb_from_center_px = Vector2(origin_x - width * 0.5, origin_y - height * 0.5)
+	var region_scale := _vfx_atlas_region_scale(e_projectile_template)
+	e_orb_from_center_px = Vector2(
+		(origin_x - width * 0.5) * region_scale.x,
+		(origin_y - height * 0.5) * region_scale.y,
+	)
 
 
 func _e_orb_local_offset(projectile: AnimatedSprite3D) -> Vector3:

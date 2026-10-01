@@ -503,8 +503,8 @@ func can_execute_action(request: HeroActionRequest) -> bool:
 		var skill := combat_database.get_skill_by_slot(&"garen", player_skill_index)
 		if skill == null or request.skill_slot != StringName(String(action).trim_prefix("skill_")):
 			return false
-		var skill_cooldowns: Array = skill_controller.get("cooldowns") as Array
-		if not _skill_ready(skill_cooldowns, player_skill_index):
+		var player_skill_cooldowns: Array = skill_controller.get("cooldowns") as Array
+		if not _skill_ready(player_skill_cooldowns, player_skill_index):
 			return false
 		if float(skill_controller.get("silence_timer")) > 0.0 and player_skill_index != SKILL_W:
 			return false

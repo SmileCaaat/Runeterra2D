@@ -65,7 +65,7 @@ func play_action_to_end(animation: StringName, cast_event_seconds: float, event:
 	var model: Node3D = actor.character_model
 	action_lock = INF
 	var supercharged: bool = is_supercharged() and is_supercharge_cast_animation(animation)
-	var speed: float = supercharge_cast_speed() if supercharged else cast_speed()
+	var speed: float = action_speed(animation)
 	model.call(&"set_animation_speed", speed)
 	model.call(&"play_semantic", animation)
 	var event_sent := false
@@ -138,13 +138,14 @@ func cast_w(victim: CharacterBody3D) -> void:
 	var actor: Variant = _actor()
 	cooldowns[&"w"] = actor._skill_cooldown(&"ryze_rune_prison", 14.0)
 	add_arcane_stack(true)
-	await play_action_to_end(&"spell2", actor._cast_event_seconds(&"spell2", 0.5), func() -> void:
+	var cast_event: float = actor._cast_event_seconds(&"spell2", 0.5)
+	var root_duration: float = actor._ranked_control(&"ryze_w_root", 1.0)
+	if actor._valid_target(victim):
+		actor._play_archive_w(victim, cast_event / maxf(action_speed(&"spell2"), 0.001), root_duration)
+	await play_action_to_end(&"spell2", cast_event, func() -> void:
 		if actor._valid_target(victim):
-			actor._play_target_vfx(victim, &"Spell2_W")
-			actor._damage(victim, actor._ranked_damage(&"ryze_w_damage", 80.0), &"magic", &"ryze_w_hit")
-			var root_duration: float = actor._ranked_control(&"ryze_w_root", 1.0)
-			var applied_root_duration := float(victim.call("apply_root", root_duration))
-			actor._play_w_loop(victim, applied_root_duration)
+			damage(victim, actor._ranked_damage(&"ryze_w_damage", 80.0), &"magic", &"ryze_w_hit", false)
+			victim.call("apply_root", root_duration)
 	)
 
 
@@ -193,6 +194,12 @@ func cast_realm_warp(destination: Vector3) -> void:
 		return
 	cooldowns[&"r"] = actor._skill_cooldown(&"ryze_realm_warp", 180.0)
 	var channel: float = actor._rulef(&"ryze.r.channel_duration", 0.9)
+	var visual_origin: Vector3 = actor.global_position
+	var visual_destination: Vector3 = actor._clamp_to_arena(destination)
+	var visual_planar := visual_destination - visual_origin
+	visual_planar.y = 0.0
+	visual_destination = visual_origin + visual_planar.limit_length(actor._warp_range())
+	actor._play_archive_r(visual_origin, visual_destination, channel)
 	var previous_animation_speed := _play_realm_warp_windup(channel)
 	action_lock = channel
 	await get_tree().create_timer(channel).timeout
@@ -299,7 +306,7 @@ func add_arcane_stack(consumes_supercharge: bool) -> void:
 
 func resolve_e_chain(victim: CharacterBody3D) -> void:
 	var actor: Variant = _actor()
-	apply_e(victim)
+	apply_e(victim, 1.0, false)
 	var chain: Array[CharacterBody3D] = []
 	for candidate_node: Node in get_tree().get_nodes_in_group(&"combat_target"):
 		var candidate := candidate_node as CharacterBody3D
@@ -316,7 +323,7 @@ func launch_e_bounce(source: CharacterBody3D, victim: CharacterBody3D, damage_mu
 	if not is_instance_valid(source) or not actor._valid_target(source) or not is_instance_valid(victim) or not actor._valid_target(victim):
 		return
 	var projectile: AnimatedSprite3D = actor.e_projectile_template.duplicate() as AnimatedSprite3D
-	projectile.visible = true
+	projectile.visible = false
 	projectile.set_meta(&"authored_offset", projectile.offset)
 	get_tree().current_scene.add_child(projectile)
 	var start: Vector3 = actor._skill_travel_point(source, &"e")
@@ -324,12 +331,10 @@ func launch_e_bounce(source: CharacterBody3D, victim: CharacterBody3D, damage_mu
 	projectile.global_position = start
 	projectile.frame = 0
 	projectile.play()
-	var authored_scale := projectile.scale
-	var e_shell: Node3D = actor._attach_e_voxel_shell(projectile, true)
 	var distance := start.distance_to(destination)
 	var duration := maxf(distance / maxf(rulef(&"ryze.e.missile_speed", 15.0), 0.01), rulef(&"ryze.e.min_travel_seconds", 0.08))
+	var archive_visual: Node3D = actor._play_archive_e(source.global_position, victim, destination, duration, actor._flux_duration())
 	var elapsed := 0.0
-	var landing_pulse := false
 	while is_instance_valid(projectile) and is_instance_valid(victim) and actor._valid_target(victim) and elapsed < duration:
 		var step := minf(1.0 / 60.0, duration - elapsed)
 		elapsed += step
@@ -338,66 +343,50 @@ func launch_e_bounce(source: CharacterBody3D, victim: CharacterBody3D, damage_mu
 		var hop := sin(progress * PI) + sin(progress * PI * 2.0) * rulef(&"ryze.e.bounce_hop", 0.14)
 		var arc := hop * minf(rulef(&"ryze.e.bounce_arc_cap", 0.85), distance * rulef(&"ryze.e.bounce_arc_ratio", 0.26))
 		var next_position := start.lerp(destination, eased) + Vector3.UP * maxf(arc, 0.0)
-		var travel := next_position - projectile.global_position
-		actor._update_projectile_facing(projectile, travel)
-		actor._sync_e_voxel_shell(projectile, e_shell)
 		projectile.global_position = next_position
-		var apex := sin(progress * PI)
-		projectile.scale = Vector3(
-			authored_scale.x * (rulef(&"ryze.e.bounce_scale_x", 1.16) - apex * rulef(&"ryze.e.bounce_squash_x", 0.30)),
-			authored_scale.y * (rulef(&"ryze.e.bounce_scale_y", 0.76) + apex * rulef(&"ryze.e.bounce_squash_y", 0.40)),
-			authored_scale.z
-		)
-		if e_shell != null:
-			if e_shell.has_method("set_travel"):
-				e_shell.call("set_travel", travel)
-			if e_shell.has_method("set_apex_stretch"):
-				e_shell.call("set_apex_stretch", apex)
-			if not landing_pulse and progress >= rulef(&"ryze.e.landing_pulse_progress", 0.78) and e_shell.has_method("pulse_elastic"):
-				e_shell.call("pulse_elastic", rulef(&"ryze.e.landing_pulse", 1.15))
-				landing_pulse = true
-		if not projectile.is_playing():
-			projectile.play()
 		await get_tree().physics_frame
 	if is_instance_valid(projectile):
 		projectile.queue_free()
 	if not is_instance_valid(victim) or not actor._valid_target(victim):
+		if is_instance_valid(archive_visual):
+			archive_visual.call("stop")
 		return
-	apply_e(victim, damage_multiplier)
+	apply_e(victim, damage_multiplier, false)
 	if is_instance_valid(return_target) and actor._valid_target(return_target):
 		launch_e_bounce(victim, return_target, rulef(&"ryze.e.bounce_damage_ratio", 0.5), null)
 
 
-func apply_e(victim: CharacterBody3D, damage_multiplier: float = 1.0) -> void:
+func apply_e(victim: CharacterBody3D, damage_multiplier: float = 1.0, show_hit_vfx: bool = true) -> void:
 	var actor: Variant = _actor()
 	if not actor._can_harm(victim):
 		return
-	damage(victim, actor._ranked_damage(&"ryze_e_damage", 36.0) * damage_multiplier, &"magic", &"ryze_e_hit")
+	damage(victim, actor._ranked_damage(&"ryze_e_damage", 36.0) * damage_multiplier, &"magic", &"ryze_e_hit", show_hit_vfx)
 	if victim.has_method("apply_magic_resistance_shred"):
 		victim.call("apply_magic_resistance_shred", actor._flux_remain_multiplier(), actor._flux_duration())
 
 
-func damage(victim: CharacterBody3D, amount: float, type: StringName, hit_profile: StringName) -> void:
+func damage(victim: CharacterBody3D, amount: float, type: StringName, hit_profile: StringName, show_hit_vfx: bool = true) -> void:
 	var actor: Variant = _actor()
 	if not actor._can_harm(victim):
 		return
-	deal_hit(victim, amount, type, hit_profile)
+	deal_hit(victim, amount, type, hit_profile, show_hit_vfx)
 	if desperate_timer <= 0.0:
 		return
 	actor._play_t_overflow_lightning(victim)
-	spill_desperate(victim, amount, type, hit_profile)
+	spill_desperate(victim, amount, type, hit_profile, show_hit_vfx)
 
 
-func deal_hit(victim: CharacterBody3D, amount: float, type: StringName, hit_profile: StringName) -> void:
+func deal_hit(victim: CharacterBody3D, amount: float, type: StringName, hit_profile: StringName, show_hit_vfx: bool = true) -> void:
 	var actor: Variant = _actor()
 	if not actor._can_harm(victim):
 		return
 	if victim.has_method("receive_skill_damage"):
 		victim.call("receive_skill_damage", amount, "瑞兹", false, actor.global_position, type, hit_profile, actor)
-	actor._play_impact(victim)
+	if show_hit_vfx:
+		actor._play_impact(victim)
 
 
-func spill_desperate(primary: CharacterBody3D, amount: float, type: StringName, hit_profile: StringName) -> void:
+func spill_desperate(primary: CharacterBody3D, amount: float, type: StringName, hit_profile: StringName, show_hit_vfx: bool = true) -> void:
 	var actor: Variant = _actor()
 	for node: Node in get_tree().get_nodes_in_group(&"combat_target"):
 		var candidate := node as CharacterBody3D
@@ -406,7 +395,7 @@ func spill_desperate(primary: CharacterBody3D, amount: float, type: StringName, 
 		var offset := candidate.global_position - primary.global_position
 		offset.y = 0.0
 		if offset.length() <= actor._skill_radius(&"ryze_desperate_power", 3.5):
-			deal_hit(candidate, amount * actor._rulef(&"ryze.t.spill_damage_ratio", 0.5), type, hit_profile)
+			deal_hit(candidate, amount * actor._rulef(&"ryze.t.spill_damage_ratio", 0.5), type, hit_profile, show_hit_vfx)
 			if r_landing_resolving:
 				actor._play_r_landing_zap_once(candidate)
 
@@ -489,6 +478,13 @@ func desperate_duration() -> float:
 
 func is_supercharged() -> bool:
 	return supercharged_casts > 0 and supercharged_timer > 0.0
+
+
+## Uses the same cast-speed rule for animation and visual event scheduling.
+func action_speed(animation: StringName) -> float:
+	if is_supercharged() and is_supercharge_cast_animation(animation):
+		return supercharge_cast_speed()
+	return cast_speed()
 
 
 func ready_basic_spell_count() -> int:
@@ -576,10 +572,14 @@ func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: fl
 	var projectile: AnimatedSprite3D = actor._create_projectile(payload, animation)
 	if projectile == null:
 		return
-	actor._update_projectile_facing(projectile, actor._skill_travel_point(victim, payload) - projectile.global_position)
-	projectile.frame = 0
-	projectile.play()
-	var e_shell: Node3D = actor._attach_e_voxel_shell(projectile, false) if payload == &"e" else null
+	var start := projectile.global_position
+	var destination: Vector3 = actor._skill_travel_point(victim, payload)
+	var flight_time := start.distance_to(destination) / maxf(speed, 0.001)
+	var archive_visual: Node3D
+	if payload == &"basic" or payload == &"q":
+		archive_visual = actor._play_archive_orb(payload, start, victim, destination, flight_time)
+	elif payload == &"e":
+		archive_visual = actor._play_archive_e(actor.global_position, victim, destination, flight_time, actor._flux_duration())
 	var q_base_scale := projectile.scale
 	var q_elapsed := 0.0
 	if payload == &"q":
@@ -592,11 +592,6 @@ func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: fl
 			if payload != &"basic":
 				projectile.global_position = hit_point
 			break
-		actor._update_projectile_facing(projectile, direction)
-		if e_shell != null:
-			actor._sync_e_voxel_shell(projectile, e_shell)
-			if e_shell.has_method("set_travel"):
-				e_shell.call("set_travel", direction)
 		if payload == &"q":
 			actor._update_q_travel_deform(projectile, q_base_scale, direction, q_elapsed)
 			q_elapsed += 1.0 / 60.0
@@ -611,10 +606,12 @@ func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: fl
 	if is_instance_valid(projectile):
 		projectile.queue_free()
 	if not is_instance_valid(victim) or not actor._valid_target(victim):
+		if is_instance_valid(archive_visual):
+			archive_visual.call("stop")
 		return
 	match payload:
-		&"basic": damage(victim, actor.definition.attack_damage, &"physical", &"ryze_basic_hit")
-		&"q": damage(victim, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit")
+		&"basic": damage(victim, actor.definition.attack_damage, &"physical", &"ryze_basic_hit", false)
+		&"q": damage(victim, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit", false)
 		&"e": resolve_e_chain(victim)
 
 
@@ -627,12 +624,15 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 	var projectile: AnimatedSprite3D = actor._create_projectile(payload, animation)
 	if projectile == null:
 		return
+	var start := projectile.global_position
+	var maximum_destination := start + planar_direction * max_range
+	var archive_visual: Node3D
+	if payload == &"basic" or payload == &"q":
+		archive_visual = actor._play_archive_orb(payload, start, null, maximum_destination, max_range / maxf(speed, 0.001))
 	projectile.add_to_group(&"ryze_directional_projectile")
 	actor._update_projectile_facing(projectile, planar_direction)
 	projectile.frame = 0
 	projectile.play()
-	var base_scale := projectile.scale
-	var elapsed := 0.0
 	var traveled := 0.0
 	var hit_target: CharacterBody3D
 	while is_instance_valid(projectile) and traveled < max_range:
@@ -648,12 +648,11 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 			var hit_point: Vector3 = actor._target_visual_position(hit_target)
 			projectile.global_position = Vector3(hit_point.x, previous_position.y, hit_point.z)
 			travel_direction = projectile.global_position - previous_position
+			if is_instance_valid(archive_visual):
+				archive_visual.call("finish_at", projectile.global_position)
 		else:
 			projectile.global_position = next_position
 		actor._update_projectile_facing(projectile, travel_direction)
-		if payload == &"q":
-			actor._update_q_travel_deform(projectile, base_scale, planar_direction * speed, elapsed)
-			elapsed += delta
 		traveled += step_length
 		if not projectile.is_playing():
 			projectile.play()
@@ -665,8 +664,8 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 	if not is_instance_valid(hit_target) or not actor._can_harm(hit_target):
 		return
 	match payload:
-		&"basic": damage(hit_target, actor.definition.attack_damage, &"physical", &"ryze_basic_hit")
-		&"q": damage(hit_target, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit")
+		&"basic": damage(hit_target, actor.definition.attack_damage, &"physical", &"ryze_basic_hit", false)
+		&"q": damage(hit_target, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit", false)
 
 
 func first_enemy_on_projectile_segment(from: Vector3, to: Vector3) -> CharacterBody3D:

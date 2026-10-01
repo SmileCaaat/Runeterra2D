@@ -57,7 +57,10 @@ func _choose_with_hysteresis(ctx: HeroAIContext, candidates: Array[HeroAIDecisio
 		return _adopt(best, ctx)
 	var age := ctx.now_seconds - current_intent_started_at
 	var margin := emergency_switch_margin if age < maxf(minimum_commit_seconds, current_decision.commit_seconds) else switch_margin
-	if best.action_id == refreshed_current.action_id or best.score < refreshed_current.score + margin:
+	# Hold is a non-committing fallback. Applying the normal switch margin to it
+	# can pin the AI in place even when a valid attack or cast has become better.
+	var required_margin := 0.0 if refreshed_current.action_id == &"hold" else margin
+	if best.action_id == refreshed_current.action_id or best.score < refreshed_current.score + required_margin:
 		refreshed_current.generation = current_decision.generation
 		current_decision = refreshed_current
 		return current_decision
