@@ -16,7 +16,7 @@ func _initialize() -> void:
 	var generated_ok := generated_database != null and generated_database.source_digest == database.source_digest
 	var editor_plugin_ok := load("res://addons/combat_data/editor_plugin.gd") != null
 
-	var counts_ok := database.rules.size() == 184 and database.stats.size() == 62
+	var counts_ok := database.rules.size() == 185 and database.stats.size() == 62
 	counts_ok = counts_ok and is_equal_approx(float(database.get_rule(&"ai.intent.min_commit_seconds", 0.0)), 0.22)
 	counts_ok = counts_ok and is_equal_approx(float(database.get_rule(&"ai.intent.switch_margin", 0.0)), 8.0)
 	counts_ok = counts_ok and is_equal_approx(float(database.get_rule(&"ai.intent.emergency_switch_margin", 0.0)), 20.0)
@@ -28,7 +28,7 @@ func _initialize() -> void:
 	counts_ok = counts_ok and database.skill_effect_ranks.size() == 58 and database.unit_mode_modifiers.is_empty() and database.buffs.size() == 11
 	counts_ok = counts_ok and database.buff_modifiers.size() == 8 and database.ai_profiles.size() == 5
 	counts_ok = counts_ok and database.hit_profiles.size() == 10 and database.animation_events.size() == 24
-	counts_ok = counts_ok and database.asset_profiles.size() == 67 and database.particle_profiles.size() == 9
+	counts_ok = counts_ok and database.asset_profiles.size() == 118 and database.particle_profiles.size() == 9
 	counts_ok = counts_ok and database.awakening_cutin_profiles.size() == 2
 
 	var armor_ok := is_equal_approx(CombatMath.resolve_resistance(100.0, 100.0, 100.0), 50.0)
@@ -201,7 +201,7 @@ func _initialize() -> void:
 	semantic_ok = semantic_ok and database.get_asset_profile(&"ryze_flux_icon") != null
 	semantic_ok = semantic_ok and database.get_asset_profile(&"overwhelm_debuff_icon") != null
 	semantic_ok = semantic_ok and seven != null and seven.target_type == "ground_area" and seven.snapshot_target_position
-	semantic_ok = semantic_ok and is_equal_approx(seven.travel_duration, 1.35)
+	semantic_ok = semantic_ok and is_equal_approx(seven.travel_duration, 1.6875)
 	semantic_ok = semantic_ok and seven.identity_status == &"adapted"
 	var seven_cutin := database.get_awakening_cutin_profile_for_skill(&"garen_seven_seas")
 	semantic_ok = semantic_ok and seven_cutin != null and seven_cutin.id == &"garen_seven_seas_awaken"
@@ -209,7 +209,7 @@ func _initialize() -> void:
 	var seven_impact_effects := database.get_skill_effects(&"garen_seven_seas", "on_impact")
 	semantic_ok = semantic_ok and seven_impact_effects.size() == 2
 	for effect: SkillEffectDefinition in seven_impact_effects:
-		semantic_ok = semantic_ok and is_equal_approx(effect.delay, 1.35)
+		semantic_ok = semantic_ok and is_equal_approx(effect.delay, 1.6875)
 	var rum_effects := database.get_skill_effects(&"garen_seven_seas", "on_path")
 	semantic_ok = semantic_ok and rum_effects.size() == 1 and rum_effects[0].target_selector == &"allies_in_path"
 

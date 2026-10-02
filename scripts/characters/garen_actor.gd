@@ -436,7 +436,7 @@ func _build_ai_context() -> HeroAIContext:
 		ctx.block_action(&"approach", "rooted")
 	var casting := bool(ctx.extras[&"is_casting"])
 	if casting and int(ctx.extras[&"current_skill"]) == SKILL_E:
-		for action: StringName in [&"approach", &"retreat", &"basic_attack", &"skill_q", &"skill_e", &"skill_r", &"skill_t"]:
+		for action: StringName in [&"approach", &"retreat", &"basic_attack", &"skill_e", &"skill_t"]:
 			ctx.block_action(action, "ocean storm active")
 	elif casting or state == CombatState.ATTACK:
 		for action: StringName in [&"approach", &"retreat", &"basic_attack", &"skill_q", &"skill_w", &"skill_e", &"skill_r", &"skill_t"]:
@@ -503,12 +503,14 @@ func can_execute_action(request: HeroActionRequest) -> bool:
 		var skill := combat_database.get_skill_by_slot(&"garen", player_skill_index)
 		if skill == null or request.skill_slot != StringName(String(action).trim_prefix("skill_")):
 			return false
+		if ocean_storm and player_skill_index == SKILL_E:
+			return bool(skill_controller.call("can_recast_ocean_storm"))
 		var player_skill_cooldowns: Array = skill_controller.get("cooldowns") as Array
 		if not _skill_ready(player_skill_cooldowns, player_skill_index):
 			return false
 		if float(skill_controller.get("silence_timer")) > 0.0 and player_skill_index != SKILL_W:
 			return false
-		if casting and not (player_skill_index == SKILL_W and ocean_storm):
+		if casting and not (ocean_storm and player_skill_index in [SKILL_Q, SKILL_W, SKILL_R]):
 			return false
 		match skill.target_type:
 			"unit":
@@ -546,6 +548,13 @@ func can_execute_action(request: HeroActionRequest) -> bool:
 		return false
 	if skill_index == SKILL_W:
 		return state != CombatState.ATTACK and (not casting or ocean_storm)
+	if ocean_storm:
+		if skill_index == SKILL_E:
+			return false # The AI must not end its own spin through the player recast action.
+		if skill_index == SKILL_Q:
+			return _target_distance() <= maxf(float(ai_archetype.engage_distance), _breaker_lunge_range())
+		if skill_index == SKILL_R:
+			return _target_distance() <= _skill_range(skill_index)
 	if casting or not can_start_skill():
 		return false
 	if skill_index == SKILL_Q:

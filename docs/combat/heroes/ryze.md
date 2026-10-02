@@ -8,7 +8,7 @@
 - 最近核对：2026-09-04。
 - 当前数值参考：[Ryze](https://wiki.leagueoflegends.com/en-us/Ryze)。页面语义由 [Data Dragon `16.17.1` 的 Ryze 数据](https://ddragon.leagueoflegends.com/cdn/16.17.1/data/en_US/champion/Ryze.json) 同次核对；将来实际入表前必须再次核对当前 Wiki 数据模板或补丁说明。
 - 技能形态参考入口：[Ryze/History](https://wiki.leagueoflegends.com/en-us/Ryze/History)。已选择 History 第 2 套形态用于 P/Q/W/E，并将其 `Desperate Power` 改编为项目觉醒槽 T；该历史快照的精确数值与结构来自用户于 2026-09-04 提供的六张技能截图。R 则保留当前 `Realm Warp` 形态与数值锚点。
-- 觉醒 Cut-In 立绘 / 语音：`res://assets/presentation/awakening/ryze/desperate_power_cutin.jpg`、`res://assets/presentation/awakening/ryze/awakening_voice.wav`（由 `cast_desperate_power()` 经 `AwakeningCutIn` 触发）。
+- 觉醒 Cut-In 立绘 / 语音：`res://assets/presentation/awakening/ryze/desperate_power_cutin.png`、`res://assets/presentation/awakening/ryze/awakening_voice.wav`（由 `cast_desperate_power()` 经 `AwakeningCutIn` 触发）。
 - 已知限制：历史页本次无法由自动抓取器读取正文，因此第 2 套形态以用户截图作为本项目的可追溯快照；后续若出现截图未覆盖的历史细节，不得依靠记忆补写。
 
 ## 身份摘要
@@ -69,7 +69,7 @@
 - 普攻与 Q/W/E 的实战视觉已切换到 `res://scenes/vfx/ryze_replicas/` 的 Concat 迁入场景；普攻/Q/E 的新场景只跟随控制器已有的弹道与目标，不参与碰撞或结算。W 的视觉命中点同步原施法事件，控制时间仍来自 `CombatDatabase`。E 每一跳播放对应飞行、命中与减益计时表现。R 保留原落地、Winddown 与落雷表现，并在原引导上叠加 `Start_Ally` / `End_Ally`。具体场景和预览入口见 [ryze-archive-delivery.md](../vfx/ryze-archive-delivery.md)。
 - 角色本体当前使用 `res://assets/characters/rune_mage_ryze_3d/rune_mage_ryze.glb`，由 `RyzeModel` 的语义状态机驱动；`idle → Idle1`、`run → Run_Normal`、`attack1/2/3 → Attack1/2/3`、`crit → Crit`、`spell1/2/3 → Spell1/2/3`、`spell4 → Spell4_Idle`、`spell4_winddown → Ryze_Spell4_Winddown.anm`、`taunt → Taunt`、`death → Death`。`taunt` 是预留给项目 T 槽位的角色动画；它不是对当前 PC 技能组存在 T 技能的声明。
 - 瑞兹角色本体序列帧（原 21 个状态、501 帧）及其生成工具已在无引用审计后删除；本体动画由 `RyzeModel` 的 GLB 状态机驱动，普攻与 Q/W/E 事件直接使用秒制时序。
-- 原有技能序列帧、普攻法球、护盾、图标、觉醒语音和原画保留在 `res://assets/vfx/ryze_skills/`；当前实战普攻/Q/W/E 使用上条所述 Concat 场景，SpriteFrames 仍供护盾、TBuff、RWinddown 等资源使用。该图集由 `build_ryze_skill_vfx.gd` 生成 `ryze_skill_vfx_frames.tres`，含 `Ryze_Shield`（32 帧循环，Screen/滤色材质）、`Spell4_R_winddown`、`T_Buff` 等序列。
+- 原始技能序列帧、普攻法球、护盾、图标、觉醒语音和原画保留在 `res://assets/vfx/ryze_skills/`。当前实战普攻/Q/W/E 使用上条所述 Concat 场景；运行时仅加载 `ryze_runtime_vfx_frames.tres` 中仍在使用的 Shield、TBuff、Impact 资源。替换掉的旧招式序列帧只保留在完整 `ryze_skill_vfx_frames.tres` 供离线生成/验证，不应进入实战运行时缓存。
 - `W_loop` 在命中后随通用禁锢计时器播放，到时立即停止；禁锢状态由 `CombatUnitInstance.apply_root()` 统一记录，所有继承该战斗单位基类且在移动循环读取 `tick_root()` 的英雄、怪物与训练目标均会停止移动。禁锢不禁止普攻或施法。W 的控制时长位于 `ryze_w_root` 独立等级数据，不再和伤害行耦合。觉醒 Cut-In 已接入 `awakening_cutin_profiles.csv` 的 `ryze_desperate_power_awaken`。
 - 瑞兹体型与盖伦相同；角色 `pixel_size`、逻辑脚底锚点与受击高度将复用盖伦的同量级标尺，不能仅按瑞兹图集的像素尺寸自动放大或缩小。
 - 普攻动作的语义连段固定为 `attack1 → attack2 → attack3 → crit`；当前 GLB 本体分别映射为 `Attack1/2/3/Crit`。法球仍使用 `basic_attack`，其射程、速度、碰撞宽度与命中时机仍须通过基础攻击 hit profile 接线。
@@ -215,3 +215,9 @@ ryze.e.hit_x_bias = 0.5   # 世界坐标 +X，不随朝向翻转
 作者约定本身没问题。缺口在 `build_ryze_skill_vfx.gd`：只切 AtlasTexture，不读 `originPixel`。Godot 默认 `centered + offset=0`，节点钉在画布几何中心。中心相对 origin 差 `(-126.5, 622.5)` 像素，`pixel_size = 0.004` 时约 **X 0.51m / Y 2.49m**。内容已经在作者 `(0, 0)` 上，引擎认错了 0 点，才会出现脚底爆炸、以及后补 origin 和已按画布中心摆过的 E 出手打架。
 
 后续做帧继续把技能中心放在作者 `(0, 0)`。手上释放点只用场景 Transform。
+
+## 瑞兹技能音效
+
+`D:/A1Tools/LoLassets/Ryze_Base/Audio/event_to_ogg.json` 是 SFX 事件和解码 OGG 的来源。技能音效只复制 `Play_sfx_Ryze_*` 映射到 `assets/audio/ryze/`，每个数字 OGG 在 `asset_manifest.csv` 注册为 `ryze_sfx_<wem id>`，随机容器在 `RyzeSkillController.SFX_VARIANTS` 内抽取。大厅表情音效和 `Stop_*` 事件不作为单次音频导入。
+
+`scenes/units/ryze.tscn` 的 `Audio/SFXPool` 是持久 3D 音频锚点；控制器只借用空闲播放器，不在技能运行时创建替代节点。普攻、Q/W/E 的施法/弹道/命中、强化 Q/W 命中、E 弹射、W 控制结束和超负荷触发都从同一事件映射播放。R 的音效事件暂留在映射表中，但游戏内播放已关闭；`Q_hit_bounce` 与 `R_interrupted` 也未接入，当前没有对应的弹射命中/引导打断路径。技能 VO 需要从 VO WPK 提取后再接入。

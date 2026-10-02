@@ -19,9 +19,9 @@ black_sail_tenacity,2,0.60,0,0,0,0,0,tenacity,W rank 2 60% tenacity for guard du
 black_sail_tenacity,3,0.60,0,0,0,0,0,tenacity,W rank 3 60% tenacity for guard duration
 black_sail_tenacity,4,0.60,0,0,0,0,0,tenacity,W rank 4 60% tenacity for guard duration
 black_sail_tenacity,5,0.60,0,0,0,0,0,tenacity,W rank 5 60% tenacity for guard duration
-seven_seas_damage,1,350,0,0,1.35,0,0,impact_damage,T rank 1 ghostship magical impact damage
-seven_seas_damage,2,475,0,0,1.35,0,0,impact_damage,T rank 2 ghostship magical impact damage
-seven_seas_damage,3,600,0,0,1.35,0,0,impact_damage,T rank 3 ghostship magical impact damage
+seven_seas_damage,1,350,0,0,1.6875,0,0,impact_damage,T rank 1 ghostship magical impact damage
+seven_seas_damage,2,475,0,0,1.6875,0,0,impact_damage,T rank 2 ghostship magical impact damage
+seven_seas_damage,3,600,0,0,1.6875,0,0,impact_damage,T rank 3 ghostship magical impact damage
 seven_seas_rum,1,5.0,0.20,0,0,0,0,rum_duration|move_speed,T rank 1 rum duration and move speed
 seven_seas_rum,2,6.0,0.25,0,0,0,0,rum_duration|move_speed,T rank 2 rum duration and move speed
 seven_seas_rum,3,7.0,0.30,0,0,0,0,rum_duration|move_speed,T rank 3 rum duration and move speed

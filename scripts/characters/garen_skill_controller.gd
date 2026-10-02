@@ -5,6 +5,7 @@ const SUPER_ARMOR_AFTERIMAGE := preload("res://scripts/presentation/super_armor_
 const MESH_AFTERIMAGE := preload("res://scripts/presentation/mesh_afterimage_3d.gd")
 const IMPACT_SHOCKWAVE_SHADER := preload("res://assets/vfx/garen_skills/garen_impact_shockwave.gdshader")
 const WATER_VAPOR_BURST_SHADER := preload("res://assets/vfx/garen_skills/garen_water_vapor_burst.gdshader")
+const GHOSTSHIP_VFX_SCENE: PackedScene = preload("res://assets/vfx/garen_ghostship/garen_ghostship_vfx.tscn")
 const SKILL_BREAKER := 1
 const SKILL_BLACK_SAIL := 2
 const SKILL_OCEAN_STORM := 3
@@ -142,6 +143,7 @@ var impact_debris_burst_count := 0
 var ghostship_blue_burst: CPUParticles3D
 var ghostship_white_burst: CPUParticles3D
 var ghostship_impact_burst_count := 0
+var active_ghostship_vfx: Node3D
 var anchor_impact_position := Vector3.ZERO
 var anchor_position_locked := false
 var anchor_rebound_lift := 0.0
@@ -212,7 +214,7 @@ func _ready() -> void:
 	_build_water_vapor_burst()
 	_build_rum_visuals()
 	_build_perseverance_motes()
-	for effect: AnimatedSprite3D in [jolly_roger, ocean_storm, anchor_effect, ghostship]:
+	for effect: AnimatedSprite3D in [jolly_roger, ocean_storm, anchor_effect]:
 		if effect.material_override != null:
 			effect.material_override = effect.material_override.duplicate()
 			if effect.material_override is ShaderMaterial:
@@ -229,6 +231,8 @@ func _ready() -> void:
 		effect.visible = false
 	anchor_effect.top_level = true
 	ghostship.top_level = true
+	# Ghostship remains as a hidden position anchor for the replacement 3D scene.
+	ghostship.stop()
 	anchor_effect.animation_finished.connect(_on_anchor_animation_finished)
 	for effect: AnimatedSprite3D in _perseverance_vfx():
 		effect.visible = false
@@ -273,6 +277,11 @@ func begin_skill(
 		return false
 	if silence_timer > 0.0 and skill_index != SKILL_BLACK_SAIL:
 		return false
+	if skill_index == SKILL_OCEAN_STORM and is_casting and current_skill == SKILL_OCEAN_STORM:
+		if not can_recast_ocean_storm():
+			return false
+		cancel_ocean_storm()
+		return true
 	if cooldowns[skill_index] > 0.0:
 		return false
 	var cast_point := ground_target_position
@@ -297,6 +306,17 @@ func begin_skill(
 		cooldowns[skill_index] = _get_cooldown(skill_index)
 		_cast_black_sail()
 		return true
+	# Q can be queued during Judgment without ending the spin; its empowered
+	# strike becomes available as soon as the channel ends.
+	if skill_index == SKILL_BREAKER and is_casting and current_skill == SKILL_OCEAN_STORM:
+		target = skill_target
+		cast_counts[skill_index] += 1
+		cooldowns[skill_index] = _get_cooldown(skill_index)
+		_cast_breaker()
+		return true
+	# Demacian Justice takes priority and interrupts Judgment immediately.
+	if skill_index == SKILL_TYRANT_JUDGMENT and is_casting and current_skill == SKILL_OCEAN_STORM:
+		cancel_ocean_storm()
 	if is_casting:
 		return false
 	target = skill_target
@@ -343,6 +363,12 @@ func preserves_character_animation() -> bool:
 	# E owns the character animation for its full channel. Movement and retargeting
 	# remain available, but AI locomotion states must not replace spell3 with run.
 	return is_casting and current_skill == SKILL_OCEAN_STORM
+
+
+## Judgment becomes manually recastable after its minimum active time.
+func can_recast_ocean_storm() -> bool:
+	return is_casting and current_skill == SKILL_OCEAN_STORM \
+		and ocean_storm_loop_elapsed >= _rule_float(&"garen.ocean_storm.recast_lock_duration", 1.0)
 
 
 func get_normal_shield() -> float:
@@ -1303,11 +1329,15 @@ func interrupt_for_death() -> void:
 	ocean_storm.visible = false
 	ocean_storm.stop()
 	ocean_audio.stop()
+	if is_instance_valid(active_ghostship_vfx):
+		active_ghostship_vfx.queue_free()
+	active_ghostship_vfx = null
 
 
-func _update_ocean_storm_animation_loop(_delta: float) -> void:
+func _update_ocean_storm_animation_loop(delta: float) -> void:
 	if not ocean_storm_loop_active:
 		return
+	ocean_storm_loop_elapsed += delta
 	var animation := _skill_animation(SKILL_OCEAN_STORM, &"spell3")
 	if character_model.current_animation != animation:
 		character_model.play_semantic(animation)
@@ -1350,9 +1380,24 @@ func _cast_seven_seas(ground_target_position: Vector3 = Vector3.INF) -> void:
 	# This is a ground-targeted area skill. The AI chooses the target's position
 	# at cast time, but the area does not continue tracking that character.
 	var area_center := ground_target_position if ground_target_position.is_finite() else (target.global_position if is_instance_valid(target) else fighter.global_position)
-	prepare_ghostship_direction(area_center)
-	ghostship.visible = true
-	ghostship.play(ghostship.animation)
+	var direction := prepare_ghostship_direction(area_center)
+	# The imported mesh replaces the old oversized flipbook completely. The
+	# hidden AnimatedSprite3D only supplies the existing authored start position.
+	ghostship.visible = false
+	ghostship.stop()
+	if is_instance_valid(active_ghostship_vfx):
+		active_ghostship_vfx.queue_free()
+	var ghostship_vfx := GHOSTSHIP_VFX_SCENE.instantiate()
+	if ghostship_vfx == null:
+		push_error("Garen Seven Seas requires the ghost ship VFX scene: %s" % GHOSTSHIP_VFX_SCENE.resource_path)
+		ghostship.visible = false
+		ghostship.stop()
+		return
+	active_ghostship_vfx = ghostship_vfx as Node3D
+	if active_ghostship_vfx == null:
+		push_error("Garen Seven Seas VFX scene root must be Node3D: %s" % GHOSTSHIP_VFX_SCENE.resource_path)
+		return
+	add_child(active_ghostship_vfx)
 	ghostship_audio.play(0.0)
 	ghostship_last_scheduled_buff_audio_delay = ghostship_buff_audio_delay
 	play_audio_cue_delayed(&"garen_r_buff_activate", fighter.global_position, ghostship_buff_audio_delay, 1.0)
@@ -1362,6 +1407,7 @@ func _cast_seven_seas(ground_target_position: Vector3 = Vector3.INF) -> void:
 	var seven_seas := _definition(SKILL_SEVEN_SEAS)
 	var travel_duration := seven_seas.travel_duration if seven_seas != null else impact_time + 0.1
 	ghostship_last_scheduled_impact_time = travel_duration
+	active_ghostship_vfx.call("play_flight", area_center, travel_duration, direction)
 	travel.tween_property(ghostship, "global_position", area_center, travel_duration)
 	var path_start := ghostship.global_position
 	var sample_count := maxi(1, ceili(travel_duration / 0.08))
@@ -1373,10 +1419,30 @@ func _cast_seven_seas(ground_target_position: Vector3 = Vector3.INF) -> void:
 			path_start.lerp(area_center, progress)
 		)
 		await get_tree().create_timer(travel_duration / float(sample_count)).timeout
+	if is_instance_valid(active_ghostship_vfx):
+		active_ghostship_vfx.call("trigger_impact")
+	_handle_ghostship_replacement_impact(area_center)
 	resolve_ghostship_impact(area_center)
 	await get_tree().create_timer(_skill_float(SKILL_SEVEN_SEAS, "recovery_time", 0.65)).timeout
 	ghostship.visible = false
 	ghostship.stop()
+	active_ghostship_vfx = null
+
+
+## Keeps the authored arrival feedback while moving its trigger to the replacement ship's impact.
+func _handle_ghostship_replacement_impact(world_position: Vector3) -> void:
+	if ghostship_last_impact_frame == ghostship_impact_frame:
+		return
+	ghostship_last_impact_frame = ghostship_impact_frame
+	_emit_impact_shockwave(
+		world_position + Vector3.UP * 0.75,
+		ghostship_shockwave_size,
+		ghostship_distortion_strength,
+		impact_shockwave_lifetime * 1.12
+	)
+	_emit_impact_debris(world_position, true)
+	_emit_ghostship_impact_bursts(world_position)
+	_start_impact_camera_shake(ghostship_camera_shake_duration, ghostship_camera_shake_strength)
 
 
 func _request_awakening_cutin(skill_index: int) -> void:
@@ -1775,7 +1841,7 @@ func _apply_combat_data() -> bool:
 		return false
 	if not _apply_asset_profile(anchor_effect, anchor_audio, &"anchor", _skill_audio_profile(SKILL_TYRANT_JUDGMENT, &"garen_r_cast")):
 		return false
-	if not _apply_asset_profile(ghostship, ghostship_audio, &"ghostship", &"ghostship_audio"):
+	if not _apply_audio_profile(ghostship_audio, &"ghostship_audio"):
 		return false
 	return true
 
@@ -1887,7 +1953,11 @@ func _apply_asset_profile(effect: AnimatedSprite3D, audio: AudioStreamPlayer3D, 
 			push_error("Garen requires VFX material %s" % profile.shader_material_path)
 			return false
 		effect.material_override = material.duplicate()
-	var audio_profile := combat_database.get_asset_profile(audio_id)
+	return _apply_audio_profile(audio, audio_id)
+
+
+func _apply_audio_profile(audio: AudioStreamPlayer3D, audio_id: StringName) -> bool:
+	var audio_profile := combat_database.get_asset_profile(audio_id) if combat_database != null else null
 	if audio_profile == null or audio == null:
 		push_error("Garen requires audio profile and node %s" % audio_id)
 		return false

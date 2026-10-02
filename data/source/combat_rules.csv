@@ -1,6 +1,7 @@
 rule_id,category,value_type,value,description
 schema.version,system,int,20,战斗数据库结构版本：Q飞行弹性形变
 garen.ocean_storm.base_spins,hero_skill,int,7,翻江倒海在零额外攻速时的三秒基础转数
+garen.ocean_storm.recast_lock_duration,hero_skill,float,1.0,翻江倒海开始后允许手动提前结束的最短时间
 garen.ocean_storm.loop_frame_count,hero_skill,int,8,翻江倒海角色动画循环使用零基0至7帧
 garen.ocean_storm.bonus_attack_speed_per_spin,hero_skill,float,0.25,每25%额外攻速增加一转
 garen.ocean_storm.armor_shred_hits,hero_skill,int,6,翻江倒海对同一目标施加破甲所需命中次数

@@ -16,6 +16,82 @@ var action_lock := 0.0
 var super_armor_timer := 0.0
 var r_landing_resolving := false
 var r_landing_zapped: Dictionary = {}
+var _audio_rng := RandomNumberGenerator.new()
+var _audio_pool_warned := false
+var _audio_pool_cursor := 0
+
+const SFX_VARIANTS := {
+	&"basic_cast": [&"ryze_sfx_508059159", &"ryze_sfx_583405397", &"ryze_sfx_636679285"],
+	&"basic_launch": [&"ryze_sfx_361539151", &"ryze_sfx_476753897", &"ryze_sfx_550892221", &"ryze_sfx_627076483", &"ryze_sfx_776493758", &"ryze_sfx_790147094"],
+	&"basic_hit": [&"ryze_sfx_196426982", &"ryze_sfx_210181402", &"ryze_sfx_415008386", &"ryze_sfx_793850777", &"ryze_sfx_1006539441", &"ryze_sfx_1060087089"],
+	&"q_cast": [&"ryze_sfx_132640342"],
+	&"q_missile_cast": [&"ryze_sfx_175392026", &"ryze_sfx_187007077", &"ryze_sfx_595498493"],
+	&"q_launch": [&"ryze_sfx_94498797", &"ryze_sfx_188848889", &"ryze_sfx_211481788", &"ryze_sfx_385257824", &"ryze_sfx_977703200"],
+	&"q_hit": [&"ryze_sfx_522428877"],
+	&"q_empowered_hit": [&"ryze_sfx_242035240"],
+	&"q_bounce": [&"ryze_sfx_39429855", &"ryze_sfx_356723824", &"ryze_sfx_966785484"],
+	&"w_cast": [&"ryze_sfx_30382961"],
+	&"w_hit": [&"ryze_sfx_109603367"],
+	&"w_empowered_hit": [&"ryze_sfx_689050148"],
+	&"w_buff_deactivate": [&"ryze_sfx_613741509"],
+	&"e_cast": [&"ryze_sfx_67885356"],
+	&"e_launch": [&"ryze_sfx_146645905"],
+	&"e_hit": [&"ryze_sfx_44257254"],
+	&"e_bounce": [&"ryze_sfx_174634598", &"ryze_sfx_253034213", &"ryze_sfx_441324822", &"ryze_sfx_653486487", &"ryze_sfx_856983843", &"ryze_sfx_1061578956"],
+	&"r_channel_start": [&"ryze_sfx_445978756"],
+	&"r_channel_end": [&"ryze_sfx_667463565"],
+	&"r_end": [&"ryze_sfx_997315019"],
+	&"r_interrupted": [&"ryze_sfx_759742334"],
+	&"r_teleport": [&"ryze_sfx_151293173"],
+	&"passive_activate": [&"ryze_sfx_867198068"],
+	&"passive_cast": [&"ryze_sfx_361444952", &"ryze_sfx_551419972", &"ryze_sfx_579818575"],
+}
+
+
+func _ready() -> void:
+	_audio_rng.randomize()
+
+
+## Play one mapped Wwise event variant through scene-authored spatial audio anchors.
+## The pool is permanent scene structure; each event only borrows an idle player.
+func play_sfx_event(event_id: StringName, world_position: Vector3) -> bool:
+	var variants: Array = SFX_VARIANTS.get(event_id, [])
+	if variants.is_empty():
+		push_error("Ryze audio event has no OGG mapping: %s" % event_id)
+		return false
+	var actor := _actor() as Node3D
+	var pool := actor.get_node_or_null("Audio/SFXPool") as Node3D if actor != null else null
+	if pool == null:
+		if not _audio_pool_warned:
+			push_error("Ryze requires authored Audio/SFXPool anchors in ryze.tscn")
+			_audio_pool_warned = true
+		return false
+	var players: Array[AudioStreamPlayer3D] = []
+	for child: Node in pool.get_children():
+		if child is AudioStreamPlayer3D:
+			players.append(child as AudioStreamPlayer3D)
+	if players.is_empty():
+		push_error("Ryze Audio/SFXPool has no AudioStreamPlayer3D anchors")
+		return false
+	var player: AudioStreamPlayer3D
+	for offset: int in players.size():
+		var index := (_audio_pool_cursor + offset) % players.size()
+		if not players[index].playing:
+			player = players[index]
+			_audio_pool_cursor = (index + 1) % players.size()
+			break
+	if player == null:
+		return false
+	var profile_id := StringName(variants[_audio_rng.randi_range(0, variants.size() - 1)])
+	var actor_database: CombatDatabase = actor.get("database") as CombatDatabase
+	var profile := CombatAudio.configure_player(player, actor_database, profile_id)
+	if profile == null:
+		push_error("Ryze audio profile failed to load: %s" % profile_id)
+		return false
+	player.global_position = world_position
+	player.pitch_scale = _audio_rng.randf_range(profile.pitch_min, profile.pitch_max)
+	player.play()
+	return true
 
 
 func _actor() -> Variant:
@@ -59,10 +135,15 @@ func reset_for_training() -> void:
 
 
 ## Cast events remain measured in authored seconds even when Supercharge speeds
-## up the GLB animation. The lock releases only after the event and recovery.
+## up the GLB animation. The lock releases only after the event and recovery;
+## removing the actor while awaiting a frame cancels the pending event safely.
 func play_action_to_end(animation: StringName, cast_event_seconds: float, event: Callable) -> void:
 	var actor: Variant = _actor()
 	var model: Node3D = actor.character_model
+	var controller_ref: WeakRef = weakref(self)
+	var actor_ref: WeakRef = weakref(actor)
+	var model_ref: WeakRef = weakref(model)
+	var scene_tree: SceneTree = get_tree()
 	action_lock = INF
 	var supercharged: bool = is_supercharged() and is_supercharge_cast_animation(animation)
 	var speed: float = action_speed(animation)
@@ -73,25 +154,41 @@ func play_action_to_end(animation: StringName, cast_event_seconds: float, event:
 	var event_time := cast_event_seconds / speed
 	var recovery: float = actor._rulef(&"ryze.cast.recovery_seconds", 0.35)
 	var min_lock: float = actor._rulef(&"ryze.supercharge.min_lock_seconds", 0.70) if supercharged else actor._rulef(&"ryze.cast.min_lock_seconds", 0.90)
-	while StringName(model.get(&"current_animation")) == animation and bool(model.call(&"is_playing")):
-		var elapsed: float = actor._animation_elapsed_seconds()
+	while true:
+		var live_controller: Variant = controller_ref.get_ref()
+		var live_actor: Variant = actor_ref.get_ref()
+		var live_model: Variant = model_ref.get_ref()
+		if live_controller == null or live_actor == null or live_model == null:
+			return
+		if live_controller.is_queued_for_deletion() or live_actor.is_queued_for_deletion() or live_model.is_queued_for_deletion():
+			return
+		if StringName(live_model.get(&"current_animation")) != animation or not bool(live_model.call(&"is_playing")):
+			break
+		var elapsed: float = live_actor._animation_elapsed_seconds()
 		if not event_sent and elapsed >= event_time:
 			event_sent = true
 			event_elapsed = elapsed
-			if supercharged and actor.supercharge_mesh_afterimage != null:
-				actor.supercharge_mesh_afterimage.capture(model)
+			if supercharged and live_actor.supercharge_mesh_afterimage != null:
+				live_actor.supercharge_mesh_afterimage.capture(live_model)
 			event.call()
 		var unlock_at := min_lock
 		if event_sent:
 			unlock_at = maxf(event_elapsed + recovery, min_lock)
 		if elapsed >= unlock_at:
 			break
-		await get_tree().process_frame
+		await scene_tree.process_frame
+	var live_controller: Variant = controller_ref.get_ref()
+	var live_actor: Variant = actor_ref.get_ref()
+	var live_model: Variant = model_ref.get_ref()
+	if live_controller == null or live_actor == null or live_model == null:
+		return
+	if live_controller.is_queued_for_deletion() or live_actor.is_queued_for_deletion() or live_model.is_queued_for_deletion():
+		return
 	if not event_sent:
-		if supercharged and actor.supercharge_mesh_afterimage != null:
-			actor.supercharge_mesh_afterimage.capture(model)
+		if supercharged and live_actor.supercharge_mesh_afterimage != null:
+			live_actor.supercharge_mesh_afterimage.capture(live_model)
 		event.call()
-	action_lock = 0.0
+	live_controller.action_lock = 0.0
 
 
 ## Begins one basic attack. Guided and directional projectiles share the same
@@ -101,6 +198,7 @@ func basic_attack(victim: CharacterBody3D) -> void:
 	var animations: Array[StringName] = [&"attack1", &"attack2", &"attack3", &"crit"]
 	var animation := animations[attack_index]
 	attack_index = (attack_index + 1) % animations.size()
+	play_sfx_event(&"basic_cast", actor.global_position)
 	await play_action_to_end(animation, actor._cast_event_seconds(animation, 0.5), func() -> void:
 		launch_projectile(victim, &"basic_attack", actor._basic_missile_speed(), &"basic")
 	)
@@ -111,6 +209,7 @@ func basic_attack_directional(direction: Vector3) -> void:
 	var animations: Array[StringName] = [&"attack1", &"attack2", &"attack3", &"crit"]
 	var animation := animations[attack_index]
 	attack_index = (attack_index + 1) % animations.size()
+	play_sfx_event(&"basic_cast", actor.global_position)
 	await play_action_to_end(animation, actor._cast_event_seconds(animation, 0.5), func() -> void:
 		launch_directional_projectile(animation, actor._basic_missile_speed(), &"basic", direction, basic_attack_range())
 	)
@@ -119,40 +218,63 @@ func basic_attack_directional(direction: Vector3) -> void:
 func cast_q(victim: CharacterBody3D) -> void:
 	var actor: Variant = _actor()
 	cooldowns[&"q"] = actor._skill_cooldown(&"ryze_overload", 4.0)
+	var empowered := is_supercharged()
 	add_arcane_stack(true)
+	play_sfx_event(&"q_cast", actor.global_position)
 	await play_action_to_end(&"spell1", actor._cast_event_seconds(&"spell1", 0.3), func() -> void:
-		launch_projectile(victim, &"Spell1_Q", rulef(&"ryze.q.missile_speed", 17.0), &"q")
+		play_sfx_event(&"q_missile_cast", actor.global_position)
+		launch_projectile(victim, &"Spell1_Q", rulef(&"ryze.q.missile_speed", 17.0), &"q", empowered)
 	)
 
 
 func cast_q_directional(direction: Vector3) -> void:
 	var actor: Variant = _actor()
 	cooldowns[&"q"] = actor._skill_cooldown(&"ryze_overload", 4.0)
+	var empowered := is_supercharged()
 	add_arcane_stack(true)
+	play_sfx_event(&"q_cast", actor.global_position)
 	await play_action_to_end(&"spell1", actor._cast_event_seconds(&"spell1", 0.3), func() -> void:
-		launch_directional_projectile(&"Spell1_Q", rulef(&"ryze.q.missile_speed", 17.0), &"q", direction, skill_range(&"ryze_overload"))
+		play_sfx_event(&"q_missile_cast", actor.global_position)
+		launch_directional_projectile(&"Spell1_Q", rulef(&"ryze.q.missile_speed", 17.0), &"q", direction, skill_range(&"ryze_overload"), empowered)
 	)
 
 
 func cast_w(victim: CharacterBody3D) -> void:
 	var actor: Variant = _actor()
 	cooldowns[&"w"] = actor._skill_cooldown(&"ryze_rune_prison", 14.0)
+	var empowered := is_supercharged()
 	add_arcane_stack(true)
+	play_sfx_event(&"w_cast", actor.global_position)
 	var cast_event: float = actor._cast_event_seconds(&"spell2", 0.5)
 	var root_duration: float = actor._ranked_control(&"ryze_w_root", 1.0)
 	if actor._valid_target(victim):
 		actor._play_archive_w(victim, cast_event / maxf(action_speed(&"spell2"), 0.001), root_duration)
 	await play_action_to_end(&"spell2", cast_event, func() -> void:
 		if actor._valid_target(victim):
+			play_sfx_event(&"w_empowered_hit" if empowered else &"w_hit", victim.global_position)
 			damage(victim, actor._ranked_damage(&"ryze_w_damage", 80.0), &"magic", &"ryze_w_hit", false)
 			victim.call("apply_root", root_duration)
+			_play_w_buff_deactivation_after(victim, root_duration)
 	)
+
+
+func _play_w_buff_deactivation_after(victim: CharacterBody3D, duration: float) -> void:
+	var controller_ref: WeakRef = weakref(self)
+	var victim_ref: WeakRef = weakref(victim)
+	var scene_tree := get_tree()
+	await scene_tree.create_timer(duration).timeout
+	var controller: Variant = controller_ref.get_ref()
+	var live_victim: Variant = victim_ref.get_ref()
+	if controller == null or live_victim == null or controller.is_queued_for_deletion() or live_victim.is_queued_for_deletion():
+		return
+	controller.play_sfx_event(&"w_buff_deactivate", live_victim.global_position)
 
 
 func cast_e(victim: CharacterBody3D) -> void:
 	var actor: Variant = _actor()
 	cooldowns[&"e"] = actor._skill_cooldown(&"ryze_spell_flux", 7.0)
 	add_arcane_stack(true)
+	play_sfx_event(&"e_cast", actor.global_position)
 	await play_action_to_end(&"spell3", actor._cast_event_seconds(&"spell3", 0.6), func() -> void:
 		launch_projectile(victim, &"Spell3_E", rulef(&"ryze.e.missile_speed", 15.0), &"e")
 	)
@@ -175,6 +297,7 @@ func cast_desperate_power() -> void:
 		grant_supercharge()
 	else:
 		add_arcane_stack(false)
+	play_sfx_event(&"passive_cast", actor.global_position)
 
 
 func _request_awakening_cutin(skill_id: StringName) -> void:
@@ -215,7 +338,6 @@ func cast_realm_warp(destination: Vector3) -> void:
 		_teleport_actor(ally, ally.global_position + delta)
 	actor.character_model.call(&"play_semantic", &"spell4_winddown")
 	action_lock = float(actor.character_model.call(&"get_semantic_animation_length", &"spell4_winddown"))
-	actor._play_r_winddown()
 	r_landing_resolving = true
 	r_landing_zapped.clear()
 	for candidate_node: Node in get_tree().get_nodes_in_group(&"combat_target"):
@@ -288,6 +410,8 @@ func grant_supercharge() -> void:
 	supercharged_casts = actor._rulei(&"ryze.supercharge.max_casts", 5)
 	supercharged_timer = actor._rulef(&"ryze.supercharge.duration", 2.5)
 	arcane_stacks = 0
+	play_sfx_event(&"passive_activate", actor.global_position)
+	play_sfx_event(&"passive_cast", actor.global_position)
 
 
 func add_arcane_stack(consumes_supercharge: bool) -> void:
@@ -329,8 +453,6 @@ func launch_e_bounce(source: CharacterBody3D, victim: CharacterBody3D, damage_mu
 	var start: Vector3 = actor._skill_travel_point(source, &"e")
 	var destination: Vector3 = actor._skill_travel_point(victim, &"e")
 	projectile.global_position = start
-	projectile.frame = 0
-	projectile.play()
 	var distance := start.distance_to(destination)
 	var duration := maxf(distance / maxf(rulef(&"ryze.e.missile_speed", 15.0), 0.01), rulef(&"ryze.e.min_travel_seconds", 0.08))
 	var archive_visual: Node3D = actor._play_archive_e(source.global_position, victim, destination, duration, actor._flux_duration())
@@ -351,15 +473,16 @@ func launch_e_bounce(source: CharacterBody3D, victim: CharacterBody3D, damage_mu
 		if is_instance_valid(archive_visual):
 			archive_visual.call("stop")
 		return
-	apply_e(victim, damage_multiplier, false)
+	apply_e(victim, damage_multiplier, false, true)
 	if is_instance_valid(return_target) and actor._valid_target(return_target):
 		launch_e_bounce(victim, return_target, rulef(&"ryze.e.bounce_damage_ratio", 0.5), null)
 
 
-func apply_e(victim: CharacterBody3D, damage_multiplier: float = 1.0, show_hit_vfx: bool = true) -> void:
+func apply_e(victim: CharacterBody3D, damage_multiplier: float = 1.0, show_hit_vfx: bool = true, bounced: bool = false) -> void:
 	var actor: Variant = _actor()
 	if not actor._can_harm(victim):
 		return
+	play_sfx_event(&"e_bounce" if bounced else &"e_hit", victim.global_position)
 	damage(victim, actor._ranked_damage(&"ryze_e_damage", 36.0) * damage_multiplier, &"magic", &"ryze_e_hit", show_hit_vfx)
 	if victim.has_method("apply_magic_resistance_shred"):
 		victim.call("apply_magic_resistance_shred", actor._flux_remain_multiplier(), actor._flux_duration())
@@ -565,13 +688,14 @@ func get_skill_cooldown_state(slot: StringName) -> Dictionary:
 
 ## AI projectiles track their selected unit; manual projectiles instead keep a
 ## fixed aim vector and acquire the first hostile they physically cross.
-func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: float, payload: StringName) -> void:
+func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: float, payload: StringName, empowered: bool = false) -> void:
 	var actor: Variant = _actor()
 	if not is_instance_valid(victim) or not actor._valid_target(victim):
 		return
 	var projectile: AnimatedSprite3D = actor._create_projectile(payload, animation)
 	if projectile == null:
 		return
+	_play_projectile_launch_audio(payload, actor.global_position)
 	var start := projectile.global_position
 	var destination: Vector3 = actor._skill_travel_point(victim, payload)
 	var flight_time := start.distance_to(destination) / maxf(speed, 0.001)
@@ -600,8 +724,6 @@ func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: fl
 			projectile.global_position = hit_point
 			break
 		projectile.global_position += direction.normalized() * step
-		if not projectile.is_playing():
-			projectile.play()
 		await get_tree().physics_frame
 	if is_instance_valid(projectile):
 		projectile.queue_free()
@@ -610,12 +732,16 @@ func launch_projectile(victim: CharacterBody3D, animation: StringName, speed: fl
 			archive_visual.call("stop")
 		return
 	match payload:
-		&"basic": damage(victim, actor.definition.attack_damage, &"physical", &"ryze_basic_hit", false)
-		&"q": damage(victim, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit", false)
+		&"basic":
+			play_sfx_event(&"basic_hit", victim.global_position)
+			damage(victim, actor.definition.attack_damage, &"physical", &"ryze_basic_hit", false)
+		&"q":
+			play_sfx_event(&"q_empowered_hit" if empowered else &"q_hit", victim.global_position)
+			damage(victim, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit", false)
 		&"e": resolve_e_chain(victim)
 
 
-func launch_directional_projectile(animation: StringName, speed: float, payload: StringName, direction: Vector3, max_range: float) -> void:
+func launch_directional_projectile(animation: StringName, speed: float, payload: StringName, direction: Vector3, max_range: float, empowered: bool = false) -> void:
 	var actor: Variant = _actor()
 	var planar_direction := Vector3(direction.x, 0.0, direction.z)
 	if planar_direction.length_squared() <= 0.0001 or speed <= 0.0 or max_range <= 0.0:
@@ -624,6 +750,7 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 	var projectile: AnimatedSprite3D = actor._create_projectile(payload, animation)
 	if projectile == null:
 		return
+	_play_projectile_launch_audio(payload, actor.global_position)
 	var start := projectile.global_position
 	var maximum_destination := start + planar_direction * max_range
 	var archive_visual: Node3D
@@ -631,8 +758,6 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 		archive_visual = actor._play_archive_orb(payload, start, null, maximum_destination, max_range / maxf(speed, 0.001))
 	projectile.add_to_group(&"ryze_directional_projectile")
 	actor._update_projectile_facing(projectile, planar_direction)
-	projectile.frame = 0
-	projectile.play()
 	var traveled := 0.0
 	var hit_target: CharacterBody3D
 	while is_instance_valid(projectile) and traveled < max_range:
@@ -654,8 +779,6 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 			projectile.global_position = next_position
 		actor._update_projectile_facing(projectile, travel_direction)
 		traveled += step_length
-		if not projectile.is_playing():
-			projectile.play()
 		if hit_target != null:
 			break
 		await get_tree().physics_frame
@@ -664,8 +787,19 @@ func launch_directional_projectile(animation: StringName, speed: float, payload:
 	if not is_instance_valid(hit_target) or not actor._can_harm(hit_target):
 		return
 	match payload:
-		&"basic": damage(hit_target, actor.definition.attack_damage, &"physical", &"ryze_basic_hit", false)
-		&"q": damage(hit_target, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit", false)
+		&"basic":
+			play_sfx_event(&"basic_hit", hit_target.global_position)
+			damage(hit_target, actor.definition.attack_damage, &"physical", &"ryze_basic_hit", false)
+		&"q":
+			play_sfx_event(&"q_empowered_hit" if empowered else &"q_hit", hit_target.global_position)
+			damage(hit_target, ranked_damage(&"ryze_q_damage"), &"magic", &"ryze_q_hit", false)
+
+
+func _play_projectile_launch_audio(payload: StringName, world_position: Vector3) -> void:
+	match payload:
+		&"basic": play_sfx_event(&"basic_launch", world_position)
+		&"q": play_sfx_event(&"q_launch", world_position)
+		&"e": play_sfx_event(&"e_launch", world_position)
 
 
 func first_enemy_on_projectile_segment(from: Vector3, to: Vector3) -> CharacterBody3D:

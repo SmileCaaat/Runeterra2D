@@ -76,18 +76,18 @@ func _run() -> void:
 	passed = passed and ghostship_hit != null and ghostship_hit.hit_audio_profile_id == &"garen_basic_hit_wood"
 	passed = passed and CombatAudio.resolve_surface_audio(ghostship_hit.hit_audio_profile_id, &"wood", false) == &"garen_basic_hit_wood"
 	passed = passed and CombatAudio.resolve_surface_audio(ghostship_hit.hit_audio_profile_id, &"flesh", false) == &"garen_basic_hit_flesh"
-	passed = passed and seven_seas != null and is_equal_approx(seven_seas.travel_duration, 1.35)
+	passed = passed and seven_seas != null and is_equal_approx(seven_seas.travel_duration, 1.6875)
 	var seven_seas_effects := database.get_skill_effects(&"garen_seven_seas", "on_impact")
 	var seven_seas_path_effects := database.get_skill_effects(&"garen_seven_seas", "on_path")
 	passed = passed and seven_seas_effects.size() == 2 and seven_seas_path_effects.size() == 1
 	if not seven_seas_path_effects.is_empty():
 		passed = passed and seven_seas_path_effects[0].id == &"seven_seas_rum"
 	for effect: SkillEffectDefinition in seven_seas_effects:
-		passed = passed and is_equal_approx(effect.delay, 1.35)
+		passed = passed and is_equal_approx(effect.delay, 1.6875)
 
 	passed = passed and is_equal_approx(float(database.get_rule(&"presentation.seven_seas_buff_audio_delay", 0.0)), 0.15)
 
-	print("GAREN_AUDIO attacks=%s q_layers=%d qwer=true passive_registered=true attenuation=true ghost_impact=1.35 ghost_volume=5db ghost_buff_delay=0.15 ghost_hit=basic_surface" % [
+	print("GAREN_AUDIO attacks=%s q_layers=%d qwer=true passive_registered=true attenuation=true ghost_impact=1.6875 ghost_volume=5db ghost_buff_delay=0.15 ghost_hit=basic_surface" % [
 		expected_cast_files.keys(), q_events.size(),
 	])
 	scene.queue_free()

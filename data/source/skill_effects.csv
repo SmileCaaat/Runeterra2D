@@ -12,8 +12,8 @@ black_sail_rum_cleanse,garen_black_sail,50,on_cast,delayed_damage,self,none,0.30
 ocean_damage,garen_ocean_storm,10,periodic,damage,enemies_in_area,physical,4,attack_damage,0.40,0,0,0,true,false,,,0,ocean_hit,area|per_spin
 ocean_armor_shred,garen_ocean_storm,20,on_hit,apply_buff,target,none,0,,0,0,0,0,false,false,judgment_armor_shred,,0,,six_hits|refresh_every_six_hits
 judgment_damage,garen_tyrant_judgment,10,on_impact,damage,target,true,125,,0,0.25,0.435,0,false,false,,,0,judgment_hit,execute|target_missing_health|normal_shield_absorbs
-seven_seas_damage,garen_seven_seas,10,on_impact,damage,enemies_in_area,magic,350,,0,0,1.35,0,false,false,,,0,ghostship_hit,area|ranked_impact
-seven_seas_stun,garen_seven_seas,20,on_impact,apply_control,enemies_in_area,none,0,,0,0,1.35,0,false,false,,stun,1.2,,crowd_control
+seven_seas_damage,garen_seven_seas,10,on_impact,damage,enemies_in_area,magic,350,,0,0,1.6875,0,false,false,,,0,ghostship_hit,area|ranked_impact
+seven_seas_stun,garen_seven_seas,20,on_impact,apply_control,enemies_in_area,none,0,,0,0,1.6875,0,false,false,,stun,1.2,,crowd_control
 seven_seas_rum,garen_seven_seas,30,on_path,apply_buff,allies_in_path,none,5,move_speed,0.20,0,0,0,false,false,seven_seas_rum,,0,,ranked_duration|ranked_move_speed|half_immediate_half_delayed
 ryze_q_damage,ryze_overload,10,on_hit,damage,target,magic,60,ability_power,0.55,0,0,0,false,false,,,0,ryze_q_hit,first_target|projectile_contact
 ryze_w_damage,ryze_rune_prison,10,on_frame,damage,target,magic,80,ability_power,0.40,0,0,0,false,false,,,0,ryze_w_hit,frame_5

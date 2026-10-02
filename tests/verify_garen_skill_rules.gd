@@ -217,10 +217,8 @@ func _initialize() -> void:
 	anchor.frame = 6
 	skills.call("_handle_impact_vfx_frame", anchor)
 	impact_shockwave_ok = impact_shockwave_ok and int(skills.get("impact_shockwave_emit_count")) == anchor_impact_count
-	ghost.visible = true
 	skills.set("ghostship_last_impact_frame", -1)
-	ghost.frame = 9
-	skills.call("_handle_impact_vfx_frame", ghost)
+	skills.call("_handle_ghostship_replacement_impact", ghost.global_position)
 	impact_shockwave_ok = impact_shockwave_ok and int(skills.get("impact_shockwave_emit_count")) > anchor_impact_count
 	var ghostship_blue_burst := skills.get("ghostship_blue_burst") as CPUParticles3D
 	var ghostship_white_burst := skills.get("ghostship_white_burst") as CPUParticles3D
@@ -264,7 +262,29 @@ func _initialize() -> void:
 	var vfx_anchor_ok := true
 	for effect_name: StringName in [&"JollyRoger", &"OceanStorm", &"Anchor", &"Ghostship"]:
 		var effect := skills.get_node(NodePath(effect_name)) as AnimatedSprite3D
+		if effect.sprite_frames == null:
+			vfx_anchor_ok = vfx_anchor_ok and effect_name == &"Ghostship" and not effect.visible
+			continue
 		var expected_offset := _read_vfx_anchor(effect.animation)
+		var frame_texture := effect.sprite_frames.get_frame_texture(effect.animation, effect.frame)
+		if frame_texture == null:
+			vfx_anchor_ok = false
+			continue
+		if frame_texture is AtlasTexture:
+			var atlas_frame := frame_texture as AtlasTexture
+			var metadata_path := String(atlas_frame.atlas.resource_path).get_base_dir().path_join("spritesheet.json")
+			var metadata_file := FileAccess.open(metadata_path, FileAccess.READ)
+			var metadata := JSON.parse_string(metadata_file.get_as_text()) as Dictionary if metadata_file != null else {}
+			var source_frames: Variant = metadata.get("frames", {})
+			var first_frame: Dictionary = {}
+			if source_frames is Dictionary and not source_frames.is_empty():
+				first_frame = source_frames[source_frames.keys()[0]] as Dictionary
+			elif source_frames is Array and not source_frames.is_empty():
+				first_frame = source_frames[0] as Dictionary
+			var source_rect: Dictionary = first_frame.get("frame", {})
+			var source_size := Vector2(float(source_rect.get("w", 0.0)), float(source_rect.get("h", 0.0)))
+			if source_size.x > 0.0 and source_size.y > 0.0:
+				expected_offset *= atlas_frame.region.size / source_size
 		vfx_anchor_ok = vfx_anchor_ok and effect.offset.is_equal_approx(expected_offset)
 
 	player.set_physics_process(false)
@@ -321,7 +341,7 @@ func _initialize() -> void:
 	var seven_seas_layer_count_before := int((skills.get("audio_cue_play_counts") as Dictionary).get(&"garen_r_buff_activate", 0))
 	await skills.call("_cast_seven_seas")
 	var ghost_area_ok := ghost.global_position.is_equal_approx(ghost_area_center)
-	ghost_area_ok = ghost_area_ok and is_equal_approx(float(skills.get("ghostship_last_scheduled_impact_time")), 1.35)
+	ghost_area_ok = ghost_area_ok and is_equal_approx(float(skills.get("ghostship_last_scheduled_impact_time")), 1.6875)
 	ghost_area_ok = ghost_area_ok and is_equal_approx(float(skills.get("ghostship_last_scheduled_buff_audio_delay")), 0.15)
 	ghost_area_ok = ghost_area_ok and int((skills.get("audio_cue_play_counts") as Dictionary).get(&"garen_r_buff_activate", 0)) == seven_seas_layer_count_before + 1
 
@@ -387,7 +407,7 @@ func _initialize() -> void:
 	var canvas_fade_ok := true
 	var inward_edge_ok := true
 	var ground_occlusion_ok := true
-	for effect_name: StringName in [&"JollyRoger", &"OceanStorm", &"Anchor", &"Ghostship"]:
+	for effect_name: StringName in [&"JollyRoger", &"OceanStorm", &"Anchor"]:
 		var effect := skills.get_node(NodePath(effect_name)) as AnimatedSprite3D
 		effect.visible = true
 		var frame_count := effect.sprite_frames.get_frame_count(effect.animation)
@@ -409,7 +429,7 @@ func _initialize() -> void:
 				canvas_fade_ok = canvas_fade_ok and actual_uv_rect is Vector4
 				if actual_uv_rect is Vector4:
 					canvas_fade_ok = canvas_fade_ok and (actual_uv_rect as Vector4).is_equal_approx(expected_uv_rect)
-	for effect_name: StringName in [&"JollyRoger", &"OceanStorm", &"Anchor", &"Ghostship"]:
+	for effect_name: StringName in [&"JollyRoger", &"OceanStorm", &"Anchor"]:
 		var effect := skills.get_node(NodePath(effect_name)) as AnimatedSprite3D
 		shader_ok = shader_ok and effect.material_override is ShaderMaterial
 		if effect.material_override is ShaderMaterial:
