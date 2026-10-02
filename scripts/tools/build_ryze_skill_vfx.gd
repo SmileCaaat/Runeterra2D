@@ -4,17 +4,35 @@ const SOURCE_ROOT := "res://assets/vfx/ryze_skills"
 const OUTPUT_PATH := SOURCE_ROOT + "/ryze_skill_vfx_frames.tres"
 const OUTPUT_UID := "uid://bjujrhb8prp6w"
 const LOOPED := {"W_loop": true, "Ryze_Shield": true}
+const RUNTIME_ANIMATIONS := {"Ryze_Shield": true, "T_Buff": true, "impact": true}
+const ANCHOR_ONLY_ANIMATIONS := ["projectile", "Spell1_Q", "Spell2_W", "Spell3_E", "Spell4_R_winddown", "W_loop"]
 
 
 func _initialize() -> void:
+	var runtime_only := OS.get_cmdline_user_args().has("--runtime")
+	var output_path := OUTPUT_PATH
+	if runtime_only:
+		output_path = SOURCE_ROOT + "/ryze_runtime_vfx_frames.tres"
 	var library := SpriteFrames.new()
 	library.clear_all()
 	if library.has_animation(&"default"):
 		library.remove_animation(&"default")
 	var total_frames := 0
+	if runtime_only:
+		var placeholder_image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		placeholder_image.fill(Color.TRANSPARENT)
+		var placeholder_texture := ImageTexture.create_from_image(placeholder_image)
+		for anchor_animation: String in ANCHOR_ONLY_ANIMATIONS:
+			var anchor_name := StringName(anchor_animation)
+			library.add_animation(anchor_name)
+			library.add_frame(anchor_name, placeholder_texture)
+			library.set_animation_speed(anchor_name, 24.0)
+			library.set_animation_loop(anchor_name, false)
 	var folders := DirAccess.get_directories_at(SOURCE_ROOT)
 	folders.sort()
 	for folder_name: String in folders:
+		if runtime_only and not RUNTIME_ANIMATIONS.has(folder_name):
+			continue
 		var folder := SOURCE_ROOT.path_join(folder_name)
 		if not FileAccess.file_exists(folder.path_join("spritesheet.json")) \
 				or not FileAccess.file_exists(folder.path_join("spritesheet.png")):
@@ -63,17 +81,17 @@ func _initialize() -> void:
 			var duration_ms := float(entry.get("duration", entry.get("duration_ms", data.get("duration_ms", 100))))
 			library.add_frame(animation_name, frame_texture, duration_ms / 1000.0 * 24.0)
 			total_frames += 1
-	var save_error := ResourceSaver.save(library, OUTPUT_PATH)
+	var save_error := ResourceSaver.save(library, output_path)
 	if save_error != OK:
-		push_error("Could not save %s: %s" % [OUTPUT_PATH, error_string(save_error)])
+		push_error("Could not save %s: %s" % [output_path, error_string(save_error)])
 		quit(1)
 		return
-	if not _restore_output_uid(OUTPUT_PATH, OUTPUT_UID):
-		push_error("Could not restore stable UID for %s" % OUTPUT_PATH)
+	if not runtime_only and not _restore_output_uid(output_path, OUTPUT_UID):
+		push_error("Could not restore stable UID for %s" % output_path)
 		quit(1)
 		return
 	print("Built %d Ryze skill VFX animations / %d frames -> %s" % [
-		library.get_animation_names().size(), total_frames, OUTPUT_PATH,
+		library.get_animation_names().size(), total_frames, output_path,
 	])
 	quit(0)
 

@@ -4,7 +4,7 @@ extends "res://scripts/actors/hero_instance.gd"
 ## keeps targeting and all authored ranges in meters, so later player input can
 ## reuse the same Q/W/E/T/R calls without changing combat numbers.
 
-const VFX_FRAMES := preload("res://assets/vfx/ryze_skills/ryze_skill_vfx_frames.tres")
+const VFX_FRAMES := preload("res://assets/vfx/ryze_skills/ryze_runtime_vfx_frames.tres")
 const BASIC_PROJECTILE_ANCHOR_JSON := "res://assets/vfx/ryze_skills/projectile/spritesheet.json"
 const Q_PROJECTILE_ANCHOR_JSON := "res://assets/vfx/ryze_skills/Spell1_Q/spritesheet.json"
 const IMPACT_ANCHOR_JSON := "res://assets/vfx/ryze_skills/impact/spritesheet.json"
@@ -20,6 +20,14 @@ const DEFAULT_E_LAUNCH_Y_BIAS := 0.8
 const DEFAULT_E_HIT_X_BIAS := 0.5
 const DEFAULT_CAST_RANGE := 5.5
 const DEFAULT_WARP_RANGE := 25.0
+const LOGIC_ONLY_VFX_ANIMATIONS := {
+	"projectile": true,
+	"Spell1_Q": true,
+	"Spell2_W": true,
+	"Spell3_E": true,
+	"Spell4_R_winddown": true,
+	"W_loop": true,
+}
 const MESH_AFTERIMAGE := preload("res://scripts/presentation/mesh_afterimage_3d.gd")
 const HERO_HIT_FEEDBACK := preload("res://scripts/presentation/hero_hit_feedback_3d.gd")
 const ELASTIC_VOXEL_SHELL := preload("res://scripts/vfx/elastic_voxel_shell.gd")
@@ -86,14 +94,13 @@ var arena_max := Vector2(14.5, 3.4)
 var super_armor_timer: float:
 	get: return skill_controller.super_armor_timer
 	set(value): skill_controller.super_armor_timer = value
-var r_winddown_authored_position := Vector3.ZERO
-var r_winddown_authored_scale := Vector3.ONE
 var supercharge_mesh_afterimage: Node
 var e_orb_from_center_px := Vector2(126.5, 622.5)
 var _r_landing_zapped: Dictionary:
 	get: return skill_controller.r_landing_zapped
 	set(value): skill_controller.r_landing_zapped = value
 var _faces_left := false
+var _vfx_atlas_scale_cache: Dictionary = {}
 
 @export_category("Scene VFX Preview")
 @export var cast_vfx_preview_enabled := false
@@ -113,10 +120,7 @@ var skill_controller: RyzeSkillController:
 @onready var t_buff_flip: AnimatedSprite3D = $TBuffFlip
 @onready var basic_projectile_template: AnimatedSprite3D = $CastVFXPreview/BasicProjectile
 @onready var q_projectile_template: AnimatedSprite3D = $CastVFXPreview/QProjectile
-@onready var w_effect_template: AnimatedSprite3D = $CastVFXPreview/WEffect
 @onready var e_projectile_template: AnimatedSprite3D = $CastVFXPreview/EProjectile
-@onready var r_winddown_template: AnimatedSprite3D = $CastVFXPreview/RWinddown
-@onready var w_loop_template: AnimatedSprite3D = $CastVFXPreview/WLoop
 @onready var impact_template: AnimatedSprite3D = $CastVFXPreview/Impact
 
 
@@ -155,7 +159,7 @@ func _ready() -> void:
 			push_error("Ryze requires buff %s" % buff_id)
 			process_mode = Node.PROCESS_MODE_DISABLED
 			return
-	for template: AnimatedSprite3D in [basic_projectile_template, q_projectile_template, w_effect_template, e_projectile_template, r_winddown_template, w_loop_template, impact_template]:
+	for template: AnimatedSprite3D in [basic_projectile_template, q_projectile_template, e_projectile_template, impact_template]:
 		if template == null:
 			push_error("Ryze requires all authored CastVFXPreview templates")
 			process_mode = Node.PROCESS_MODE_DISABLED
@@ -177,9 +181,6 @@ func _ready() -> void:
 		character_model.connect(&"animation_finished", _on_character_model_animation_finished)
 	_bind_self_vfx_anchors()
 	_hide_self_vfx_nodes()
-	if r_winddown_template != null:
-		r_winddown_authored_position = r_winddown_template.position
-		r_winddown_authored_scale = r_winddown_template.scale
 	_configure_cast_vfx_templates()
 	_build_supercharge_mesh_afterimage()
 	_cache_e_orb_from_center()
@@ -235,29 +236,24 @@ func _vfx_atlas_region_scale(sprite: AnimatedSprite3D) -> Vector2:
 	if frame_texture == null or frame_texture.atlas == null:
 		push_error("Ryze VFX scale metadata requires an AtlasTexture frame: %s" % sprite.animation)
 		return Vector2.ZERO
-	var metadata_path := String(frame_texture.atlas.resource_path).get_base_dir().path_join("spritesheet.json")
-	var file := FileAccess.open(metadata_path, FileAccess.READ)
-	if file == null:
-		push_error("Ryze VFX source frame metadata is missing: %s" % metadata_path)
+	var source_path := String(frame_texture.atlas.resource_path)
+	if source_path.is_empty():
+		push_error("Ryze VFX atlas has no source path: %s" % sprite.animation)
 		return Vector2.ZERO
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	if not parsed is Dictionary:
-		push_error("Ryze VFX source frame metadata is invalid: %s" % metadata_path)
+	if _vfx_atlas_scale_cache.has(source_path):
+		return _vfx_atlas_scale_cache[source_path] as Vector2
+	var source_image := Image.new()
+	var image_error := source_image.load(ProjectSettings.globalize_path(source_path))
+	if image_error != OK:
+		push_error("Ryze VFX source atlas could not be read: %s (%s)" % [source_path, error_string(image_error)])
 		return Vector2.ZERO
-	var raw_frames: Variant = (parsed as Dictionary).get("frames", null)
-	var first_entry: Dictionary = {}
-	if raw_frames is Dictionary:
-		for key: String in raw_frames:
-			first_entry = raw_frames[key] as Dictionary
-			break
-	elif raw_frames is Array and not raw_frames.is_empty():
-		first_entry = raw_frames[0] as Dictionary
-	var source_rect: Dictionary = first_entry.get("frame", {})
-	var source_size := Vector2(float(source_rect.get("w", 0.0)), float(source_rect.get("h", 0.0)))
+	var source_size := Vector2(source_image.get_width(), source_image.get_height())
 	if source_size.x <= 0.0 or source_size.y <= 0.0:
-		push_error("Ryze VFX source frame metadata has no frame size: %s" % metadata_path)
+		push_error("Ryze VFX source atlas has no dimensions: %s" % source_path)
 		return Vector2.ZERO
-	return frame_texture.region.size / source_size
+	var region_scale := Vector2(frame_texture.atlas.get_width(), frame_texture.atlas.get_height()) / source_size
+	_vfx_atlas_scale_cache[source_path] = region_scale
+	return region_scale
 
 
 func _bind_self_vfx_anchors() -> void:
@@ -1128,34 +1124,6 @@ func _projectile_origin(payload: StringName) -> Vector3:
 	return global_position + local
 
 
-func _play_target_vfx(victim: CharacterBody3D, animation: StringName) -> void:
-	# W is authored against Ryze in the scene as a convenient stand-in target;
-	# its local transform is then transferred to the real victim at runtime.
-	var template: AnimatedSprite3D = w_effect_template if animation == &"Spell2_W" else null
-	if template == null:
-		push_error("Ryze target VFX template missing for %s" % animation)
-		return
-	var effect := template.duplicate() as AnimatedSprite3D
-	effect.visible = true
-	get_tree().current_scene.add_child(effect)
-	effect.global_position = victim.global_position + template.position
-	effect.frame = 0
-	effect.play()
-	effect.animation_finished.connect(effect.queue_free)
-
-
-func _play_w_loop(victim: CharacterBody3D, duration: float) -> void:
-	if not _valid_target(victim):
-		return
-	var effect := w_loop_template.duplicate() as AnimatedSprite3D
-	effect.visible = true
-	get_tree().current_scene.add_child(effect)
-	effect.global_position = victim.global_position + w_loop_template.position
-	effect.frame = 0
-	effect.play()
-	get_tree().create_timer(duration).timeout.connect(effect.queue_free)
-
-
 func _play_r_landing_zap_once(victim: CharacterBody3D) -> void:
 	if victim == null or not is_instance_valid(victim):
 		return
@@ -1186,42 +1154,6 @@ func _play_r_landing_zap(victim: CharacterBody3D) -> void:
 		effect.call("play")
 
 
-func _play_r_winddown() -> void:
-	if r_winddown_template == null:
-		return
-	# The lightning/portal sequence is presentation only.  It intentionally
-	# uses its own SpriteFrames duration and does not participate in action_lock.
-	var duration := _sprite_animation_duration(r_winddown_template, &"Spell4_R_winddown")
-	r_winddown_template.visible = true
-	r_winddown_template.position = Vector3(
-		r_winddown_authored_position.x * (-1.0 if _facing_left() else 1.0),
-		r_winddown_authored_position.y,
-		r_winddown_authored_position.z
-	)
-	r_winddown_template.scale = r_winddown_authored_scale
-	r_winddown_template.flip_h = _facing_left()
-	r_winddown_template.frame = 0
-	r_winddown_template.play(&"Spell4_R_winddown")
-	await get_tree().create_timer(duration).timeout
-	if not is_instance_valid(r_winddown_template):
-		return
-	r_winddown_template.stop()
-	r_winddown_template.visible = false
-	r_winddown_template.position = r_winddown_authored_position
-	r_winddown_template.scale = r_winddown_authored_scale
-
-
-func _sprite_animation_duration(sprite: AnimatedSprite3D, animation: StringName) -> float:
-	if sprite == null or sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(animation):
-		return 0.0
-	var frames := sprite.sprite_frames
-	var speed := maxf(frames.get_animation_speed(animation), 0.001)
-	var total := 0.0
-	for index in frames.get_frame_count(animation):
-		total += frames.get_frame_duration(animation, index)
-	return total / speed
-
-
 func _configure_cast_vfx_templates() -> void:
 	_apply_vfx_canvas_anchor(basic_projectile_template, BASIC_PROJECTILE_ANCHOR_JSON)
 	_apply_vfx_canvas_anchor(q_projectile_template, Q_PROJECTILE_ANCHOR_JSON)
@@ -1231,8 +1163,26 @@ func _configure_cast_vfx_templates() -> void:
 		e_projectile_template.offset = Vector2.ZERO
 	if impact_template != null:
 		impact_template.offset = Vector2.ZERO
-	for template: AnimatedSprite3D in [basic_projectile_template, q_projectile_template, w_effect_template, e_projectile_template, r_winddown_template, w_loop_template, impact_template]:
+	for template: AnimatedSprite3D in [basic_projectile_template, q_projectile_template, e_projectile_template, impact_template]:
+		if LOGIC_ONLY_VFX_ANIMATIONS.has(String(template.animation)):
+			if not VFX_FRAMES.has_animation(template.animation) or VFX_FRAMES.get_frame_count(template.animation) < 1:
+				push_error("Ryze requires a transparent runtime placeholder for %s" % template.animation)
+				process_mode = Node.PROCESS_MODE_DISABLED
+				return
+			template.sprite_frames = VFX_FRAMES
+			template.stop()
+			template.visible = false
+			continue
+		if not VFX_FRAMES.has_animation(template.animation):
+			# Replaced casts keep only their hidden motion anchors; release old flipbook atlases.
+			template.sprite_frames = null
+			template.visible = false
+			continue
 		template.sprite_frames = VFX_FRAMES
+		if template.sprite_frames.get_frame_count(template.animation) == 0:
+			# Anchor-only animations keep legacy scene contracts without retaining their atlases.
+			template.visible = false
+			continue
 		if _apply_vfx_atlas_scale(template) == Vector2.ZERO:
 			continue
 		template.visible = cast_vfx_preview_enabled
@@ -1307,10 +1257,9 @@ func _cache_e_orb_from_center() -> void:
 		return
 	var origin_x := float(canvas.get("originPixelX", width * 0.5))
 	var origin_y := float(canvas.get("originPixelY", height * 0.5))
-	var region_scale := _vfx_atlas_region_scale(e_projectile_template)
 	e_orb_from_center_px = Vector2(
-		(origin_x - width * 0.5) * region_scale.x,
-		(origin_y - height * 0.5) * region_scale.y,
+		origin_x - width * 0.5,
+		origin_y - height * 0.5,
 	)
 
 

@@ -62,7 +62,7 @@ R：2s 引导，仅沉默/眩晕/击飞打断，取消返还冷却；传送瑞�
 
 - 角色原始资源：`D:/1Gameassets_share/SpriteAssets/Character/Ryze_sheet_json_20260831_033619Z/`。
 - 最新技能源目录：`D:/1Gameassets_share/SpriteAssets/Skills/Ryze_spell_sheet_json_20260905_135938Z/`，普攻最新指定子目录为 `projectile`。
-- 当前：瑞兹角色本体序列帧与生成器已清理；GLB 状态机驱动本体。仍使用的技能/VFX 图集位于 `assets/vfx/ryze_skills/ryze_skill_vfx_frames.tres`。
+- 当前：瑞兹角色本体序列帧与生成器已清理；GLB 状态机驱动本体。运行时使用精简的 `assets/vfx/ryze_skills/ryze_runtime_vfx_frames.tres`；完整 `ryze_skill_vfx_frames.tres` 仅由离线生成/验证流程使用，不应被实战场景或数据库引用。
 - 生成器：仅保留 `scripts/tools/build_ryze_skill_vfx.gd` 作为技能/VFX 资源生成工具。
 - 预览节点：`CastVFXPreview/{BasicProjectile,QProjectile,WEffect,EProjectile,WLoop,RWinddown,Impact}`，以及 `Shield`、`TBuff`。它们的 Transform 与运行时实例化方式需一起检查。
 - 配表：`asset_manifest.csv`、`animation_events.csv`、`skills.csv`、`skill_ranks.csv`、`skill_effects.csv`、`skill_effect_ranks.csv`、`hit_profiles.csv`、`buffs.csv`、`buff_modifiers.csv`、`units.csv`、`unit_stats.csv`、`ai_profiles.csv`、`awakening_cutin_profiles.csv`。

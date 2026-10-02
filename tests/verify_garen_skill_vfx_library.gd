@@ -24,6 +24,9 @@ func _initialize() -> void:
 	var total_json_duration_ms := 0
 	var total_library_duration_ms := 0.0
 	var canvas_ok := true
+	var atlas_regions_ok := true
+	var timing_ok := true
+	var loops_ok := true
 	var filter_clip_ok := true
 
 	for animation_name_string: String in animation_names:
@@ -41,6 +44,14 @@ func _initialize() -> void:
 		if canvas_signature.x <= 0.0 or canvas_signature.y <= 0.0:
 			push_error("Skill VFX canvas is invalid for %s: %s" % [animation_name_string, canvas_signature])
 			canvas_ok = false
+		var source_sheet_size := Vector2(
+			float((meta.get("size", {}) as Dictionary).get("w", 0.0)),
+			float((meta.get("size", {}) as Dictionary).get("h", 0.0)),
+		)
+		var imported_sheet := load(SHEETS_ROOT.path_join(animation_name_string).path_join("spritesheet.png")) as Texture2D
+		var atlas_scale := Vector2.ONE
+		if imported_sheet != null and source_sheet_size.x > 0.0 and source_sheet_size.y > 0.0:
+			atlas_scale = Vector2(imported_sheet.get_size()) / source_sheet_size
 
 		var entries: Array[Dictionary] = []
 		var frame_map: Dictionary = data.get("frames", {})
@@ -65,6 +76,7 @@ func _initialize() -> void:
 		var expected_loop := LOOPED.has(animation_name_string)
 		if library.get_animation_loop(animation_name) != expected_loop:
 			push_error("Skill VFX loop rule mismatch for %s" % animation_name_string)
+			loops_ok = false
 			passed = false
 
 		var animation_speed := library.get_animation_speed(animation_name)
@@ -76,14 +88,15 @@ func _initialize() -> void:
 			var entry := entries[frame_index]
 			var rect_data: Dictionary = entry.get("frame", {})
 			var expected_region := Rect2(
-				float(rect_data.get("x", 0)),
-				float(rect_data.get("y", 0)),
-				float(rect_data.get("w", 0)),
-				float(rect_data.get("h", 0)),
+				float(rect_data.get("x", 0)) * atlas_scale.x,
+				float(rect_data.get("y", 0)) * atlas_scale.y,
+				float(rect_data.get("w", 0)) * atlas_scale.x,
+				float(rect_data.get("h", 0)) * atlas_scale.y,
 			)
 			var frame_texture := library.get_frame_texture(animation_name, frame_index) as AtlasTexture
 			if frame_texture == null or not frame_texture.region.is_equal_approx(expected_region):
-				push_error("Skill VFX atlas region mismatch for %s frame %d" % [animation_name_string, frame_index])
+				push_error("Skill VFX atlas region mismatch for %s frame %d expected=%s actual=%s scale=%s" % [animation_name_string, frame_index, expected_region, frame_texture.region if frame_texture != null else Rect2(), atlas_scale])
+				atlas_regions_ok = false
 				passed = false
 			if frame_texture == null or not frame_texture.filter_clip:
 				filter_clip_ok = false
@@ -93,16 +106,17 @@ func _initialize() -> void:
 			var actual_duration_weight := library.get_frame_duration(animation_name, frame_index)
 			if not is_equal_approx(actual_duration_weight, expected_duration_weight):
 				push_error("Skill VFX duration mismatch for %s frame %d" % [animation_name_string, frame_index])
+				timing_ok = false
 				passed = false
 			total_json_duration_ms += duration_ms
 			total_library_duration_ms += actual_duration_weight / animation_speed * 1000.0
 
 	passed = passed and total_frames == EXPECTED_FRAMES
 	passed = passed and is_equal_approx(total_library_duration_ms, float(total_json_duration_ms))
-	passed = passed and canvas_ok and filter_clip_ok
+	passed = passed and canvas_ok and atlas_regions_ok and timing_ok and loops_ok and filter_clip_ok
 	print("GAREN_SKILL_VFX animations=%d frames=%d duration_ms=%d canvas=%s regions=%s timing=%s loops=%s filter=%s" % [
 		animation_names.size(), total_frames, total_json_duration_ms,
-		canvas_ok, passed, passed, passed, filter_clip_ok,
+		canvas_ok, atlas_regions_ok, timing_ok, loops_ok, filter_clip_ok,
 	])
 	if not passed:
 		push_error("Garen skill VFX library verification failed")

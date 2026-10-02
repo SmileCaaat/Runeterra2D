@@ -1,0 +1,79 @@
+[gd_scene load_steps=7 format=3]
+[ext_resource type="PackedScene" path="res://assets/vfx/garen_ghostship/ghostship.glb" id="1_ship"]
+[ext_resource type="Script" path="res://assets/vfx/garen_ghostship/garen_ghostship_vfx.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/vfx/ryze_replicas/lol_mesh_emitter.gd" id="3_spiral"]
+[sub_resource type="Animation" id="Flight"]
+resource_name = "flight"
+length = 1.0
+tracks/0/type = "bezier"
+tracks/0/path = NodePath(".:flight_progress")
+tracks/0/interp = 1
+tracks/0/keys = {"handle_modes": PackedInt32Array(0, 0), "points": PackedFloat32Array(0, 0, 0, 0.33333333, 0, 1, -0.33333333, -0.66666667, 0, 0), "times": PackedFloat32Array(0, 1)}
+tracks/1/type = "bezier"
+tracks/1/path = NodePath("Motion:position:y")
+tracks/1/interp = 1
+tracks/1/keys = {"handle_modes": PackedInt32Array(0, 0, 0, 0, 0, 0, 0), "points": PackedFloat32Array(-4.5, 0, 0, 0.04, 0, -1.2, -0.04, -0.8, 0.033333333, 0.66666667, 0.48, -0.033333333, -0, 0.05, 0, -0.64, -0.05, -0, 0.063333333, 0, -0.3, -0.063333333, -0, 0.08, 0, -0.495, -0.08, -0, 0.066666667, 0, -0.375, -0.066666667, -0, 0, 0), "times": PackedFloat32Array(0, 0.12, 0.22, 0.37, 0.56, 0.8, 1)}
+tracks/2/type = "bezier"
+tracks/2/path = NodePath("Motion:rotation:x")
+tracks/2/interp = 1
+tracks/2/keys = {"handle_modes": PackedInt32Array(0, 0, 0, 0, 0, 0), "points": PackedFloat32Array(-0.22, 0, 0, 0.073333333, 0, -0.04, -0.073333333, -0.036666667, 0.05, 0.025, 0.115, -0.05, -0, 0.076666667, 0, -0.045, -0.076666667, -0, 0.096666667, 0, 0.02, -0.096666667, -0, 0.036666667, 0, 0.005, -0.036666667, -0, 0, 0), "times": PackedFloat32Array(0, 0.22, 0.37, 0.6, 0.89, 1)}
+tracks/3/type = "bezier"
+tracks/3/path = NodePath("Motion:rotation:z")
+tracks/3/interp = 1
+tracks/3/keys = {"handle_modes": PackedInt32Array(0, 0, 0, 0, 0), "points": PackedFloat32Array(0, 0, 0, 0.1, 0, 0.018, -0.1, -0, 0.083333333, 0, -0.048, -0.083333333, -0, 0.10333333, 0, 0.048, -0.10333333, -0, 0.046666667, 0, 0.023, -0.046666667, -0, 0, 0), "times": PackedFloat32Array(0, 0.3, 0.55, 0.86, 1)}
+tracks/4/type = "bezier"
+tracks/4/path = NodePath("Motion:rotation:y")
+tracks/4/interp = 1
+tracks/4/keys = {"handle_modes": PackedInt32Array(0, 0, 0, 0), "points": PackedFloat32Array(0, 0, 0, 0.15, 0, 0.008, -0.15, -0, 0.1, 0, -0.008, -0.1, -0, 0.083333333, 0, -0.004, -0.083333333, -0, 0, 0), "times": PackedFloat32Array(0, 0.45, 0.75, 1)}
+[sub_resource type="Animation" id="Reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/path = NodePath("Motion:position")
+tracks/0/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 0, "values": [Vector3(0, 0, 0)]}
+tracks/1/type = "value"
+tracks/1/path = NodePath("Motion:rotation")
+tracks/1/keys = {"times": PackedFloat32Array(0), "transitions": PackedFloat32Array(1), "update": 0, "values": [Vector3(0, 0, 0)]}
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {"RESET": SubResource("Reset"), "flight": SubResource("Flight")}
+[node name="GarenGhostshipVFX" type="Node3D"]
+script = ExtResource("2_script")
+[node name="Motion" type="Node3D" parent="."]
+[node name="ShipMesh" type="Node3D" parent="Motion"]
+[node name="Model" parent="Motion/ShipMesh" instance=ExtResource("1_ship")]
+[node name="GhostShell" type="Node3D" parent="Motion"]
+[node name="Model" parent="Motion/GhostShell" instance=ExtResource("1_ship")]
+[node name="CrashFragments" type="Node3D" parent="Motion"]
+visible = false
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {&"": SubResource("Library")}
+[node name="Wake" type="Node3D" parent="."]
+[node name="LaunchSplash" type="CPUParticles3D" parent="Wake"]
+emitting = false
+[node name="LandingSplash" type="CPUParticles3D" parent="Wake"]
+emitting = false
+[node name="FoamWake" type="CPUParticles3D" parent="Wake"]
+emitting = false
+[node name="MistWake" type="CPUParticles3D" parent="Wake"]
+emitting = false
+[node name="Trail" type="Node3D" parent="."]
+[node name="Stern" type="Node3D" parent="Trail"]
+[node name="SpiralSmoke" type="MultiMeshInstance3D" parent="Trail"]
+script = ExtResource("3_spiral")
+[node name="EnergyTrail" type="CPUParticles3D" parent="Trail"]
+emitting = false
+[node name="Impact" type="Node3D" parent="."]
+position = Vector3(0, -0.3, 0)
+[node name="SurfaceWave" type="MeshInstance3D" parent="Impact"]
+position = Vector3(0, -0.085, 0)
+rotation = Vector3(-1.5707963, 0, 0)
+[node name="Splash" type="CPUParticles3D" parent="Impact"]
+emitting = false
+[node name="MistBurst" type="CPUParticles3D" parent="Impact"]
+emitting = false
+[node name="Droplets" type="CPUParticles3D" parent="Impact"]
+emitting = false
+[node name="Light" type="OmniLight3D" parent="."]
+visible = false
+light_color = Color(0.18, 0.72, 1, 1)
+light_energy = 0.0
+omni_range = 7.0

@@ -4,11 +4,17 @@ const SOURCE_ROOT := "res://assets/vfx/garen_skills"
 const OUTPUT_PATH := SOURCE_ROOT + "/garen_skill_vfx_frames.tres"
 const OUTPUT_UID := "uid://nkv1ee1afy3v"
 const LOOPED := {"spell2_JollyRoger": true, "spell3_OceanStorm": true}
+const RUNTIME_ANIMATIONS := {"spell2_JollyRoger": true, "spell3_OceanStorm": true, "spell4_Anchor": true}
+const RUNTIME_PLACEHOLDER_ANIMATIONS := ["spell5_Ghostship"]
 
 
 func _initialize() -> void:
 	var output_path := OUTPUT_PATH
+	var runtime_only := false
 	for argument: String in OS.get_cmdline_user_args():
+		if argument == "--runtime":
+			runtime_only = true
+			output_path = SOURCE_ROOT + "/garen_runtime_skill_vfx_frames.tres"
 		if argument.begins_with("--output="):
 			output_path = argument.trim_prefix("--output=")
 	var library := SpriteFrames.new()
@@ -16,10 +22,22 @@ func _initialize() -> void:
 	if library.has_animation(&"default"):
 		library.remove_animation(&"default")
 	var total_frames := 0
+	if runtime_only:
+		var placeholder_image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		placeholder_image.fill(Color.TRANSPARENT)
+		var placeholder_texture := ImageTexture.create_from_image(placeholder_image)
+		for placeholder_animation: String in RUNTIME_PLACEHOLDER_ANIMATIONS:
+			var animation_name := StringName(placeholder_animation)
+			library.add_animation(animation_name)
+			library.add_frame(animation_name, placeholder_texture)
+			library.set_animation_speed(animation_name, 24.0)
+			library.set_animation_loop(animation_name, false)
 	var directories := DirAccess.get_directories_at(SOURCE_ROOT)
 	directories.sort()
 
 	for folder_name: String in directories:
+		if runtime_only and not RUNTIME_ANIMATIONS.has(folder_name):
+			continue
 		var folder := SOURCE_ROOT.path_join(folder_name)
 		var data := _read_json(folder.path_join("spritesheet.json"))
 		var atlas := load(folder.path_join("spritesheet.png")) as Texture2D
@@ -69,7 +87,7 @@ func _initialize() -> void:
 		push_error("Could not save skill VFX library: %s" % error_string(save_error))
 		quit(1)
 		return
-	if not _restore_output_uid(output_path, OUTPUT_UID):
+	if not runtime_only and not _restore_output_uid(output_path, OUTPUT_UID):
 		push_error("Could not restore stable UID for %s" % output_path)
 		quit(1)
 		return

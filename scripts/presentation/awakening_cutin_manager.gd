@@ -165,22 +165,69 @@ func _refresh_layouts() -> void:
 
 
 func _layout_rect(index: int, count: int, profile: AwakeningCutInProfileDefinition) -> Rect2:
+	var viewport_aspect := slot_root.size.x / maxf(slot_root.size.y, 1.0)
+	var aspects := _active_portrait_aspects(count)
 	var rect := Rect2(0.02, 0.08, 0.60, 0.84)
 	match count:
 		1:
-			rect = Rect2(0.38, 0.08, 0.60, 0.84) if _is_right_entry(profile) else Rect2(0.02, 0.08, 0.60, 0.84)
+			var height := 0.84
+			var width := _aspect_width(aspects[0], height, viewport_aspect)
+			if width > 0.96:
+				height *= 0.96 / width
+				width = 0.96
+			var x := 0.02 if not _is_right_entry(profile) else 0.98 - width
+			rect = Rect2(x, (1.0 - height) * 0.5, width, height)
 		2:
-			rect = Rect2(0.49, 0.07, 0.49, 0.86) if index == 1 else Rect2(0.02, 0.07, 0.49, 0.86)
+			var height := _fit_row_height(aspects, 0.86, 0.94, viewport_aspect)
+			var width := _aspect_width(aspects[index], height, viewport_aspect)
+			var x := 0.02 if index == 0 else 0.98 - width
+			rect = Rect2(x, (1.0 - height) * 0.5, width, height)
 		3:
-			if index == 0:
-				rect = Rect2(0.02, 0.06, 0.54, 0.88)
-			else:
-				rect = Rect2(0.53, 0.51 if index == 2 else 0.06, 0.45, 0.43)
+			var height := _fit_row_height(aspects, 0.86, 0.92, viewport_aspect)
+			var widths := _aspect_widths(aspects, height, viewport_aspect)
+			var total_width := 0.04
+			for width_value: float in widths:
+				total_width += width_value
+			var x := (1.0 - total_width) * 0.5
+			for previous_index: int in range(index):
+				x += widths[previous_index] + 0.02
+			rect = Rect2(x, (1.0 - height) * 0.5, widths[index], height)
 		_:
-			var column := index % 2
 			var row := floori(float(index) / 2.0)
-			rect = Rect2(0.02 + column * 0.49, 0.06 + row * 0.45, 0.47, 0.43)
+			var pair_start := row * 2
+			var row_aspects: Array[float] = [aspects[pair_start], aspects[pair_start + 1]]
+			var height := _fit_row_height(row_aspects, 0.43, 0.94, viewport_aspect)
+			var width := _aspect_width(aspects[index], height, viewport_aspect)
+			var x := 0.02 if index % 2 == 0 else 0.98 - width
+			var y := 0.06 if row == 0 else 0.94 - height
+			rect = Rect2(x, y, width, height)
 	return _scale_debug_rect(rect)
+
+
+func _active_portrait_aspects(count: int) -> Array[float]:
+	var result: Array[float] = []
+	for index: int in range(count):
+		result.append(CutInLook.PORTRAIT_ASPECT_RATIO)
+	return result
+
+
+func _aspect_width(aspect: float, height: float, viewport_aspect: float) -> float:
+	return height * aspect / maxf(viewport_aspect, 0.001)
+
+
+func _aspect_widths(aspects: Array[float], height: float, viewport_aspect: float) -> Array[float]:
+	var widths: Array[float] = []
+	for aspect: float in aspects:
+		widths.append(_aspect_width(aspect, height, viewport_aspect))
+	return widths
+
+
+func _fit_row_height(aspects: Array[float], preferred_height: float, available_width: float, viewport_aspect: float) -> float:
+	var aspect_sum := 0.0
+	for aspect: float in aspects:
+		aspect_sum += aspect
+	var max_height := available_width * viewport_aspect / maxf(aspect_sum, 0.001)
+	return minf(preferred_height, max_height)
 
 
 func _scale_debug_rect(rect: Rect2) -> Rect2:

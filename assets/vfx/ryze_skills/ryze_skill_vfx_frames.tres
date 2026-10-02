@@ -1,14 +1,14 @@
 [gd_resource type="SpriteFrames" format=3 uid="uid://bjujrhb8prp6w"]
 
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/Ryze_Shield/spritesheet.png" id="1_a2ht4"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/Spell1_Q/spritesheet.png" id="2_1kh2k"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/Spell2_W/spritesheet.png" id="3_fy303"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/Spell3_E/spritesheet.png" id="4_4hqam"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/Spell4_R_winddown/spritesheet.png" id="5_ooxgs"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/T_Buff/spritesheet.png" id="6_jthqs"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/W_loop/spritesheet.png" id="7_i28w3"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/impact/spritesheet.png" id="8_uf258"]
-[ext_resource type="Texture2D" path="res://assets/vfx/ryze_skills/projectile/spritesheet.png" id="9_aveyc"]
+[ext_resource type="Texture2D" uid="uid://bwqmk8j7dqfwb" path="res://assets/vfx/ryze_skills/Ryze_Shield/spritesheet.png" id="1_a2ht4"]
+[ext_resource type="Texture2D" uid="uid://bra0jrlnfm13v" path="res://assets/vfx/ryze_skills/Spell1_Q/spritesheet.png" id="2_1kh2k"]
+[ext_resource type="Texture2D" uid="uid://c77yxh5itj4rh" path="res://assets/vfx/ryze_skills/Spell2_W/spritesheet.png" id="3_fy303"]
+[ext_resource type="Texture2D" uid="uid://b7fah0crpwm0s" path="res://assets/vfx/ryze_skills/Spell3_E/spritesheet.png" id="4_4hqam"]
+[ext_resource type="Texture2D" uid="uid://1a5n6jv4h1hq" path="res://assets/vfx/ryze_skills/Spell4_R_winddown/spritesheet.png" id="5_ooxgs"]
+[ext_resource type="Texture2D" uid="uid://dpmxyswc1of2b" path="res://assets/vfx/ryze_skills/T_Buff/spritesheet.png" id="6_jthqs"]
+[ext_resource type="Texture2D" uid="uid://cu8psar7u227w" path="res://assets/vfx/ryze_skills/W_loop/spritesheet.png" id="7_i28w3"]
+[ext_resource type="Texture2D" uid="uid://cy313xfiyt16x" path="res://assets/vfx/ryze_skills/impact/spritesheet.png" id="8_uf258"]
+[ext_resource type="Texture2D" uid="uid://cx3dvb8w1bnow" path="res://assets/vfx/ryze_skills/projectile/spritesheet.png" id="9_aveyc"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_gft73"]
 atlas = ExtResource("1_a2ht4")
