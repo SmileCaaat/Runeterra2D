@@ -18,6 +18,7 @@ func _ready() -> void:
 	for i in 3:
 		get_node("Plan%d" % i).pressed.connect(_plan.bind(i))
 	$Close.pressed.connect(_close)
+	$Audio.pressed.connect(flow.get_node("Sound").toggle_mixer)
 	$Return.pressed.connect(_close)
 	$Address.text_submitted.connect(func(_address: String) -> void: _select("join"))
 

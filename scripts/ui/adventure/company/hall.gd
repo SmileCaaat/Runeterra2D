@@ -273,6 +273,7 @@ func _process(delta: float) -> void:
 			else:
 				show_note(p.last)
 		elif _wait<=0 or p.updated>_pending.issued:
+			flow.get_node("Sound").cue(&"deny")
 			_pending={}
 			_stamp=-1
 			show_note(p.last if p.updated>order.issued else "尚未收到确认，请核对名册。")

@@ -1,0 +1,229 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/audio/travel_sound.gd" id="sound"]
+[ext_resource type="Script" path="res://scripts/audio/travel_mixer.gd" id="mixer"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/marches.ogg" id="marches"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/plaza.ogg" id="plaza"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/fireside.ogg" id="fireside"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/crossing.ogg" id="crossing"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/challenge.ogg" id="challenge"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/courtyard.ogg" id="courtyard"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/victory.ogg" id="victory"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/homeward.ogg" id="homeward"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/breeze.ogg" id="breeze"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/hearth.ogg" id="hearth"]
+[ext_resource type="AudioStream" path="res://assets/audio/journey/smithy.ogg" id="smithy"]
+
+[sub_resource type="StyleBoxFlat" id="base"]
+bg_color = Color(0.73,0.57,0.36,0.47)
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.08,0.46,0.46,1)
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[node name="Sound" type="Node"]
+process_mode = 3
+script = ExtResource("sound")
+
+[node name="Tracks" type="Node" parent="."]
+
+[node name="marches" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("marches")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="plaza" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("plaza")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="fireside" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("fireside")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="crossing" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("crossing")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="challenge" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("challenge")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="courtyard" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("courtyard")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="victory" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("victory")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="homeward" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("homeward")
+volume_db = -70.0
+bus = &"Score"
+
+[node name="breeze" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("breeze")
+volume_db = -70.0
+bus = &"Landscape"
+
+[node name="hearth" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("hearth")
+volume_db = -70.0
+bus = &"Landscape"
+
+[node name="smithy" type="AudioStreamPlayer" parent="Tracks"]
+stream = ExtResource("smithy")
+volume_db = -70.0
+bus = &"Landscape"
+
+[node name="Details" type="Node" parent="."]
+
+[node name="Sound0" type="AudioStreamPlayer" parent="Details"]
+bus = &"Interface"
+
+[node name="Sound1" type="AudioStreamPlayer" parent="Details"]
+bus = &"Interface"
+
+[node name="Sound2" type="AudioStreamPlayer" parent="Details"]
+bus = &"Interface"
+
+[node name="Sound3" type="AudioStreamPlayer" parent="Details"]
+bus = &"Interface"
+
+[node name="Sound4" type="AudioStreamPlayer" parent="Details"]
+bus = &"Interface"
+
+[node name="Sound5" type="AudioStreamPlayer" parent="Details"]
+bus = &"Interface"
+
+[node name="Mixer" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("theme")
+script = ExtResource("mixer")
+
+[node name="Master" type="HSlider" parent="Mixer"]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 343.0
+offset_right = 1140.0
+offset_bottom = 383.0
+mouse_default_cursor_shape = 2
+theme_override_styles/slider = SubResource("base")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+step = 1.0
+
+[node name="Score" type="HSlider" parent="Mixer"]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 403.0
+offset_right = 1140.0
+offset_bottom = 443.0
+mouse_default_cursor_shape = 2
+theme_override_styles/slider = SubResource("base")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+step = 1.0
+
+[node name="Landscape" type="HSlider" parent="Mixer"]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 463.0
+offset_right = 1140.0
+offset_bottom = 503.0
+mouse_default_cursor_shape = 2
+theme_override_styles/slider = SubResource("base")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+step = 1.0
+
+[node name="Interface" type="HSlider" parent="Mixer"]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 523.0
+offset_right = 1140.0
+offset_bottom = 563.0
+mouse_default_cursor_shape = 2
+theme_override_styles/slider = SubResource("base")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+step = 1.0
+
+[node name="Combat" type="HSlider" parent="Mixer"]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 583.0
+offset_right = 1140.0
+offset_bottom = 623.0
+mouse_default_cursor_shape = 2
+theme_override_styles/slider = SubResource("base")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+step = 1.0
+
+[node name="Voice" type="HSlider" parent="Mixer"]
+layout_mode = 0
+offset_left = 835.0
+offset_top = 643.0
+offset_right = 1140.0
+offset_bottom = 683.0
+mouse_default_cursor_shape = 2
+theme_override_styles/slider = SubResource("base")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+step = 1.0
+
+[node name="Close" type="Button" parent="Mixer"]
+layout_mode = 0
+offset_left = 1188.0
+offset_top = 254.0
+offset_right = 1234.0
+offset_bottom = 300.0
+script = ExtResource("button")
+style = 3
+caption = "关闭"
+
+[node name="Restore" type="Button" parent="Mixer"]
+layout_mode = 0
+offset_left = 709.0
+offset_top = 766.0
+offset_right = 913.0
+offset_bottom = 823.0
+script = ExtResource("button")
+style = 1
+caption = "恢复默认"
+
+[node name="Ready" type="Button" parent="Mixer"]
+layout_mode = 0
+offset_left = 954.0
+offset_top = 766.0
+offset_right = 1205.0
+offset_bottom = 823.0
+script = ExtResource("button")
+style = 5
+caption = "收好   ·   F10"

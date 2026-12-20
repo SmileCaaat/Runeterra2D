@@ -48,3 +48,4 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="." unique_id=1043814310]
+bus = &"Voice"

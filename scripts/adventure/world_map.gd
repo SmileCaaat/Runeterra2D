@@ -342,6 +342,7 @@ func _click(screen: Vector2, march: bool) -> void:
 			_request("move",site)
 		else:
 			_desk.inspect(site)
+			_flow.get_node("Sound").cue(&"pin")
 			if _view.atlas>.84:
 				_focus(_clock.world.sites[site].pos)
 	elif not march and who:

@@ -29,6 +29,16 @@ visible = false
 theme = ExtResource("theme")
 script = ExtResource("book")
 
+[node name="Audio" type="Button" parent="."]
+layout_mode = 0
+offset_left = 719.0
+offset_top = 198.0
+offset_right = 900.0
+offset_bottom = 254.0
+script = ExtResource("button")
+style = 1
+caption = "声音   F10"
+
 [node name="Company" type="Label" parent="."]
 layout_mode = 0
 offset_left = 382.0

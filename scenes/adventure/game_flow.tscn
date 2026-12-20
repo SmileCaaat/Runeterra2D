@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/adventure/game_flow.gd" id="flow"]
 
+[ext_resource type="PackedScene" path="res://scenes/audio/travel_sound.tscn" id="sound"]
+
 [node name="GameFlow" type="CanvasLayer"]
 layer = 124
 script = ExtResource("flow")
+
+[node name="Sound" parent="." instance=ExtResource("sound")]
 
 [node name="Curtain" type="ColorRect" parent="."]
 visible = false

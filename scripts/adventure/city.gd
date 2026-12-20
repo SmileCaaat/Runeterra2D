@@ -22,6 +22,7 @@ var _armed := false
 var _release := true
 var _cutaway := {}
 var _rival_name := ""
+var _stride := 0.0
 
 
 func _ready() -> void:
@@ -129,6 +130,10 @@ func _physics_process(delta: float) -> void:
 	var input := _intent(delta)
 	_party.velocity = Vector3(input.x,0,input.y)*WALK_SPEED
 	_party.move_and_slide()
+	_stride+=_party.get_position_delta().length()
+	if _stride>=1.73:
+		_stride-=1.73
+		_flow.get_node("Sound").cue(&"step",.18)
 	if not input.is_zero_approx():
 		_facing = input.normalized()
 	_visual.step(input,delta)
@@ -152,6 +157,7 @@ func _check_contacts() -> void:
 		return
 	if pos.distance_to($Chest.position) <= CHEST_CONTACT and _flow.trip.claim_seal():
 		_stop_walking()
+		_flow.get_node("Sound").cue(&"return")
 		create_tween().tween_property(_lid,"rotation:x",-1.98,.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_refresh()
 
