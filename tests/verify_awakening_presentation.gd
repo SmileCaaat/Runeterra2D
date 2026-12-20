@@ -37,7 +37,10 @@ func _run() -> void:
 	_check(layer.active_slots[1].right_side and mage.faction == "friendly", "mirror does not mutate database")
 	_check_layout("first rendered frame", 3)
 	_check(not layer.request_cutin(mage), "no repeat immediately after batch")
+	layer.reset_encounter(true)
+	_check(layer.voice_player.playing and layer.active_slots.is_empty() and layer.pending_requests.is_empty(), "report keeps only the spoken line")
 	layer.reset_encounter()
+	_check(not layer.voice_player.playing, "new encounter clears previous audio")
 
 	# Advance the manager clock without waiting 90 real seconds for repeat protection.
 	# Finish each output first so the real-time audio mixer cannot affect the test.

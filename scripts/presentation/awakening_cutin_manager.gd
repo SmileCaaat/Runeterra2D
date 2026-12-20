@@ -88,8 +88,10 @@ func _process(delta: float) -> void:
 
 ## The autoload survives scene changes. Only a new battle resets repeat protection,
 ## not selecting a unit, changing the roster, or changing a display preference.
-func reset_encounter() -> void:
-	_clear_output()
+## Preserve a line already being spoken when opening a result screen. No
+## pending portrait, delayed voice or combat state survives that transition.
+func reset_encounter(finish_voice := false) -> void:
+	_clear_output(finish_voice)
 	_clock = 0.0
 	_next_batch = 0.0
 	_next_voice = 0.0
@@ -103,13 +105,14 @@ func reset_encounter() -> void:
 	rejected_request_count = 0
 
 
-func _clear_output() -> void:
+func _clear_output(finish_voice := false) -> void:
 	for slot: AwakeningCutInSlot in slots:
 		slot.stop_immediately()
 	active_slots.clear()
 	pending_requests.clear()
 	batch_remaining = 0.0
-	voice_player.stop()
+	if not finish_voice:
+		voice_player.stop()
 	if _darken_tween != null and _darken_tween.is_valid():
 		_darken_tween.kill()
 	darken.color.a = 0.0

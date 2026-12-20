@@ -250,6 +250,8 @@ func _change(path: String, caption: String, immediate := false) -> void:
 		await close.finished
 	else:
 		_curtain.modulate.a = 1.0
+	var previous:=get_tree().current_scene
+	var finish_voice:=path in [REPORT,RELIEF] or (previous!=null and previous.scene_file_path in [REPORT,RELIEF])
 	var next := load(path) as PackedScene
 	if next == null or get_tree().change_scene_to_packed(next) != OK:
 		push_error("Could not enter adventure scene %s" % path)
@@ -257,7 +259,7 @@ func _change(path: String, caption: String, immediate := false) -> void:
 		_curtain.modulate.a = 0.0
 		changing = false
 		return
-	get_node("/root/AwakeningCutIn").reset_encounter()
+	get_node("/root/AwakeningCutIn").reset_encounter(finish_voice)
 	get_node("/root/CombatStats").reset_encounter()
 	await get_tree().scene_changed
 	var open := create_tween()

@@ -30,7 +30,8 @@ var _focus_limit := Vector2.ZERO
 func _ready() -> void:
 	var presentation := get_node("/root/AwakeningCutIn") as AwakeningCutInManager
 	presentation.reset_encounter()
-	tree_exiting.connect(presentation.reset_encounter, CONNECT_ONE_SHOT)
+	# Let the director decide whether an in-progress line can finish on the report.
+	tree_exiting.connect(presentation.reset_encounter.bind(true), CONNECT_ONE_SHOT)
 	var profiles: Dictionary = STAGE_LAYOUT_CATALOG.load_profiles()
 	active_stage_profile = profiles.get(stage_profile_id, {})
 	if active_stage_profile.is_empty():
