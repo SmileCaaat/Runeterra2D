@@ -57,7 +57,7 @@ func _initialize() -> void:
 		str(garen.get("ai_brain").get("_generation")), str(garen.get_node("GarenModel").get("current_animation")),
 		int(garen.get("combo_index")), attack_waited,
 	])
-	stage.queue_free()
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
 	quit(0 if valid else 1)
 
 

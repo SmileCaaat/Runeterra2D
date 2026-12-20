@@ -92,5 +92,5 @@ func _initialize() -> void:
 	var followup_attack_ok: bool = blue.get("target") == red and bool(blue.call("request_player_basic_attack", Vector2.RIGHT)) \
 		and int(blue.get("state")) == 2 # GarenActor.CombatState.ATTACK
 	print("GAREN_TARGETING_LIFECYCLE hero_priority=%s unit_controls=%s e_started=%s death=%s e_death_cancel=%s revive=%s target_death_e=%s target_death_cancel=%s followup_attack=%s" % [hero_priority_ok, unit_controls_ok, e_started, death_ok, not bool(skills.get("ocean_storm_loop_active")), revive_ok, target_death_e_started, target_death_cancel_ok, followup_attack_ok])
-	stage.queue_free()
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
 	quit(0 if hero_priority_ok and unit_controls_ok and e_started and death_ok and revive_ok and target_death_e_started and target_death_cancel_ok and followup_attack_ok else 1)

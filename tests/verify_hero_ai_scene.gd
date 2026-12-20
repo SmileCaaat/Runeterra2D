@@ -37,6 +37,5 @@ func _initialize() -> void:
 	var single_ai_path := not blue_garen.get_node("SkillController").has_method("try_begin_demo_skill") and not red_garen.get_node("SkillController").has_method("try_begin_demo_skill")
 	var passed := brains_ok and combat_progress and single_ai_path
 	print("HERO_AI_SCENE brains=%s combat=%s single_ai_path=%s hp=%.1f->%.1f" % [brains_ok, combat_progress, single_ai_path, initial_health, ending_health])
-	stage.queue_free()
-	await process_frame
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
 	quit(0 if passed else 1)

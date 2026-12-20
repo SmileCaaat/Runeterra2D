@@ -73,13 +73,8 @@ func _initialize() -> void:
 	var passed := target_ok and red_outline_ok and red_garen_root_stops_movement and ryze_root_stops_movement and red_took_aa and blue_took_skill and red_hit_feedback and blue_hit_feedback and ryze_hit_feedback and ryze_takes_damage and ryze_dies
 	if not passed:
 		push_error("Hero versus hero verification failed")
-		stage.queue_free()
-		await process_frame
-		quit(1)
-		return
-	stage.queue_free()
-	await process_frame
-	quit(0)
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
+	quit(0 if passed else 1)
 
 
 func _has_target_highlight(actor: Node) -> bool:

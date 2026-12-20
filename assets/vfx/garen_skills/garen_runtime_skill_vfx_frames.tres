@@ -1,8 +1,8 @@
-[gd_resource type="SpriteFrames" format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bhdwkjqhm048d"]
 
-[ext_resource type="Texture2D" path="res://assets/vfx/garen_skills/spell2_JollyRoger/spritesheet.png" id="1_rmf4k"]
-[ext_resource type="Texture2D" path="res://assets/vfx/garen_skills/spell3_OceanStorm/spritesheet.png" id="2_54hwl"]
-[ext_resource type="Texture2D" path="res://assets/vfx/garen_skills/spell4_Anchor/spritesheet.png" id="3_71hpa"]
+[ext_resource type="Texture2D" uid="uid://bompugm3gnl2m" path="res://assets/vfx/garen_skills/spell2_JollyRoger/spritesheet.png" id="1_rmf4k"]
+[ext_resource type="Texture2D" uid="uid://cxfaxupor4lu3" path="res://assets/vfx/garen_skills/spell3_OceanStorm/spritesheet.png" id="2_54hwl"]
+[ext_resource type="Texture2D" uid="uid://cybc0q5wv112b" path="res://assets/vfx/garen_skills/spell4_Anchor/spritesheet.png" id="3_71hpa"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_boj2y"]
 atlas = ExtResource("1_rmf4k")
@@ -284,7 +284,7 @@ atlas = ExtResource("3_71hpa")
 region = Rect2(128, 288.66666, 128, 144.33333)
 filter_clip = true
 
-[sub_resource type="Image" id="Image_l6abh"]
+[sub_resource type="Image" id="Image_rmf4k"]
 data = {
 "data": PackedByteArray(255, 255, 255, 0),
 "format": "RGBA8",
@@ -294,7 +294,7 @@ data = {
 }
 
 [sub_resource type="ImageTexture" id="ImageTexture_fuxk0"]
-image = SubResource("Image_l6abh")
+image = SubResource("Image_rmf4k")
 
 [resource]
 animations = [{

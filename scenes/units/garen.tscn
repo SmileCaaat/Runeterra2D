@@ -1,0 +1,170 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://b2j2adnbghlvd" path="res://assets/characters/rogue_admiral_garen_3d/rogue_admiral_garen.glb" id="1_garen_model"]
+[ext_resource type="Texture2D" uid="uid://s6tqtqunb51r" path="res://assets/fx/soft_ground_shadow.svg" id="2_shadow"]
+[ext_resource type="Script" uid="uid://dv8xxg0p6k8ch" path="res://scripts/characters/garen_actor.gd" id="3_garen_ai"]
+[ext_resource type="AudioStream" uid="uid://cca16a1p03bpr" path="res://assets/audio/combat/garen_attack_swing.wav" id="6_attack_audio"]
+[ext_resource type="Script" uid="uid://cahtpkohg2pbo" path="res://scripts/characters/garen_skill_controller.gd" id="8_skill_controller"]
+[ext_resource type="SpriteFrames" uid="uid://bhdwkjqhm048d" path="res://assets/vfx/garen_skills/garen_runtime_skill_vfx_frames.tres" id="9_skill_vfx"]
+[ext_resource type="AudioStream" uid="uid://cir6boseuombw" path="res://assets/audio/skills/garen/spell_JollyRoger.mp3" id="10_jolly_audio"]
+[ext_resource type="AudioStream" uid="uid://byniw5c2igk75" path="res://assets/audio/skills/garen/spell_OceanStorm.mp3" id="11_ocean_audio"]
+[ext_resource type="AudioStream" uid="uid://btb3h63i5rk5h" path="res://assets/audio/skills/garen/spell_anchor.mp3" id="12_anchor_audio"]
+[ext_resource type="AudioStream" uid="uid://bgut4blvfp11f" path="res://assets/audio/skills/garen/spell_Ghost ship.mp3" id="13_ghostship_audio"]
+[ext_resource type="Material" uid="uid://bmomd6rtvumq7" path="res://assets/vfx/garen_skills/jolly_roger_screen_material.tres" id="14_jolly_material"]
+[ext_resource type="Material" uid="uid://gsco443lge80" path="res://assets/vfx/garen_skills/skill_vfx_soft_material.tres" id="15_soft_vfx_material"]
+[ext_resource type="Script" uid="uid://m8t41bkjgfud" path="res://scripts/rendering/unit_readability_layers.gd" id="28_unit_readability"]
+[ext_resource type="SpriteFrames" path="res://assets/vfx/garen_perseverance/garen_perseverance_frames.tres" id="30_perseverance_vfx"]
+[ext_resource type="Script" uid="uid://bq5564jbeieq2" path="res://scripts/characters/garen_model_animator.gd" id="33_garen_model_animator"]
+[ext_resource type="Script" uid="uid://ovl5floywgdp" path="res://scripts/presentation/mesh_outline_highlight_3d.gd" id="34_outline"]
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_e143n"]
+radius = 0.42
+height = 1.8
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_84wp2"]
+albedo_color = Color(0.30980393, 0.5137255, 0.8, 1)
+metallic = 0.05
+roughness = 0.48
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_cwoja"]
+radius = 0.42
+height = 1.8
+
+[node name="Garen" type="CharacterBody3D" unique_id=1535866590 groups=["depth_sort_actor"]]
+collision_layer = 2
+collision_mask = 3
+floor_snap_length = 0.3
+script = ExtResource("3_garen_ai")
+
+[node name="PlayerCollision" type="CollisionShape3D" parent="." unique_id=15898383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_e143n")
+
+[node name="GarenModel" type="Node3D" parent="." unique_id=1316070057 groups=["depth_sort_body"]]
+script = ExtResource("33_garen_model_animator")
+
+[node name="Model" parent="GarenModel" unique_id=553727085 instance=ExtResource("1_garen_model")]
+
+[node name="OutlineHighlight" type="Node3D" parent="." unique_id=1955558383]
+script = ExtResource("34_outline")
+
+[node name="UnitReadability" type="Node3D" parent="." unique_id=1487209063]
+script = ExtResource("28_unit_readability")
+
+[node name="EditorPlaceholder" type="MeshInstance3D" parent="." unique_id=498754722]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+visible = false
+material_override = SubResource("StandardMaterial3D_84wp2")
+mesh = SubResource("CapsuleMesh_cwoja")
+
+[node name="GroundShadow" type="Sprite3D" parent="." unique_id=786767560]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 0.018, 0)
+cast_shadow = 0
+pixel_size = 0.005
+no_depth_test = true
+texture_filter = 1
+render_priority = -10
+texture = ExtResource("2_shadow")
+
+[node name="AIStateLabel" type="Label3D" parent="." unique_id=286567726]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.45, 0)
+layers = 524288
+billboard = 1
+no_depth_test = true
+modulate = Color(0.55, 0.95, 1, 1)
+text = "AI · CHASE"
+font_size = 28
+outline_size = 8
+
+[node name="AttackAudio" type="AudioStreamPlayer3D" parent="." unique_id=1634920268]
+stream = ExtResource("6_attack_audio")
+volume_db = -3.0
+max_distance = 18.0
+
+[node name="SkillController" type="Node3D" parent="." unique_id=391854274]
+script = ExtResource("8_skill_controller")
+
+[node name="JollyRoger" type="AnimatedSprite3D" parent="SkillController" unique_id=1447795958]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.2)
+visible = false
+material_override = ExtResource("14_jolly_material")
+cast_shadow = 0
+offset = Vector2(-102, 429)
+pixel_size = 0.004
+billboard = 1
+no_depth_test = true
+render_priority = -1
+sprite_frames = ExtResource("9_skill_vfx")
+animation = &"spell2_JollyRoger"
+
+[node name="OceanStorm" type="AnimatedSprite3D" parent="SkillController" unique_id=2009264593]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0.08)
+visible = false
+material_override = ExtResource("15_soft_vfx_material")
+cast_shadow = 0
+offset = Vector2(-102, 429)
+pixel_size = 0.0045
+billboard = 1
+render_priority = 1
+sprite_frames = ExtResource("9_skill_vfx")
+animation = &"spell3_OceanStorm"
+
+[node name="Anchor" type="AnimatedSprite3D" parent="SkillController" unique_id=1574495976]
+visible = false
+material_override = ExtResource("15_soft_vfx_material")
+cast_shadow = 0
+offset = Vector2(-33.5, 556)
+pixel_size = 0.005
+billboard = 1
+no_depth_test = true
+render_priority = 2
+sprite_frames = ExtResource("9_skill_vfx")
+animation = &"spell4_Anchor"
+
+[node name="Ghostship" type="AnimatedSprite3D" parent="SkillController" unique_id=46392021]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
+visible = false
+cast_shadow = 0
+offset = Vector2(-102, 429)
+pixel_size = 0.006
+billboard = 1
+render_priority = 2
+
+[node name="PerseveranceFront" type="AnimatedSprite3D" parent="SkillController" unique_id=2095220155]
+transform = Transform3D(1.4105068, 0, 0, 0, 0.95627636, 0, 0, 0, 1, 0.12230945, -0.09625608, 0.08000004)
+cast_shadow = 0
+offset = Vector2(0, 56)
+modulate = Color(1, 1, 1, 0.3529412)
+pixel_size = 0.015
+billboard = 1
+no_depth_test = true
+render_priority = 1
+sprite_frames = ExtResource("30_perseverance_vfx")
+animation = &"hip"
+
+[node name="PerseveranceHip" type="AnimatedSprite3D" parent="SkillController" unique_id=1172620898]
+transform = Transform3D(1.643449, 0, 0, 0, 1, 0, 0, 0, 1, 0.07588625, 0.45039487, 0.120000005)
+cast_shadow = 0
+modulate = Color(1, 1, 1, 0.27450982)
+billboard = 1
+no_depth_test = true
+render_priority = 2
+sprite_frames = ExtResource("30_perseverance_vfx")
+animation = &"slow1"
+
+[node name="JollyRogerAudio" type="AudioStreamPlayer3D" parent="SkillController" unique_id=1884743143]
+stream = ExtResource("10_jolly_audio")
+volume_db = -2.0
+max_distance = 22.0
+
+[node name="OceanStormAudio" type="AudioStreamPlayer3D" parent="SkillController" unique_id=1506770748]
+stream = ExtResource("11_ocean_audio")
+volume_db = -2.0
+max_distance = 22.0
+
+[node name="AnchorAudio" type="AudioStreamPlayer3D" parent="SkillController" unique_id=1042375607]
+stream = ExtResource("12_anchor_audio")
+volume_db = -2.0
+max_distance = 22.0
+
+[node name="GhostshipAudio" type="AudioStreamPlayer3D" parent="SkillController" unique_id=1415546776]
+stream = ExtResource("13_ghostship_audio")
+volume_db = -2.0
+max_distance = 24.0

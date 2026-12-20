@@ -91,7 +91,7 @@ func _initialize() -> void:
 		str(garen.get("state")), str(garen.call("is_player_controlled")), str(garen.get("is_dead")),
 		str(garen.get("target") == target), float(cooldowns[1]), float(skills.get("silence_timer")),
 	])
-	stage.queue_free()
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
 	quit(0 if valid else 1)
 
 
