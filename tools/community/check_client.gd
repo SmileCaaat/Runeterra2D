@@ -19,10 +19,24 @@ func _verify() -> void:
 			return
 	for scene_path in ["res://scenes/adventure/world_map.tscn", "res://scenes/adventure/city.tscn",
 			"res://scenes/adventure/duel.tscn", "res://scenes/adventure/report.tscn",
-			"res://DNF_Style_Prototype.tscn"]:
+			"res://scenes/ui/adventure/caravan_ledger.tscn", "res://DNF_Style_Prototype.tscn"]:
 		if not load(scene_path) is PackedScene:
 			_fail("Missing exported scene: " + scene_path)
 			return
+	var plate := load("res://assets/ui/expedition/caravan_goods.png") as Texture2D
+	if not plate or plate.get_size() != Vector2(1448, 1086):
+		_fail("Missing or rescaled ledger sheet")
+		return
+	for cue in ["plate_fracture", "river_blessing"]:
+		var stream := load("res://assets/audio/combat/%s.wav" % cue) as AudioStream
+		if not stream or stream.get_length() < 0.9:
+			_fail("Invalid combat cue: " + cue)
+			return
+	var frames := load("res://assets/vfx/garen_skills/garen_runtime_skill_vfx_frames.tres") as SpriteFrames
+	if not frames or not _check_sheet(frames, &"spell2_JollyRoger", 13, 284, 2) \
+			or not _check_sheet(frames, &"spell4_Anchor", 18, 433, 3):
+		_fail("Packed combat atlas no longer matches the imported frame library")
+		return
 	var hero: Node = load("res://scenes/units/ryze.tscn").instantiate()
 	root.add_child(hero)
 	await process_frame
@@ -38,8 +52,22 @@ func _verify() -> void:
 	hero.queue_free()
 	for i in 3:
 		await process_frame
-	print("PLAYTEST_OK map city duel report training atlas")
+	print("PLAYTEST_OK map city duel report training ledger goods audio atlas")
 	quit()
+
+
+## Compare every source crop with the actual texture that shipped in the PCK.
+func _check_sheet(frames: SpriteFrames, anim: StringName, count: int, height: int, rows: int) -> bool:
+	if frames.get_frame_count(anim) != count:
+		return false
+	var cell := Vector2(128, float(height) / rows)
+	for i in count:
+		var tile := frames.get_frame_texture(anim, i) as AtlasTexture
+		var at := Vector2(i % 8, floori(i / 8.0)) * cell
+		if not tile or not tile.atlas or tile.atlas.get_size() != Vector2(1024, height) \
+				or tile.margin != Rect2() or not tile.region.is_equal_approx(Rect2(at, cell)):
+			return false
+	return true
 
 
 func _fail(reason: String) -> void:
