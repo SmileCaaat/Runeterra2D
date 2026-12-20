@@ -22,6 +22,10 @@ git submodule status
 - 导出前核对 VFX 子模块所指的提交和许可文件。不要用另一个本机素材库覆盖缺失的资源。受限的美术、音频、模型及其派生包按自己的授权范围使用。[联机打包](../tools/community/README.md) 在工程外生成。
 - 提交时分开结构整理和行为变化。按功能连同数据、测试、说明逐批暂存，核对 `git diff --cached --check`、`git lfs status` 和子模块状态，避免把编辑器自动更新一同提交。每轮结构整理后运行针对性测试和完整战斗回归。检查要求见 [AGENTS.md](../AGENTS.md)。
 
+## 文档和候选素材
+
+从仓库根目录运行 `python -B -X utf8 tools/check_handoff.py`，检查当前文档、归档和生产清单。再运行 `python -B -X utf8 scripts/tools/sync_communitydragon_assets.py --verify`，核对两张 HUD 头像的大小与摘要。两个命令均可离线执行。外部候选和带进度的工作表放在项目外，流程见[资源交接](assets/production.md)。
+
 ## 已核对的导入差异
 
 同一工程的旧缓存可能掩盖导入参数差异。盖伦的两张图集在首次恢复时已经有对应的 1024 宽帧库。保留帧库、零边距、像素补偿逻辑与源图，只把 `process/size_limit` 固定到 1024。每帧从左向右排满八列再换行，横纵坐标按各自实际导入比率换算。

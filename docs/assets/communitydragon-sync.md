@@ -1,6 +1,8 @@
 # CommunityDragon 英雄资源同步
 
-CommunityDragon 用作开发期外部资源源站。同步脚本读取英雄 JSON 来解析皮肤和图片路径，再把明确配置的文件下载到项目内；游戏运行时只加载 `asset_manifest.csv` 指向的本地资源，不访问外网。
+CommunityDragon 用于开发期资源同步。同步脚本读取英雄 JSON 来解析皮肤和图片路径，再把明确配置的文件下载到项目内；游戏运行时只加载 `asset_manifest.csv` 指向的本地资源，不访问外网。
+
+本地交接先运行 `python -B -X utf8 scripts/tools/sync_communitydragon_assets.py --verify`。现有两张 HUD 头像均可从仓库和锁文件复核。商会代表、雇员半身像和候选英雄的找图流程见[资源配对](production.md)，这些编号不会触发下载。
 
 ## 当前范围
 

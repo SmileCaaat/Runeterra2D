@@ -21,6 +21,8 @@
 
 所有角色继续以 X/Z 平面作为游戏逻辑。模型可以根据目标的 Z 差加入有限视觉偏航，但偏航不得参与攻击范围、碰撞、索敌、伤害方向或左右逻辑面向。
 
+[瑞兹](../../scenes/units/ryze.tscn)走[通用动画器](../../scripts/characters/actor_model_animator.gd)，[盖伦](../../scenes/units/garen.tscn)走[专用动画器](../../scripts/characters/garen_model_animator.gd)。两位英雄当前胶囊半径 0.42 米、高 1.8 米。换模型时用脚底、出手点、受击点和脚环复核尺度，保留场景中的永久节点。候选模型先查[交付规格](../assets/production.md)，再进训练场和城门试炼核对两个方向。
+
 ## 光照、Toon 与描边
 
 - [训练场](../stages/stage-art-contract.md)使用透视相机。角色保持 `unshaded` 着色，以稳定左右转身时的亮度，模型仍可向地面投射阴影。

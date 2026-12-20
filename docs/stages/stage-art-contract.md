@@ -26,11 +26,13 @@
 
 ## 场景和渲染分工
 
-- [训练场控制器](../../scripts/stages/training_stage_controller.gd) 移动 CameraRig，按焦点的 X/Z 平滑跟随。人物起跳、击飞和模型动画不改变镜头高度。切换远处英雄或折跃时先将新焦点带入安全范围，再平滑收拢。友军列表清空后回到中场。计时器可能在本帧常规处理之后完成折跃，出画前应同步脚环和代理相机，避免一帧错位。
+- [共享战斗舞台](../../scripts/stages/combat_arena.gd)移动 CameraRig，按焦点的 X/Z 平滑跟随。人物起跳、击飞和模型动画不改变镜头高度。切换远处英雄或折跃时先将新焦点带入安全范围，再平滑收拢。友军列表清空后回到中场。计时器可能在本帧常规处理之后完成折跃，出画前应同步脚环和代理相机，避免一帧错位。
 - CameraRig/DNFCamera 与 CombatAudioListener 在场景中预设。以 1920×1080 整窗运行，保持 `KEEP_HEIGHT`，战斗区域宽高比约 2.048。检查构图以实际运行窗口为准。BattleHUD 上方的 CombatCamera 共享 World3D，复制相机变换、镜头、震屏偏移。第 19 层用于聚焦英雄的指示标，打开第 20 层单位调试标签时自动隐藏指示标。战斗视口启用 4× MSAA。窗口 16:9，战场占上方 86.8%，下方 13.2% 留给独立 HUD。
 - [山谷场景](../../scenes/world/sunspire_valley.tscn) 引用 [分组模型](../../assets/stages/sunspire/sunspire.glb)，在继承场景里配置山体、桥、塔楼、墙、草木的位置与材质。重新导出时保留分组名、顶点色和遮挡明暗，检查各组与 64×28 米场地对齐。
 - [地面材质](../../assets/stages/sunspire/terrace.gdshader) 按米生成石路、镶边和植被过渡。[环境材质](../../assets/stages/sunspire/valley.gdshader) 读取线性顶点色，Compatibility 渲染下转换颜色。角色保持原有亮度与队伍提示，向场地投射实时阴影。地面传送圈抬高 0.02 米避免深度冲突。
 - 旧的整图、前后景面片材质暂留磁盘，训练和试炼均不引用。已停用的木箱、立柱、高台、交互点连同碰撞从共享战斗舞台移除。旧图制作说明仅供归档。
+
+[训练场控制器](../../scripts/stages/training_stage_controller.gd)负责训练编队。城门试炼有独立的出战、结束与返回流程，见[旅程](../adventure/campaign.md)。新的场地和角色请按[资源规格](../assets/production.md)优先验证尺度、脚底和遮挡。
 
 ## 验证
 

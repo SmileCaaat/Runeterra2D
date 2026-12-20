@@ -1,4 +1,4 @@
-# Gemheart 战斗规则文档
+# 城邦旅团战斗规则
 
 本目录定义“参考外部英雄并将其转化为 DNF 式 3D 横版动作角色”时的项目规则。它解释设计意图、来源和配表契约；`data/source/*.csv` 是运行时数值的唯一事实源，`data/generated/combat_database.tres` 只是构建产物。
 
@@ -10,10 +10,11 @@
 - [觉醒立绘与语音](awakening-presentation.md)记录精简模式、多人同开与美术接入。
 - [训练场与镜头](../stages/stage-art-contract.md)涵盖世界坐标、场地边界、调试网格与镜头跟随。
 
-- [手动接管 MVP](manual-takeover.md)：控制权、HUD 焦点、公共英雄适配接口、键位及回归验收范围。
-- [Hero Runtime Template](hero-runtime-template.md)：Jinx 准入前冻结的 Actor/SkillController/ModelAnimator/AIKit 边界与回归顺序。
+- [手动接管](manual-takeover.md)：控制权、HUD 焦点、公共英雄适配接口、键位及回归验收范围。
+- [英雄运行时模板](hero-runtime-template.md)说明 Actor、SkillController、ModelAnimator 和 AIKit 的边界与回归顺序。
+- [3D 本体](3d-character-presentation.md)、[命中特效](vfx/hit-impact-system.md)、[瑞兹演出](vfx/ryze-archive-delivery.md)与[候选资源](../assets/production.md)分开验收。
 
-- [英雄参考与改编原则](hero-design-rules.md)：先复刻、再简化、最后扩展的设计方针，以及来源、审计和验收流程。
+- [英雄参考与改编原则](hero-design-rules.md)：保留核心机制、明确简化和记录本地改编的设计方针，以及来源、审计和验收流程。
 - [公式与来源索引](formula-reference.md)：当前已实现公式、项目自定义公式、未实现语义和 Wiki 网址。
 - [战斗配表契约](data-contracts.md)：20 张数据库源表的边界、引用、单位、生命周期和独立场地表的读取方式。
 - [Garen 参考档案](heroes/garen.md)：当前 Garen 与参考英雄之间的逐技能映射、差异和待补项。

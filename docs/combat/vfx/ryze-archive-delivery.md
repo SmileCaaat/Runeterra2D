@@ -1,19 +1,19 @@
-# Ryze archived VFX delivery
+# 瑞兹技能演出与试玩包
 
-The five finalized Ryze visual previews from `hero-archive` are stored in this project as standalone Godot scenes:
+在 Godot 中打开任一场景，按 F6 单独运行。空格开始预览，R 引导期间再按一次可以中断。
 
-- Basic attack: `res://scenes/vfx/ryze_replicas/basic_attack_preview.tscn`
-- Q: `res://scenes/vfx/ryze_replicas/q_preview.tscn`
-- W: `res://scenes/vfx/ryze_replicas/w_preview.tscn`
-- E: `res://scenes/vfx/ryze_replicas/e_preview.tscn`
-- R: `res://scenes/vfx/ryze_replicas/r_preview.tscn`
+| 场景 | 进入战斗后的职责 |
+| --- | --- |
+| [普攻](../../../scenes/vfx/ryze_replicas/basic_attack_preview.tscn) | 法球、尾迹和命中 |
+| [Q](../../../scenes/vfx/ryze_replicas/q_preview.tscn) | 法球、尾迹和命中，跟随实战弹道 |
+| [W](../../../scenes/vfx/ryze_replicas/w_preview.tscn) | 牢笼按出手事件和定身持续时间播放 |
+| [E](../../../scenes/vfx/ryze_replicas/e_preview.tscn) | 每次真实弹射都有飞行、命中与计时标记 |
+| [R](../../../scenes/vfx/ryze_replicas/r_preview.tscn) | 引导叠加 `Start_Ally` 与 `End_Ally`。保留原有落地动作和闪电 |
 
-Open and run a scene to preview it. Press **Space** to play; for R, press **Space** during the channel to interrupt. The package includes the preview scripts, emitter runtime, shaders, derived PNG textures, and exported mesh JSON required by these scenes.
+[角色脚本](../../../scripts/characters/ryze_actor.gd)移除预览相机、地面、灯光和环境，再传入演出位置与时长。[技能控制器](../../../scripts/characters/ryze_skill_controller.gd)裁决目标、碰撞、伤害、禁锢、弹射和传送。R 的引导时间来自战斗库。出手和朝向的差异见[英雄档案](../heroes/ryze.md)。
 
-The same five scenes are now wired to live Ryze actions. Basic attack and Q use the archived orb/trail/impact scenes; W uses the archived cage; E uses the archived flight, hit, and timed mark for each real bounce. These replace the previous BA/Q/W/E sprites and impact visuals. R keeps its current winddown and landing effects, with the archived Start_Ally and End_Ally sequence layered over its live channel.
+## 交付范围
 
-The controller remains authoritative for collision, target selection, damage, root duration, E bounce selection, and R teleport timing. Preview cameras, floor meshes, lighting, and environment nodes are removed when these scenes spawn in combat. R's visual channel duration is set from the same CombatDatabase rule as the live cast.
+工程中从 `hero-archive` 迁入的是预览脚本、发射器、着色器、衍生 PNG 和网格 JSON。无需原始 `.bin`、`.tex` 或 `.scb`。技能序列帧仍有用途，复核脚本和模板依赖后再精简。
 
-Standalone preview remains available by opening and running any scene above. Press **Space** to play; for R, press **Space** during the channel to interrupt.
-
-The copied textures and mesh JSON are derived preview assets. No League `.bin`, `.tex`, or `.scb` source files are included.
+[客户端打包脚本](../../../tools/community/build_client.py)保留纹理、`spritesheet.json` 和网格所需的 `positions`、每张面的 `uvs` 与 `indices`，省略可能包含本机路径的原网格名。导出后用[包内检查](../../../tools/community/check_client.gd)确认能创建角色，并运行[图集](../../../tests/verify_ryze_asset_library.gd)与[引导生命周期](../../../tests/verify_ryze_channel_lifecycle.gd)回归。美术来源及可用范围独立记录在[资源配对](../../assets/production.md)。

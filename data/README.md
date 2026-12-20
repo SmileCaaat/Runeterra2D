@@ -1,10 +1,12 @@
-# Combat Data v0.2
+# 战斗数据与构建流程
+
+当前数据库结构为 `schema.version=20`。构建器读取 20 张 CSV，场地由 [StageLayoutCatalog](../scripts/stages/stage_layout_catalog.gd) 单独读取第 21 张表。当前已接通两位英雄，职业分类、AI 模板和[候选资源编号](../docs/assets/production.md)不代表已经可玩。
 
 This directory is the source of truth for the prototype combat system. It combines MOBA-style stat and buff semantics with side-scrolling action timing, hit reaction, poise, knockback, depth and presentation bindings.
 
 Project design policy, formula provenance and per-hero fidelity records live in [`docs/combat/`](../docs/combat/README.md). Read those rules before adding a referenced hero or changing formula semantics.
 
-The strategic map and its place names live in [adventure/marches.json](adventure/marches.json). Its [bake](../tools/journey_art/README.md) and [shared simulation](../docs/adventure/community.md) have a separate lifecycle. No combat attributes originate from the campaign.
+The strategic map and its place names live in [adventure/marches.json](adventure/marches.json). Its [bake](../tools/journey_art/README.md) and [shared simulation](../docs/adventure/community.md) have a separate lifecycle. [TradeCharter](../scripts/adventure/campaign/trade_charter.gd) owns cargo, hires, trusts and trade rules. No combat attributes originate from the campaign.
 
 ## Workflow
 
@@ -12,7 +14,7 @@ The strategic map and its place names live in [adventure/marches.json](adventure
 2. In Godot choose **Project > Tools > Build Combat Database**, or run:
 
    ```powershell
-   Godot_v4.7-stable_win64.exe --headless --path D:\godot_projects\gemheart2d --script res://scripts/tools/build_combat_database.gd
+   Godot_v4.7-stable_win64_console.exe --headless --path . --script res://scripts/tools/build_combat_database.gd
    ```
 
 3. Fix every reported table, row, reference or resource error.

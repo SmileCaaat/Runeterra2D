@@ -1,6 +1,8 @@
-# Hero Runtime Template (Jinx 准入基线)
+# 英雄运行时模板与准入顺序
 
-本页冻结 Garen/Ryze 已验证的运行时边界，供 Jinx、Braum、Karma 复用。它是接口与施工顺序契约，不要求为了目录美观立即搬迁现有文件。当前实现位于 `scripts/characters/`、`scripts/ai/kits/`、`scripts/actors/` 与 `scripts/combat/`；新英雄可按 `<hero>_actor.gd`、`<hero>_skill_controller.gd`、`<hero>_model_animator.gd`、`<hero>_ai_kit.gd` 组织，但职责比路径更重要。
+现有可玩英雄为盖伦和瑞兹。早期计划里的 Jinx、Braum、Karma 对应[候选职业](../assets/production.md) H03 换械射手、H04 持盾护卫、H05 护佑术士。三项均在选材阶段，仍需设计和验收。
+
+当前实现位于 `scripts/characters/`、`scripts/ai/kits/`、`scripts/actors/` 与 `scripts/combat/`；新英雄可按 `<hero>_actor.gd`、`<hero>_skill_controller.gd`、`<hero>_model_animator.gd`、`<hero>_ai_kit.gd` 组织，但职责比路径更重要。
 
 ## 四层职责
 
@@ -25,7 +27,7 @@ Garen 与 Ryze 都已采用 Actor + 场景内 SkillController + ModelAnimator + 
 
 Gameplay 数值只来自 `data/source/*.csv` 构建的 `CombatDatabase`。必需数据、场景和 VFX 模板缺失时 `push_error()` 并停止受影响行为；Inspector 只可调表现或预览。`HeroBrain` 负责通用候选过滤、排序、切换分差与转火判断。英雄动作 ID 和技能评分留在 HeroAIKit。见[自走战斗](auto-combat.md)。`HeroAIContext.extras` 暂存英雄专属特征，仅对应 Kit 可读取；被多个英雄、archetype 或通用评估器使用的特征升级为 typed field（现有 `move_speed`、`recent_damage_ratio` 即如此）。
 
-`ShortHorizonOutcomeEvaluator` 只比较普通走位 baseline 与某动作在短时域内的候选未来状态；权重来自 archetype，动作状态变化与资源成本来自 Kit，最终合法性仍在 Actor/SkillController。不要在此轮加入树搜索、连招搜索、Monte Carlo、TeamBrain、多人预测或英雄特例。异步动画事件、弹道、R 引导/落地必须先确认 Actor/目标仍有效，且技能完成、死亡和控制权变化不得遗留锁定状态。
+`ShortHorizonOutcomeEvaluator` 只比较普通走位 baseline 与某动作在短时域内的候选未来状态；权重来自 archetype，动作状态变化与资源成本来自 Kit，最终合法性仍在 Actor/SkillController。当前评估器不包含树搜索、连招搜索、多人预测或英雄特例。异步动画事件、弹道、R 引导/落地必须先确认 Actor/目标仍有效，且技能完成、死亡和控制权变化不得遗留锁定状态。
 
 觉醒技能申请[立绘和语音](awakening-presentation.md)时要附实际施法者，保留技能图标引用，提供 308 × 560 构图和独立音量。技能、命中与冷却都不依赖演出请求是否被接收。
 

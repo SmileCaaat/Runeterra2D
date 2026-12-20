@@ -1,6 +1,8 @@
 # 城邦旅团文档入口
 
-接手时先读[游戏回顾与下一阶段](project-status.md)。它区分了最初定位、现有旅程、战斗实验和仍待验证的联机玩法。当前项目名称为《符文大陆：城邦旅团》。早期资料中的「宝石之心」、Gemheart 和 Runeterra2D 都指向这段开发历史。
+接手时先读[游戏回顾与下一阶段](project-status.md)，了解最初定位、现有旅程、战斗实验和仍待验证的联机玩法。已经在大地图上的玩家可以按 B，照着[运单与使团](adventure/caravan.md)跑一趟。
+
+当前项目名称为《符文大陆：城邦旅团》。早期资料中的「宝石之心」、Gemheart 和 Runeterra2D 都指向这段开发历史。
 
 ## 现在用哪些文档
 
@@ -9,6 +11,9 @@
 | 项目最初想验证什么 | [2026 年 7 月第一阶段任务书原文](history/gemheart-first-mvp.md) |
 | 如何运行，后续开发按什么规则 | [项目首页](../README.md)、[工程规则](../AGENTS.md)、[版本管理](version-control.md) |
 | 大地图、进城和往返 | [从一封驿信开始](adventure/campaign.md)、[地区与地名表](adventure/gazetteer.md) |
+| 雇员、进货、商站与跨地区议事 | [旅团经营和商路](adventure/caravan.md)、[首次试玩](../tools/community/PLAYTEST.md) |
+| 需要准备哪些 NPC、英雄、野怪与配套资源 | [资源配对与验收](assets/production.md) |
+| 资料过期时修改哪里 | [维护清单和校验办法](maintenance.md) |
 | 多人、下线后结算与存档 | [共享世界](adventure/community.md)、[社区服运行说明](../tools/community/README.md) |
 | 修改地形、模型与手记 | [大陆美术与烘焙](../tools/journey_art/README.md) |
 | 视角、场地与操作 | [HD-2D 训练场和镜头](stages/stage-art-contract.md)、[手动接管](combat/manual-takeover.md) |

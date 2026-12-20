@@ -28,6 +28,6 @@ AI 选择的是意图。角色负责把意图转换成 [统一请求](hero-runti
 | --- | --- |
 | 评分、动作过滤、保持分差与折跃成本 | [基础决策](../../tests/verify_hero_ai_foundation.gd)、[场景运行时](../../tests/verify_hero_ai_runtime.gd) |
 | 站桩等技能、贴墙、转火、沉默后普攻与玩家保护 | [实时自走](../../tests/verify_realtime_ai.gd) |
-| 盖伦 E 结束后真实起手、瑞兹 R 落地与 T 中断 | [盖伦动作衔接](../../tests/verify_garen_ai_attack_after_skill.gd)、[瑞兹引导](../../tests/verify_ryze_channel_lifecycle.gd) |
+| 技能后普攻起手、目标死亡、瑞兹 R 落地与 T 中断 | [盖伦动作衔接](../../tests/verify_garen_ai_attack_after_skill.gd)、[丢失最后目标后停转和恢复攻击](../../tests/verify_garen_targeting_and_lifecycle.gd)、[瑞兹引导](../../tests/verify_ryze_channel_lifecycle.gd) |
 
-把 2v2 当作压力测试。先看一局能否自动结束，再看队友是否反复换人、长时间背向敌方、追到边界后不出手。记录位置、动作、锁定状态与候选分数后再调具体评分。等[一次完整冒险](../project-status.md)可玩后，再判断是否需要玩家设置集火、站位或保护偏好。
+把 2v2 当作压力测试。先看一局能否自动结束，再看队友是否反复换人、长时间背向敌方、追到边界后不出手。记录位置、动作、锁定状态与候选分数后再调具体评分。[大地图到试炼的往返](../project-status.md)已连通。先用现有 2v2 观察集火与站位，再用[射手、护卫、护佑术士候选](../assets/production.md)验证保护与受保护目标之间的协作。当前随员为行军与交易提供加成，无战斗意图。

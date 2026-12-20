@@ -1,5 +1,7 @@
 # 战斗配表契约
 
+当前 `schema.version=20`。本页只管战斗。旅团的货价和信任见[账册](../adventure/caravan.md)，多人存档和通信各有版本，见[社区世界](../adventure/community.md)。资源配对表只登记候选，不参与运行时读数。
+
 ## 单一事实源
 
 源表位于 `data/source/`，构建器将其验证并生成 `data/generated/combat_database.tres`。禁止手工编辑生成资源。运行时状态，例如当前生命、冷却计时、Buff 层数和当前目标，不得写入共享 Resource。
@@ -137,10 +139,10 @@ Buff 绑定的表现必须拥有兼容生命周期。`lifecycle=buff` 的 VFX/�
 ## 构建与验证
 
 ```powershell
-Godot_v4.7-stable_win64_console.exe --headless --path D:\godot_projects\gemheart2d --script res://scripts/tools/build_combat_database.gd
-Godot_v4.7-stable_win64_console.exe --headless --path D:\godot_projects\gemheart2d --script res://tests/verify_combat_database.gd
-Godot_v4.7-stable_win64_console.exe --headless --path D:\godot_projects\gemheart2d --script res://tests/verify_garen_skill_rules.gd
-Godot_v4.7-stable_win64_console.exe --headless --path D:\godot_projects\gemheart2d --script res://tests/verify_combat_workflow.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://scripts/tools/build_combat_database.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_combat_database.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_garen_skill_rules.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_combat_workflow.gd
 ```
 
 构建成功只证明结构合法。英雄仍必须通过公式断言、机制断言和完整场景回归。

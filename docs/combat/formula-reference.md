@@ -1,6 +1,14 @@
 # 公式与来源索引
 
-本文记录当前 schema v10 中实际使用的公式。外部页面会随补丁更新，以下网址是语义入口而不是永久不变的数值快照；具体英雄数值以对应英雄档案的查阅日期为准。
+按 `schema.version=20` 对照公式与来源。外部页面会随补丁更新，具体数值以英雄档案中的查阅日期和当前数据表为准。
+
+## 适用范围
+
+本文描述[战斗库](data-contracts.md)中的公式和来源快照。技能目标、实际出手时刻和改编差异见[盖伦](heroes/garen.md)和[瑞兹](heroes/ryze.md)。大地图的毛利、信任、商路和口粮另见[旅团账册](../adventure/caravan.md)。
+
+### 瑞兹的结算边界
+
+[技能控制器](../../scripts/characters/ryze_skill_controller.gd)的 `ranked_damage()` 和 `ranked_control()` 取技能效果第一级。Q/W/E 当前的基础魔法伤害分别为 60、80、36。E 回弹和 T 外溢分别乘以 0.5，R 落地对每名敌人结算三次 E 初段。W 禁锢取独立的 `ryze_w_root`。超负荷每次消耗让所有计时中的技能冷却减少 4 秒，最低为零。法力缩放、AP 加成、Flux 增伤、通用护盾吸收与吸血仍属设计目标，详见[实装差异](heroes/ryze.md)。
 
 ## 记号
 
@@ -171,7 +179,7 @@ Garen 技能入口：
 - 朗姆酒延迟伤害：每次承伤在护盾、抗性与减伤结算后，`50%` 立即扣血、`50%` 进入 `delayed_damage_pool`；Buff 结束时一次清算该池，生命下限为 `1`。黑帆可令当前池中伤害乘以 `0.70`。
 - hitstop、hitstun、poise damage、launch velocity 和取消窗口均来自命中/动画事件配表，不从 LoL 数值推导。
 - 迅捷蟹刷新、逃跑、归航和加速法阵表现参数来自 `combat_rules`；法阵持续时间与 30% 移速来自 `buffs` 和 `buff_modifiers`，移动形态速度来自 `unit_stats`。
-- 七海霸权视觉横向覆盖约为 `1166 px × 0.006 m/px × 1.5 = 10.494 m`；项目将圆形伤害直径取为 `10.4 m`，即 `skills.radius=5.2 m`，并同步 `ghostship_hit` 的 X/Z 尺寸与纵深容差。
+- [七海霸权](heroes/garen.md)沿用圆形伤害直径 `10.4 m`，即 `skills.radius=5.2 m`。`ghostship_hit` 的 X/Z 尺寸为 `10.4`，纵深容差为 `5.2`。旧画布的 10.494 米只解释最初选择。现用三维船体独立播放，`travel_duration=1.6875s` 决定计划航程，命中范围不再按贴图宽度推算。
 - 破舰的横版追击是项目动作化规则：强化普攻开始时，目标距离在普通攻击贴身范围外且不超过 `2.4m`，角色在 `0.12s` 内移动至目标前 `0.85m`；规则分别位于 `garen.breaker.lunge_duration` 与 `garen.breaker.lunge_standoff`。命中有效帧另读 `hit_profiles.breaker_hit.size_x=2.5m`，不改变普通攻击的 `basic_melee.size_x=1.95m`、索敌范围或冲刺起手条件。这不是 LoL 距离数值的直接换算。
 
 ## 尚未完成的公式语义
@@ -183,6 +191,6 @@ Garen 技能入口：
 - 治疗/护盾强度、多护盾 FIFO 和护盾破裂。
 - 霸体恢复、削韧、击退抗性和击飞抗性的统一结算。
 - Buff 的 `flat -> add_percent -> multiply -> override` 完整聚合器。
-- 技能等级数组与英雄等级分段公式。
+- 独立技能加点、升级条件与完整的跨英雄成长规则。现有 `skill_ranks.csv`、`skill_effect_ranks.csv` 已按级读取数据，坚忍也有分段回复公式。
 
 这些条目只能标为“已建模/待实现”，不能在设计说明中写成“系统已支持”。

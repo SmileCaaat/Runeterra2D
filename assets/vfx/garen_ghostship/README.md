@@ -1,6 +1,6 @@
 # 盖伦 T：幽灵船表现
 
-参考：Dota 2 船长的幽灵船撞毁意象 https://www.dota2.com/hero/kunkka 。本版按本项目的锁定落点和 1.35 秒航行节奏制作，非原版逐帧复刻。
+当前飞行使用 [技能表](../../../data/source/skills.csv) 的 `garen_seven_seas.travel_duration`，实战与预览均为 **1.6875 秒**。施法时锁定地面落点，沿途采样同阵营英雄。船体运动、处决反馈与伤害各有自己的时序。[英雄档案](../../../docs/combat/heroes/garen.md)记录规则及原始设计参考。
 
 ## 自己编辑运动
 
@@ -33,22 +33,24 @@ Game VFX texture, isolated single WATER SPLASH FAN on genuine transparent RGBA b
 
 ## 逐帧输出
 
+在工程根目录运行，使用带渲染的控制台版。预览会覆盖当前用户目录中的同名帧，需要留档时先复制旧图。
+
 运行 Godot：
 
 ```powershell
-& 'C:\Users\JamLew\Desktop\Godot_v4.7-stable_win64.exe\Godot_v4.7-stable_win64_console.exe' --path 'D:\godot_projects\gemheart2d' --resolution 1100x650 --rendering-method gl_compatibility res://assets/vfx/garen_ghostship/ghostship_preview.tscn -- --capture
+Godot_v4.7-stable_win64_console.exe --path . --resolution 1100x650 --rendering-method gl_compatibility res://assets/vfx/garen_ghostship/ghostship_preview.tscn -- --capture
 ```
 
 输出 8 张关键时刻 PNG 到 `%APPDATA%/Godot/app_userdata/RUN2D/ghostship_frames`。仅使用独立预览场景的摄像机，不修改训练场摄像机。一次完整航行播放后自动退出。
 
 ## 验证
 
+[演出测试](../../../tests/verify_garen_ghostship_presentation.gd)向模型传 1.35 秒的独立样例验证归一化轨道。[音频](../../../tests/verify_garen_audio_workflow.gd)和[技能](../../../tests/verify_garen_skill_rules.gd)才检查游戏内使用的 1.6875 秒。
+
 - `tests/verify_garen_ghostship_presentation.gd`：纹理限制、可编辑轨道、地下起步、出地、软粒子曲线、锁定落点、12 块碎片、完整回收。
 - `tests/verify_garen_skill_rules.gd`：技能规则、范围命中与表现接线。
 - `tests/verify_combat_workflow.gd`：整个战斗流程回归。
 - 视觉确认：预览逐帧输出、训练场真实技能航行与撞击截图。最终画面取舍仍由实际试玩确认。
-
-
 
 ## 船尾螺旋烟雾
 

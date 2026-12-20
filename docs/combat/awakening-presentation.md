@@ -12,9 +12,11 @@
 
 每批只尝试播放最先展示者的语音。当前有语音、音轨为空、语音开关关闭或仍在间隔内，直接略过整批语音。没有排队、抢播或用第二位顶替。跳过立绘时也跳过这次语音。语音间隔从开播算起。短战斗中另一位英雄可能只保留场内特效。
 
-[演出管理器](../../scripts/presentation/awakening_cutin_manager.gd)按经过的游戏秒数计时，暂停不消耗防重复时间。[训练场](../../scripts/stages/training_stage_controller.gd)进入和退出时调用 `reset_encounter()`。换焦点、调编队和清空统计不重置间隔。以后接入独立战斗时，新局开始和退出也要清理这个 Autoload。
+[演出管理器](../../scripts/presentation/awakening_cutin_manager.gd)按经过的游戏秒数计时，暂停不消耗防重复时间。[共享舞台](../../scripts/stages/combat_arena.gd)在进入和退出时调用 `reset_encounter()`。训练场和[雄都试炼](../../scripts/adventure/duel.gd)都经过这个入口。换焦点、调编队和清空统计不重置间隔。旅团账册与使团消息不占用觉醒语音通道。
 
 ## 美术与接入
+
+[资源需求](../assets/production.md)中的随员和行会代表使用普通半身像。战斗英雄的觉醒画有独立构图，保留源文件及单独语音，别从账册头像放大拉伸。
 
 1. 英雄通过 `request_skill(skill_id, {"source": actor})` 通知演出层。请求时读取实际阵营，避免同一套资源在镜像阵容中都出现在左边。返回值只表示此次演出是否被接收。技能逻辑不能等待或依赖该返回值。
 2. [配表](../../data/source/awakening_cutin_profiles.csv)登记技能、原画、名称、主题色、裁切、时长与音量。图标由 `skills.icon_profile_id` 指向 [资产表](../../data/source/asset_manifest.csv)。画面和文字由[槽位场景](../../scenes/ui/awakening_cutin/awakening_cutin_slot.tscn)承担。[着色器](../../assets/shaders/awakening_cutin_panel.gdshader)负责裁切、斜切入场、边框和技能徽记。

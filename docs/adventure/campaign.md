@@ -10,6 +10,10 @@
 4. 如果雄都当时没有别的事务，赈粮到站后将出现「粮仓的第二把钥匙」。雇人修好公仓需 7 银币，声望增加 6。两次都由同一支旅团处理时，初始的 0 声望就变为 14。另一名玩家也可以接手第二段。有人先办完、截止时间已过或本地已有事务时，打开 J 查事态。
 5. 抵达德玛西亚雄都后按 Enter 进入喷泉广场。走近守卫会触发独立试炼。默认自动战斗，结算后按 Enter 回广场。获胜会回到接触位置并保留朝向，靠近宝箱可取一次城徽。失败或同归于尽时回入口安全处，允许重试。Esc 引导领队走到出口，离城后旅团仍停在雄都。
 
+## 把地方事务接成一笔跨区生意
+
+第一次在溪谷村分粮后就能签运单。离开前按 B，在货栈买两箱当地细麻布，到行会页签往阿伯马克的运单。旅团在雄都修好公仓后，按 H 看使团筹备。可以捐粮、跟车，或先送货再回来议事。使团要真的抵达，其他旅团也可以先一步表决。回到收支页看售货毛利和最近流水。按 [从分粮到两地议事](caravan.md) 对照信任、商路关系、报酬和期限。
+
 **开放范围**　11 个地区共有 63 个地点，只有雄都开放步行广场。其余地点可在大地图交易、接信、扎营或处理当地事务。当前的城徽是个人纪念物，不会增强属性。再次进城会开始一次新的试炼。
 
 ## 操作
@@ -22,6 +26,8 @@
 | 大地图 | M，Tab，Alt | 切换全境、地貌和势力图，按住 Alt 看详细标注。再次按 M 返回原来的位置和距离 |
 | 全境图 | 左键地区名、纹章、叹号、空地 | 查看地区中心、具体事发地或放大该处。地区中心是调度点，部分地区没有统一政权 |
 | 大地图 | F，C，1 / 2，空格 | 跟随自己、查看旅团、换领队、停步或扎营。船在海上只能停航 |
+| 大地图 | B，H，信封 | 打开账册、查看使团、读指定会谈。地图信封右键直接前往使团所在或将抵达的城镇 |
+| 账册 | 1–5，Page Up / Page Down，B 或 Esc | 选营务、货栈、行会、使团、收支，翻页或合上。翻账时数字键只切页，右键不会向地图发出行军指令 |
 | 大地图 | J，P | 查看纪事并定位消息，联机时分页查看同行旅团。跟随别人的镜头只用于观察 |
 | 大地图 | Esc | 优先关闭当前面板，随后打开手记。可保存、继续、换外观、联机及选择离线安排 |
 | 大地图 | T | 打开独立训练场，Esc 返回。F6 可直接运行 [训练场景](../../DNF_Style_Prototype.tscn) |
@@ -42,6 +48,7 @@
 | --- | --- |
 | 地形、道路、站点和地区文字 | [源数据](../../data/adventure/marches.json)、[地名考据](gazetteer.md)、[生成流程](../../tools/journey_art/README.md) |
 | 时间、订单和后续事件 | [世界模拟](../../scripts/adventure/campaign/overland_world.gd)、[地区故事与选项](../../scripts/adventure/campaign/incident_book.gd) |
+| 经营、联络人和使团 | [规则和文字](../../scripts/adventure/campaign/trade_charter.gd)、[库存与私账](../../scripts/adventure/campaign/company_books.gd)、[跨区事件](../../scripts/adventure/campaign/border_affairs.gd)、[账册场景](../../scenes/ui/adventure/caravan_ledger.tscn) |
 | 客户端大地图 | [地图交互](../../scripts/adventure/world_map.gd)、[透视相机](../../scripts/adventure/campaign/atlas_camera.gd)、[立体棋子](../../scripts/adventure/campaign/traffic.gd)、[手记与 HUD](../../scripts/ui/adventure/atlas_desk.gd) |
 | 场景交接 | [Campaign](../../scripts/adventure/campaign/campaign_clock.gd) 保持世界运行。[GameFlow](../../scripts/adventure/game_flow.gd) 管理入城、试炼、战报、训练与返回，[Expedition](../../scripts/adventure/expedition.gd) 只记录本次访问的值 |
 | 正式试炼与训练 | [城内探索](../../scenes/adventure/city.tscn)、[试炼](../../scenes/adventure/duel.tscn)、[战报](../../scenes/adventure/report.tscn) 独立切换。[训练编队](../../scripts/stages/training_roster_runtime.gd) 单独创建和复活训练单位 |
