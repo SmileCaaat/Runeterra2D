@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://b4co1qw7cme2w" path="res://assets/stages/sunspire/sunspire.glb" id="1_model"]
+
+[ext_resource type="Shader" path="res://assets/stages/sunspire/valley.gdshader" id="2_valley"]
+
+[sub_resource type="ShaderMaterial" id="Masonry"]
+shader = ExtResource("2_valley")
+
+[sub_resource type="ShaderMaterial" id="Grass"]
+shader = ExtResource("2_valley")
+shader_parameter/meadow = true
+
+[sub_resource type="StandardMaterial3D" id="Amber"]
+vertex_color_use_as_albedo = true
+cull_mode = 2
+emission_enabled = true
+emission = Color(1, 0.39, 0.08, 1)
+emission_energy_multiplier = 0.8
+
+[node name="SunspireValley" instance=ExtResource("1_model")]
+
+[node name="Highlands" parent="." index="0"]
+position = Vector3(0, -2, -11)
+material_override = SubResource("Masonry")
+cast_shadow = 0
+
+[node name="River" parent="." index="1"]
+material_override = SubResource("Masonry")
+cast_shadow = 0
+
+[node name="PineBluffs" parent="." index="2"]
+position = Vector3(0, -2.1, -10)
+material_override = SubResource("Masonry")
+cast_shadow = 0
+
+[node name="Sunspire" parent="." index="3"]
+position = Vector3(0, -2.65, -11)
+material_override = SubResource("Masonry")
+cast_shadow = 0
+
+[node name="Aqueduct" parent="." index="4"]
+position = Vector3(0, 0, -10)
+material_override = SubResource("Masonry")
+cast_shadow = 0
+
+[node name="Terrace" parent="." index="5"]
+material_override = SubResource("Masonry")
+
+[node name="Gallery" parent="." index="6"]
+position = Vector3(0, 0, -10)
+material_override = SubResource("Masonry")
+
+[node name="Watchposts" parent="." index="7"]
+position = Vector3(0, 0, -10)
+material_override = SubResource("Masonry")
+
+[node name="BeaconGlass" parent="." index="8"]
+position = Vector3(0, 0, -10)
+material_override = SubResource("Amber")
+
+[node name="OuterColumns" parent="." index="9"]
+material_override = SubResource("Masonry")
+
+[node name="Gardens" parent="." index="10"]
+position = Vector3(0, 0, -10)
+material_override = SubResource("Masonry")
+
+[node name="Hedges" parent="." index="11"]
+material_override = SubResource("Masonry")
+
+[node name="Meadow" parent="." index="12"]
+material_override = SubResource("Grass")
+cast_shadow = 0
+
+[node name="Grove" parent="." index="13"]
+material_override = SubResource("Masonry")

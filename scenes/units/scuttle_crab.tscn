@@ -57,6 +57,7 @@ volume_db = -2.0
 max_distance = 18.0
 
 [node name="StateLabel" type="Label3D" parent="."]
+layers = 524288
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
 billboard = 1
 no_depth_test = true

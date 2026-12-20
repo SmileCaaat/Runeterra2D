@@ -1,11 +1,9 @@
 class_name BattleHUD
-extends CanvasLayer
-
-signal selected_hero_changed(hero: HeroInstance, index: int)
+extends CombatHUD
 
 ## Split-layout battle HUD.
 ## Window stays 16:9. Bottom band is exclusive HUD; combat renders only above it
-## via a shared-world SubViewport so GroundEdgeFront is never covered.
+## via a shared-world SubViewport so the front row is never covered.
 
 const BASE_HUD_HEIGHT_RATIO := 0.22
 const HUD_HEIGHT_RATIO := BASE_HUD_HEIGHT_RATIO * 0.6 ## 0.132 of window height
@@ -20,10 +18,7 @@ const EQUIPMENT_SLOT_SCENE := preload("res://scenes/ui/equipment_slot.tscn")
 const SPECIAL_EQUIPMENT_SLOT_SCENE := preload("res://scenes/ui/special_equipment_slot.tscn")
 const CURRENT_HERO_CONTENT_SCENE := preload("res://scenes/ui/current_hero_content.tscn")
 const EQUIPMENT_CONTENT_SCENE := preload("res://scenes/ui/equipment_content.tscn")
-var _selected_index := 0
-var _selected_hero: Node3D
 var _team_slots: Array[Control] = []
-var _team_heroes: Array[Node3D] = []
 var _team_slot_row: HBoxContainer
 var _team_hint: Label
 var _portrait_texture: TextureRect
@@ -68,7 +63,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	_sync_combat_camera()
+	sync_combat_camera()
 	_metrics_refresh_timer -= _delta
 	if _metrics_refresh_timer <= 0.0:
 		_metrics_refresh_timer = 0.25
@@ -128,9 +123,9 @@ func _bind_authored_scene() -> void:
 	_build_team_slots(team_panel.get_node("Margin/VBox") as VBoxContainer)
 	_build_current_hero(hero_panel.get_node("Margin/VBox") as VBoxContainer)
 	_build_equipment(equip_panel.get_node("Margin/VBox") as VBoxContainer)
-	_add_debug_panel(debug, "CombatMetricsPanel", "Combat Metrics", false, _build_metrics_body)
-	_add_debug_panel(debug, "TrainingToolsPanel", "Training Tools", true, _build_training_body)
-	_add_debug_panel(debug, "AIDebugPanel", "AI / Hitbox Debug", true, _build_ai_body)
+	_add_debug_panel(debug, "CombatMetricsPanel", "战斗统计", true, _build_metrics_body)
+	_add_debug_panel(debug, "TrainingToolsPanel", "训练编队", true, _build_training_body)
+	_bind_view_options(debug)
 
 
 
@@ -143,6 +138,11 @@ func _bind_combat_camera() -> void:
 		return
 	_source_camera = stage.get_node_or_null("CameraRig/DNFCamera") as Camera3D
 	if _source_camera == null:
+		push_error("BattleHUD requires CameraRig/DNFCamera")
+		return
+	_audio_listener = _source_camera.get_node_or_null("CombatAudioListener") as AudioListener3D
+	if _audio_listener == null:
+		push_error("DNFCamera requires CombatAudioListener")
 		return
 	# Combat draws in the SubViewport, but AudioStreamPlayer3D nodes live in the
 	# main scene tree. Godot only hears them through the root viewport listener,
@@ -154,24 +154,19 @@ func _bind_combat_camera() -> void:
 	_combat_viewport.audio_listener_enable_3d = false
 	_combat_viewport.audio_listener_enable_2d = false
 	_source_camera.current = true
-	_ensure_audio_listener()
+	_audio_listener.make_current()
 	_combat_viewport.world_3d = root_viewport.world_3d
 	_copy_camera_settings()
-	_sync_combat_camera()
-
-
-func _ensure_audio_listener() -> void:
-	if _source_camera == null:
-		return
-	_audio_listener = _source_camera.get_node_or_null("CombatAudioListener") as AudioListener3D
-	if _audio_listener == null:
-		_audio_listener = AudioListener3D.new()
-		_audio_listener.name = "CombatAudioListener"
-		_source_camera.add_child(_audio_listener)
-	_audio_listener.make_current()
+	_bind_framing_inputs()
+	sync_combat_camera()
 
 
 func _exit_tree() -> void:
+	# change_scene detaches us before it deletes the old stage. An encounter
+	# reset in that gap must not try to update controls outside the tree.
+	var stats := get_node_or_null("/root/CombatStats")
+	if stats != null and stats.is_connected("updated",_refresh_combat_metrics):
+		stats.disconnect("updated",_refresh_combat_metrics)
 	var root_viewport := get_viewport()
 	if root_viewport != null:
 		root_viewport.disable_3d = false
@@ -180,6 +175,7 @@ func _exit_tree() -> void:
 func _copy_camera_settings() -> void:
 	if _source_camera == null or _proxy_camera == null:
 		return
+	_proxy_camera.cull_mask = _source_camera.cull_mask
 	_proxy_camera.projection = _source_camera.projection
 	_proxy_camera.size = _source_camera.size
 	_proxy_camera.keep_aspect = _source_camera.keep_aspect
@@ -189,12 +185,20 @@ func _copy_camera_settings() -> void:
 	_proxy_camera.current = true
 
 
-func _sync_combat_camera() -> void:
+## Keep the shared world viewport aligned with the stage. A warp that
+## completes after normal processing can request one final sync before draw.
+func sync_combat_camera() -> void:
 	if _source_camera == null or _proxy_camera == null:
 		return
 	# Proxy camera lives under SubViewport (not in the 3D tree); local transform
 	# is interpreted as the world view transform for the shared World3D.
 	_proxy_camera.transform = _source_camera.global_transform
+	_proxy_camera.force_update_transform()
+	# Skill shake is applied to Camera3D offsets, outside its Node3D transform.
+	_proxy_camera.h_offset = _source_camera.h_offset
+	_proxy_camera.v_offset = _source_camera.v_offset
+	if not is_equal_approx(_proxy_camera.fov, _source_camera.fov):
+		_proxy_camera.fov = _source_camera.fov
 	if not is_equal_approx(_proxy_camera.size, _source_camera.size):
 		_proxy_camera.size = _source_camera.size
 
@@ -296,7 +300,7 @@ func _add_debug_panel(parent: VBoxContainer, panel_name: String, title: String, 
 	head.text = "%s    %s" % [title, "⌄" if collapsed else "⌃"]
 	head.flat = true
 	head.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	head.add_theme_font_size_override("font_size", 11)
+	head.add_theme_font_size_override("font_size", 12)
 	vbox.add_child(head)
 	var body := VBoxContainer.new()
 	body.name = "Body"
@@ -498,58 +502,84 @@ func _add_metric_entry(title: String, detail: String, accent: Color, value_text 
 
 
 func _build_training_body(body: VBoxContainer) -> void:
-	_add_metric_row(body, "Dummy HP", "∞", false)
-	_add_metric_row(body, "Infinite MP", "ON", false)
-	_add_metric_row(body, "Clear Cooldown", "READY", false)
-	var separator := HSeparator.new()
-	body.add_child(separator)
+	var runtime := get_parent().get_node_or_null("TrainingRosterRuntime")
+	if runtime == null:
+		push_error("Training tools require a TrainingRosterRuntime sibling")
+		return
 	_roster_panel = TrainingRosterPanel.new()
+	_roster_panel.roster_changed.connect(runtime.apply_roster)
+	_roster_panel.training_units_changed.connect(runtime.apply_training_units)
 	_roster_panel.name = "TrainingRosterPanel"
 	body.add_child(_roster_panel)
 
 
-func _build_ai_body(body: VBoxContainer) -> void:
-	_add_metric_row(body, "AI State", "Combat", false)
-	_add_metric_row(body, "Hitbox View", "OFF", false)
-	_add_metric_row(body, "Collision View", "OFF", false)
+## Swap the focus pointer (19) for diagnostic labels (20). Camera culling
+## preserves the visibility lifecycle of units that die, respawn or join.
+func _bind_view_options(debug: VBoxContainer) -> void:
+	var panel := debug.get_node("AIDebugPanel") as PanelContainer
+	debug.move_child(panel, -1)
+	panel.add_theme_stylebox_override("panel", _debug_style())
+	var header := panel.get_node("VBox/Header") as Button
+	var body := panel.get_node("VBox/Body") as VBoxContainer
+	header.toggled.connect(func(open: bool) -> void:
+		body.visible = open
+		header.text = "视图辅助    %s" % ("⌃" if open else "⌄")
+	)
+	var labels := body.get_node("UnitLabels") as CheckBox
+	labels.toggled.connect(func(enabled: bool) -> void:
+		_proxy_camera.set_cull_mask_value(19, not enabled)
+		_proxy_camera.set_cull_mask_value(20, enabled)
+	)
+	var grid := body.get_node("MeterGrid") as CheckBox
+	grid.toggled.connect(grid_visibility_changed.emit)
+	_bind_awakening_options(body.get_node("Awakening"))
 
 
-func _add_metric_row(parent: VBoxContainer, label_text: String, value_text: String, good: bool) -> void:
-	var row := HBoxContainer.new()
-	parent.add_child(row)
-	var label := Label.new()
-	label.text = label_text
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 10)
-	label.modulate = Color(0.78, 0.84, 0.82)
-	row.add_child(label)
-	var value := Label.new()
-	value.text = value_text
-	value.add_theme_font_size_override("font_size", 10)
-	value.modulate = Color(0.62, 0.91, 0.74) if good else Color(1, 1, 1)
-	row.add_child(value)
+func _bind_awakening_options(row: HBoxContainer) -> void:
+	var presentation := get_node("/root/AwakeningCutIn") as AwakeningCutInManager
+	var frequency := row.get_node("Frequency") as OptionButton
+	var voice := row.get_node("Voice") as CheckBox
+	frequency.select(presentation.frequency)
+	voice.set_pressed_no_signal(presentation.voice_enabled)
+	voice.disabled = presentation.frequency == AwakeningCutInManager.Frequency.OFF
+	frequency.item_selected.connect(func(index: int) -> void:
+		presentation.frequency = frequency.get_item_id(index) as AwakeningCutInManager.Frequency
+		voice.disabled = presentation.frequency == AwakeningCutInManager.Frequency.OFF
+	)
+	voice.toggled.connect(func(enabled: bool) -> void:
+		presentation.voice_enabled = enabled
+	)
 
 
-
-
+func _bind_framing_inputs() -> void:
+	var body := get_debug_drawer().get_node("AIDebugPanel/VBox/Body")
+	var angles := body.get_node("Angles")
+	var pitch := angles.get_node("Pitch") as HSlider
+	var yaw := angles.get_node("Yaw") as HSlider
+	var zoom := angles.get_node("Zoom") as HSlider
+	var initial := _source_camera.rotation_degrees
+	var refresh := func() -> void:
+		angles.get_node("PitchValue").text = "%s°" % String.num(pitch.value, 1)
+		angles.get_node("YawValue").text = "%s°" % String.num(yaw.value, 1)
+		angles.get_node("ZoomValue").text = "%d%%" % zoom.value
+	var update := func() -> void:
+		refresh.call()
+		framing_changed.emit(pitch.value, yaw.value, zoom.value / 100.0)
+	var reset := func() -> void:
+		pitch.set_value_no_signal(-initial.x)
+		yaw.set_value_no_signal(initial.y)
+		zoom.set_value_no_signal(100.0)
+		refresh.call()
+	for slider: HSlider in [pitch, yaw, zoom]:
+		slider.value_changed.connect(update.unbind(1))
+	body.get_node("Reset").pressed.connect(reset)
+	body.get_node("Reset").pressed.connect(framing_reset_requested.emit)
+	reset.call()
 
 
 func _on_team_slot_gui_input(event: InputEvent, index: int) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		select_hero(index, true)
-
-
-func get_selected_hero() -> HeroInstance:
-	return _selected_hero as HeroInstance if is_instance_valid(_selected_hero) else null
-
-
-func get_friendly_heroes() -> Array[Node3D]:
-	return _team_heroes.duplicate()
-
-
-func select_next_hero() -> void:
-	if not _team_heroes.is_empty():
-		select_hero((_selected_index + 1) % _team_heroes.size())
 
 
 func _on_roster_changed(team: StringName, _heroes: Array[StringName]) -> void:
@@ -611,23 +641,11 @@ func _get_friendly_roster_heroes() -> Array[Node3D]:
 	return result
 
 
-func select_hero(index: int, _announce := true) -> void:
-	if index < 0 or index >= _team_heroes.size():
-		return
-	var previous := _selected_hero
-	var previous_index := _selected_index
-	if is_instance_valid(previous):
-		previous.call("set_outline_selected", false)
-	_selected_index = index
-	_selected_hero = _team_heroes[_selected_index]
-	if is_instance_valid(_selected_hero):
-		_selected_hero.call("set_outline_selected", true)
+func _refresh_selection() -> void:
 	for slot_index in _team_slots.size():
 		var slot := _team_slots[slot_index]
 		slot.add_theme_stylebox_override("panel", _slot_style(slot_index == _selected_index))
 	_update_current_hero_data()
-	if previous != _selected_hero or previous_index != _selected_index:
-		selected_hero_changed.emit(get_selected_hero(), _selected_index)
 	_update_control_mode()
 
 
@@ -820,8 +838,8 @@ func _slot_style(selected: bool) -> StyleBoxFlat:
 
 func _debug_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.05, 0.11, 0.09, 0.84)
-	style.border_color = Color(0.70, 0.86, 0.80, 0.22)
+	style.bg_color = Color(0.035, 0.09, 0.125, 0.89)
+	style.border_color = Color(0.87, 0.73, 0.44, 0.48)
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(8)
 	style.content_margin_left = 6

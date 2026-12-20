@@ -51,7 +51,8 @@ func _run() -> void:
 	_assert(outline_highlight != null and not bool(outline_highlight.call("is_highlighted")), "neutral crab does not show an interaction outline by default")
 	readability.call("refresh_team_visuals")
 	var ring := readability.get_node_or_null("TeamGroundRing") as Sprite3D
-	_assert(ring != null and not ring.visible, "neutral unit hides foot ring")
+	_assert(ring != null and ring.visible and ring.modulate.a > 0.0, "neutral unit shows a readable foot ring")
+	_assert(ring.modulate.r > ring.modulate.g and ring.modulate.g > ring.modulate.b, "neutral ring is amber")
 	crab.call("register_damage_source", Vector3(-3, 0, 0), &"friendly")
 	crab.call("receive_skill_damage", 999999.0, "TEST", false, Vector3(-3, 0, 0), &"physical", &"basic_melee")
 	_assert(not crab.is_in_group(&"combat_target"), "dead crab exits targeting immediately")
@@ -102,7 +103,7 @@ func _run() -> void:
 	var respawn_remaining := float(spawner.get("spawn_timer"))
 	_assert(respawn_remaining > 22.5 and respawn_remaining < 24.0, "25 second respawn timer starts at kill and continues during the return")
 	print("SCUTTLE_CRAB spawn=true neutral=true patrol=true flee=true death_return=true dissolve=true zone=true buff=true")
-	root.queue_free()
+	await preload("res://tests/support/combat_teardown.gd").release(self, root)
 	quit(0)
 
 func _assert(condition: bool, message: String) -> void:

@@ -5,8 +5,8 @@ const CATALOG := preload("res://scripts/stages/stage_layout_catalog.gd")
 
 func _initialize() -> void:
 	var profiles: Dictionary = CATALOG.load_profiles()
-	var passed := profiles.size() == 4
-	var expected_order := [&"small", &"medium", &"large", &"extra_large"]
+	var passed := profiles.size() == 5
+	var expected_order := [&"small", &"medium", &"open_training", &"large", &"extra_large"]
 	var previous_length := 0.0
 	for profile_id: StringName in expected_order:
 		var profile: Dictionary = profiles.get(profile_id, {})
@@ -22,7 +22,7 @@ func _initialize() -> void:
 		passed = passed and float(profile.safe_edge_margin) * 2.0 < length
 		previous_length = length
 
-	print("STAGE_LAYOUT profiles=4 lengths=32/48/72/96 background_height=12 ratios=derived")
+	print("STAGE_LAYOUT profiles=5 lengths=32/48/64/72/96 background_height=12 ratios=derived")
 	if not passed:
 		push_error("Stage layout profile verification failed")
 	quit(0 if passed else 2)

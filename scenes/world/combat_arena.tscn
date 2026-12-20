@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://ciwom2obe6fuw" path="res://scripts/rendering/character_depth_sorter.gd" id="17_depth_sorter"]
+[ext_resource type="PackedScene" path="res://scenes/world/sunspire_valley.tscn" id="36_valley"]
+[ext_resource type="Shader" uid="uid://cvxw5m7s2s4hc" path="res://assets/stages/sunspire/terrace.gdshader" id="37_stone"]
+[sub_resource type="ProceduralSkyMaterial" id="SunspireSky"]
+sky_top_color = Color(0.21, 0.52, 0.77, 1)
+sky_horizon_color = Color(0.95, 0.88, 0.72, 1)
+ground_bottom_color = Color(0.36, 0.62, 0.76, 1)
+ground_horizon_color = Color(0.91, 0.91, 0.83, 1)
+[sub_resource type="Sky" id="Sky_6n0m8"]
+sky_material = SubResource("SunspireSky")
+[sub_resource type="Environment" id="Environment_kfaxl"]
+background_mode = 2
+sky = SubResource("Sky_6n0m8")
+ambient_light_source = 2
+ambient_light_color = Color(0.67, 0.81, 1, 1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.41
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.35, 0.52, 0.64, 1)
+fog_density = 0.97
+fog_depth_curve = 1.12
+fog_depth_begin = 31.0
+fog_depth_end = 77.0
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_training_ground"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("37_stone")
+shader_parameter/limestone = Color(0.42, 0.49, 0.52, 1)
+shader_parameter/slate = Color(0.15, 0.24, 0.31, 1)
+shader_parameter/brass = Color(0.74, 0.57, 0.33, 1)
+shader_parameter/turf = Color(0.115, 0.284, 0.23, 1)
+shader_parameter/show_grid = false
+[sub_resource type="BoxMesh" id="TerraceDeck"]
+size = Vector3(64, 0.5, 28)
+[sub_resource type="BoxShape3D" id="BoxShape3D_08h5l"]
+size = Vector3(64, 0.5, 28)
+[sub_resource type="BoxShape3D" id="BoxShape3D_3ktlg"]
+size = Vector3(64, 3, 0.3)
+[sub_resource type="BoxShape3D" id="BoxShape3D_io5tl"]
+size = Vector3(0.3, 3, 28)
+[sub_resource type="BoxShape3D" id="BoxShape3D_oeiho"]
+size = Vector3(64, 3, 0.3)
+[sub_resource type="BoxShape3D" id="BoxShape3D_7p3l8"]
+size = Vector3(0.3, 3, 28)
+[sub_resource type="StandardMaterial3D" id="FocusInlay"]
+shading_mode = 0
+albedo_color = Color(0.52, 0.93, 1, 1)
+[sub_resource type="TorusMesh" id="FocusRing"]
+material = SubResource("FocusInlay")
+inner_radius = 0.6
+outer_radius = 0.661
+rings = 48
+ring_segments = 6
+
+[node name="CombatArena" type="Node3D" unique_id=894535074]
+
+[node name="Environment" type="WorldEnvironment" parent="." unique_id=1249872615]
+environment = SubResource("Environment_kfaxl")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=816691586]
+transform = Transform3D(-0.6018151, 0.6461097, -0.46942618, 0, 0.5877853, 0.809017, 0.7986355, 0.48687866, -0.35373807, 0, 0, 0)
+light_color = Color(1, 0.91, 0.77, 1)
+light_energy = 0.68
+shadow_enabled = true
+shadow_bias = 0.035
+directional_shadow_max_distance = 49.0
+
+[node name="CameraRig" type="Node3D" parent="." unique_id=1526143358]
+
+[node name="DNFCamera" type="Camera3D" parent="CameraRig" unique_id=2113061531]
+transform = Transform3D(0.9063078, 0.15831558, -0.39184484, 0, 0.92718387, 0.37460658, 0.42261827, -0.33950886, 0.840314, -10.383888, 10.977075, 22.26832)
+cull_mask = 524287
+current = true
+fov = 24.0
+near = 0.1
+far = 150.0
+
+[node name="CombatAudioListener" type="AudioListener3D" parent="CameraRig/DNFCamera" unique_id=292584829]
+
+[node name="World" type="Node3D" parent="." unique_id=757758082]
+
+[node name="Ground" type="StaticBody3D" parent="World" unique_id=569610042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+
+[node name="GroundMesh" type="MeshInstance3D" parent="World/Ground" unique_id=902324901]
+material_override = SubResource("ShaderMaterial_training_ground")
+mesh = SubResource("TerraceDeck")
+
+[node name="GroundCollision" type="CollisionShape3D" parent="World/Ground" unique_id=1406786955]
+shape = SubResource("BoxShape3D_08h5l")
+
+[node name="Sunspire" parent="World" unique_id=1108824041 instance=ExtResource("36_valley")]
+
+[node name="Architecture" type="Node3D" parent="World" unique_id=1588551863]
+
+[node name="BackWall" type="StaticBody3D" parent="World/Architecture" unique_id=1624611856 groups=["stage_bound"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -14)
+
+[node name="BackWallCollision" type="CollisionShape3D" parent="World/Architecture/BackWall" unique_id=94891684]
+shape = SubResource("BoxShape3D_3ktlg")
+
+[node name="LeftWall" type="StaticBody3D" parent="World/Architecture" unique_id=1061311947 groups=["stage_bound"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32, 1.5, 0)
+
+[node name="LeftWallCollision" type="CollisionShape3D" parent="World/Architecture/LeftWall" unique_id=248935373]
+shape = SubResource("BoxShape3D_io5tl")
+
+[node name="StageBounds" type="Node3D" parent="World" unique_id=457186866]
+
+[node name="FrontLimit" type="StaticBody3D" parent="World/StageBounds" unique_id=1651334607 groups=["stage_bound"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 14)
+
+[node name="FrontCollision" type="CollisionShape3D" parent="World/StageBounds/FrontLimit" unique_id=500654158]
+shape = SubResource("BoxShape3D_oeiho")
+
+[node name="RightLimit" type="StaticBody3D" parent="World/StageBounds" unique_id=1852562971 groups=["stage_bound"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 1.5, 0)
+
+[node name="RightCollision" type="CollisionShape3D" parent="World/StageBounds/RightLimit" unique_id=1958799174]
+shape = SubResource("BoxShape3D_7p3l8")
+
+[node name="Characters" type="Node3D" parent="." unique_id=1662463035]
+script = ExtResource("17_depth_sorter")
+
+[node name="Markers" type="Node3D" parent="." unique_id=1243213368]
+
+[node name="FocusRing" type="MeshInstance3D" parent="Markers" unique_id=1995587357]
+visible = false
+cast_shadow = 0
+mesh = SubResource("FocusRing")
+
+[node name="Pointer" type="Label3D" parent="Markers/FocusRing" unique_id=1750418830]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 0)
+layers = 262144
+pixel_size = 0.008
+billboard = 1
+no_depth_test = true
+render_priority = 12
+outline_render_priority = 11
+modulate = Color(0.54, 0.96, 1, 1)
+outline_modulate = Color(0.035, 0.1, 0.16, 0.94)
+text = "▼"
+font_size = 54
+outline_size = 10
+
+[node name="PlayerSpawn" type="Marker3D" parent="Markers" unique_id=1697401206]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 1.2)
+
+[node name="EnemySpawn" type="Marker3D" parent="Markers" unique_id=973322437]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -1.2)
+
+[node name="CameraFocus" type="Marker3D" parent="Markers" unique_id=231861186]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+
+[node name="DepthLaneNear" type="Marker3D" parent="Markers" unique_id=1869278567]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 14)
+
+[node name="DepthLaneFar" type="Marker3D" parent="Markers" unique_id=1365935374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -14)

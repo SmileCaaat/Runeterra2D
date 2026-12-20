@@ -1,8 +1,8 @@
 class_name BattleControlCoordinator
 extends Node
 
-@export_node_path("BattleHUD") var battle_hud_path := NodePath("../BattleHUD")
-var battle_hud: BattleHUD
+@export_node_path("CombatHUD") var battle_hud_path := NodePath("../BattleHUD")
+var battle_hud: CombatHUD
 var focused_hero: HeroInstance
 var manual_hero: HeroInstance
 var _wait_for_movement_release := false
@@ -10,7 +10,7 @@ var _wait_for_movement_release := false
 
 func _ready() -> void:
 	process_physics_priority = -10
-	battle_hud = get_node(battle_hud_path) as BattleHUD
+	battle_hud = get_node(battle_hud_path) as CombatHUD
 	if not battle_hud.is_node_ready():
 		await battle_hud.ready
 	battle_hud.selected_hero_changed.connect(_on_selected_hero_changed)
@@ -67,6 +67,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 		return
 	get_viewport().set_input_as_handled()
+
+
+## Avoid converting the last exploration step into a manual takeover.
+func wait_for_movement_release() -> void:
+	_wait_for_movement_release = not _movement_input().is_zero_approx()
 
 
 func toggle_control() -> void:

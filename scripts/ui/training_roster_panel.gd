@@ -5,9 +5,10 @@ extends VBoxContainer
 ## Reserves five active slots per faction; checkboxes expose authored heroes.
 
 const MAX_TEAM_SLOTS := 5
-const RYZE_SCENE := preload("res://scenes/units/ryze.tscn")
 
 signal roster_changed(team: StringName, heroes: Array[StringName])
+
+signal training_units_changed(units: Dictionary)
 
 var roster := {&"friendly": [], &"enemy": []}
 var training_units := {&"friendly_dummy": true, &"enemy_dummy": true, &"scuttle": true}
@@ -23,6 +24,7 @@ func _ready() -> void:
 	set_training_units(training_units)
 
 
+## Emit a validated team order. The stage applies it before HUD selection refreshes.
 func set_roster(team: StringName, heroes: Array[StringName]) -> void:
 	var clean: Array[StringName] = []
 	for hero: StringName in heroes:
@@ -36,7 +38,6 @@ func set_roster(team: StringName, heroes: Array[StringName]) -> void:
 			box.button_pressed = clean.has(hero)
 	_syncing_controls = false
 	_update_summary(team)
-	_sync_runtime_roster(team)
 	roster_changed.emit(team, clean)
 
 
@@ -123,151 +124,23 @@ func _on_hero_toggled(pressed: bool, team: StringName, hero: StringName) -> void
 	set_roster(team, next)
 
 
+## Update the whole training selection without emitting intermediate toggles.
 func set_training_units(next_units: Dictionary) -> void:
+	_syncing_controls = true
 	for unit_id: StringName in training_units.keys():
 		training_units[unit_id] = bool(next_units.get(unit_id, training_units[unit_id]))
 		var box := controls.get("unit/%s" % unit_id) as CheckBox
 		if box != null:
 			box.button_pressed = training_units[unit_id]
-	_sync_runtime_training_units()
+	_syncing_controls = false
+	training_units_changed.emit(training_units.duplicate())
 
 
 func _on_training_unit_toggled(pressed: bool, unit_id: StringName) -> void:
 	if _syncing_controls:
 		return
 	training_units[unit_id] = pressed
-	_sync_runtime_training_units()
-
-
-func _sync_runtime_roster(team: StringName) -> void:
-	var current_scene := get_tree().current_scene
-	if current_scene == null:
-		return
-	var characters := current_scene.get_node_or_null("Characters") as Node3D
-	if characters == null:
-		return
-	var heroes: Array[StringName] = roster.get(team, [])
-	var ryze_name := "RosterRyzeBlue" if team == &"friendly" else "RosterRyzeRed"
-	var existing := characters.get_node_or_null(ryze_name) as Node3D
-	if heroes.has(&"ryze"):
-		if existing == null:
-			existing = RYZE_SCENE.instantiate() as Node3D
-			existing.name = ryze_name
-			characters.add_child(existing)
-		existing.set("team", String(team))
-		if existing.has_method("revive_for_training"):
-			existing.call("revive_for_training")
-		else:
-			existing.set("enabled", true)
-			existing.set("is_dead", false)
-			if float(existing.get("max_health")) > 0.0:
-				existing.set("current_health", existing.get("max_health"))
-			if not existing.is_in_group(&"combat_target"):
-				existing.add_to_group(&"combat_target")
-		existing.global_position = Vector3(-5.5, 0.0, -1.9) if team == &"friendly" else Vector3(5.5, 0.0, 1.9)
-		if existing.has_method("_configure_team_groups"):
-			existing.call("_configure_team_groups")
-	elif existing != null:
-		existing.queue_free()
-	if team == &"friendly":
-		var player := characters.get_node_or_null("Player") as Node3D
-		if player != null:
-			_set_combatant_active(player, heroes.has(&"garen"))
-			if heroes.has(&"garen") and player.has_method("_configure_team_groups"):
-				player.set("team", "friendly")
-				player.call("_configure_team_groups")
-	else:
-		var red_garen := characters.get_node_or_null("RosterGarenRed") as CharacterBody3D
-		if heroes.has(&"garen"):
-			if red_garen == null:
-				var source := characters.get_node_or_null("Player") as CharacterBody3D
-				if source != null:
-					red_garen = source.duplicate() as CharacterBody3D
-					red_garen.name = "RosterGarenRed"
-					characters.add_child(red_garen)
-			if red_garen != null:
-				_prepare_red_garen(red_garen)
-		elif red_garen != null:
-			red_garen.queue_free()
-	_retarget_roster_combatants(characters)
-
-
-func _sync_runtime_training_units() -> void:
-	var current_scene := get_tree().current_scene
-	if current_scene == null:
-		return
-	var characters := current_scene.get_node_or_null("Characters") as Node3D
-	if characters == null:
-		return
-	_set_training_targets_active(characters, [&"FriendlyTargetDummy1", &"FriendlyTargetDummy2"], bool(training_units[&"friendly_dummy"]))
-	_set_training_targets_active(characters, [&"EnemyTargetDummy1", &"EnemyTargetDummy2"], bool(training_units[&"enemy_dummy"]))
-	var scuttle_spawner := characters.get_node_or_null("ScuttleCrabSpawner")
-	if scuttle_spawner != null and scuttle_spawner.has_method("set_training_enabled"):
-		scuttle_spawner.call("set_training_enabled", bool(training_units[&"scuttle"]))
-	_retarget_roster_combatants(characters)
-
-
-func _set_training_targets_active(characters: Node3D, target_names: Array[StringName], active: bool) -> void:
-	for target_name: StringName in target_names:
-		var target := characters.get_node_or_null(NodePath(target_name)) as Node3D
-		if target == null:
-			continue
-		if active and bool(target.get("is_dead")) and target.has_method("_respawn"):
-			target.call("_respawn")
-		_set_combatant_active(target, active)
-
-
-func _prepare_red_garen(red_garen: CharacterBody3D) -> void:
-	red_garen.set("team", "enemy")
-	red_garen.set("target_path", NodePath())
-	red_garen.set("target", null)
-	red_garen.global_position = Vector3(5.5, 0.0, -1.9)
-	red_garen.remove_from_group(&"player_actor")
-	red_garen.add_to_group(&"combat_target")
-	if red_garen.has_method("_configure_team_groups"):
-		red_garen.call("_configure_team_groups")
-	_set_combatant_active(red_garen, true)
-	var skill_controller := red_garen.get_node_or_null("SkillController")
-	if skill_controller != null:
-		skill_controller.set("is_casting", false)
-		var max_hp := float(skill_controller.get("max_health"))
-		skill_controller.set("current_health", max_hp)
-
-
-func _retarget_roster_combatants(characters: Node3D) -> void:
-	for child: Node in characters.get_children():
-		if child.has_method("force_retarget_hostile"):
-			child.call("force_retarget_hostile")
-
-func _set_combatant_active(combatant: Node3D, active: bool) -> void:
-	combatant.visible = active
-	combatant.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
-	if active and combatant.has_method("revive_for_training"):
-		combatant.call("revive_for_training")
-	elif active:
-		if not combatant.is_in_group(&"combat_target"):
-			combatant.add_to_group(&"combat_target")
-		if combatant.has_method("_configure_team_groups"):
-			combatant.call("_configure_team_groups")
-	elif combatant.is_in_group(&"combat_target"):
-		combatant.remove_from_group(&"combat_target")
-	var skill_controller := combatant.get_node_or_null("SkillController")
-	if skill_controller != null:
-		if not active:
-			skill_controller.set("is_casting", false)
-	for child: Node in _all_descendants(combatant):
-		if child is AudioStreamPlayer or child is AudioStreamPlayer3D:
-			(child as Node).call("stop")
-		if child is CollisionShape3D:
-			(child as CollisionShape3D).set_deferred("disabled", not active)
-
-
-func _all_descendants(node: Node) -> Array[Node]:
-	var result: Array[Node] = []
-	for child: Node in node.get_children():
-		result.append(child)
-		result.append_array(_all_descendants(child))
-	return result
+	training_units_changed.emit(training_units.duplicate())
 
 
 func _update_summary(team: StringName) -> void:

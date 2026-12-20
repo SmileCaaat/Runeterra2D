@@ -28,13 +28,15 @@ func _run() -> void:
 	roster.set_training_units({&"friendly_dummy": false, &"enemy_dummy": false, &"scuttle": false})
 	roster.set_roster(&"friendly", [&"garen", &"ryze"])
 	roster.set_roster(&"enemy", [&"garen", &"ryze"])
+	# Freeze intent before the first physics tick. A cast queued by the red
+	# roster can otherwise land a knockback during the manual root probe.
+	for hero: Node in get_nodes_in_group(&"hero_actor"):
+		hero.set_physics_process(false)
+	coordinator.set_physics_process(false)
 	await process_frame
 	garen = stage.get_node("Characters/Player")
 	ryze = stage.get_node("Characters/RosterRyzeBlue")
 	enemy = stage.get_node("Characters/RosterGarenRed")
-	for hero: Node in get_nodes_in_group(&"hero_actor"):
-		hero.set_physics_process(false)
-	coordinator.set_physics_process(false)
 	_check(not garen.is_player_controlled() and not ryze.is_player_controlled() and coordinator.manual_hero == null, "default AI")
 	hud.select_hero(0)
 	_check(hud.get_selected_hero() == garen, "focus Garen")
@@ -69,9 +71,21 @@ func _run() -> void:
 	coordinator._validate_runtime_refs()
 	_check(coordinator.manual_hero == null and hud.get_selected_hero() == garen, "roster removal")
 	print("PLAYER_TAKEOVER checks=%d failures=%s" % [checks, failures])
-	stage.queue_free()
-	await process_frame
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
 	quit(0 if failures.is_empty() else 1)
+
+
+## Exercise actual player physics beyond the old 32×8 deck, with both axes
+## active. Restore the starting pose before the existing center-lane probes.
+func _check_open_arena(hero: HeroInstance) -> void:
+	var start := Vector3(18.0, 0, 6.0)
+	hero.global_position = start
+	hero.set_player_move_input(Vector2.ONE.normalized())
+	await _frames(12)
+	_check(hero.position.x > start.x + 0.05 and hero.position.z > start.z + 0.05, "%s open arena X/Z" % hero.name)
+	hero.set_player_move_input(Vector2.ZERO)
+	hero.velocity = Vector3.ZERO
+	hero.global_position = Vector3.ZERO
 
 
 func _hero_tests() -> void:
@@ -84,6 +98,7 @@ func _hero_tests() -> void:
 	enemy.global_position = Vector3(-1.0, 0.0, 0.0)
 	stage.get_node("Characters/RosterRyzeRed").global_position = Vector3(-12.0, 0.0, 2.0)
 	garen.set_physics_process(true)
+	await _check_open_arena(garen)
 	garen.set_player_move_input(Vector2(1, 1).normalized())
 	await _frames(12)
 	_check(garen.position.x > 0.05 and garen.position.z > 0.05, "Garen X/Z movement")
@@ -184,6 +199,7 @@ func _ryze_tests() -> void:
 	ryze.global_position = Vector3.ZERO
 	garen.global_position = Vector3(-12, 0, -2)
 	enemy.global_position = Vector3(-2, 0, 0)
+	await _check_open_arena(ryze)
 	ryze.set_player_move_input(Vector2(1, 1).normalized())
 	await _frames(10)
 	_check(ryze.position.x > 0.05 and ryze.position.z > 0.05, "Ryze X/Z movement")
@@ -244,12 +260,12 @@ func _ryze_tests() -> void:
 	_check(absf(ryze.position.x - 8.0) < 0.1 and absf(garen.position.x - 9.0) < 0.1, "R 8m destination and ally transport")
 	_check(is_equal_approx(float(model.get("animation_speed_scale")), original_speed) and float(ryze.get("super_armor_timer")) == 0.0, "R restores speed without armor")
 	await _wait_ryze_idle()
-	ryze.global_position = Vector3(13, 0, 0)
+	var arena_edge := (ryze.get("arena_max") as Vector2).x
+	ryze.global_position = Vector3(arena_edge - 1.5, 0, 0)
 	cooldowns[&"r"] = 0.0
 	_check(ryze.request_player_skill(&"r", Vector2.RIGHT), "R clamped start")
 	# The channel timer resolves on an idle frame; the physics action lock can
 	# reach zero one frame earlier, so wait for the actual landing before checking it.
-	var arena_edge := (ryze.get("arena_max") as Vector2).x
 	var landing_frames := 0
 	while absf(ryze.position.x - arena_edge) >= 0.02 and landing_frames < 180:
 		await physics_frame

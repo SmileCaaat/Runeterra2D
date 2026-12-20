@@ -16,10 +16,10 @@ func _run() -> void:
 	var stage := packed.instantiate() as Node3D
 	var authored_camera := stage.get_node("CameraRig/DNFCamera") as Camera3D
 	var authored_camera_transform := authored_camera.transform
-	var authored_camera_size := authored_camera.size
-	var authored_layer_positions: Dictionary = {}
-	for layer_name: StringName in [&"BackgroundFar", &"BackgroundMid", &"ForegroundNearLeft", &"ForegroundNearRight"]:
-		authored_layer_positions[layer_name] = (stage.get_node("World/Backdrop").get_node(NodePath(layer_name)) as MeshInstance3D).position
+	var authored_fov := authored_camera.fov
+	var valley := stage.get_node("World/Sunspire") as Node3D
+	var authored_terrain := valley.transform
+	passed = passed and authored_camera.has_node("CombatAudioListener")
 	root.add_child(stage)
 	current_scene = stage
 	# SceneTree fixtures assign current_scene after _ready; bind the default roster
@@ -27,54 +27,37 @@ func _run() -> void:
 	(stage.get_node("BattleHUD") as BattleHUD).get_roster_panel().set_roster(&"friendly", [&"garen"])
 	await process_frame
 	passed = passed and stage.name == "TrainingGround"
-	passed = passed and StringName(stage.get_meta(&"stage_profile_id", &"")) == &"small"
+	passed = passed and StringName(stage.get_meta(&"stage_profile_id", &"")) == &"open_training"
 	passed = passed and StringName(stage.get_meta(&"stage_mode", &"")) == &"training"
 	passed = passed and String(stage.get_meta(&"stage_display_name", "")) == "训练场"
 	passed = passed and int(ProjectSettings.get_setting("display/window/size/viewport_width")) == 1920
 	passed = passed and int(ProjectSettings.get_setting("display/window/size/viewport_height")) == 1080
 	passed = passed and String(ProjectSettings.get_setting("display/window/stretch/aspect")) == "keep"
 	var camera := stage.get_node("CameraRig/DNFCamera") as Camera3D
-	passed = passed and camera.projection == Camera3D.PROJECTION_ORTHOGONAL
+	passed = passed and camera.projection == Camera3D.PROJECTION_PERSPECTIVE
 	passed = passed and camera.keep_aspect == Camera3D.KEEP_HEIGHT
 	passed = passed and camera.transform.is_equal_approx(authored_camera_transform)
-	passed = passed and is_equal_approx(camera.size, authored_camera_size)
+	passed = passed and is_equal_approx(camera.fov, authored_fov)
+	passed = passed and camera.rotation_degrees.x > -30 and camera.rotation_degrees.x < -10
+	passed = passed and absf(camera.rotation_degrees.y) > 10 and absf(camera.rotation_degrees.y) < 40
 
 	var ground := stage.get_node("World/Ground/GroundMesh") as MeshInstance3D
-	var ground_mesh := ground.mesh as QuadMesh
+	var deck := ground.mesh as BoxMesh
 	var ground_material := ground.material_override as ShaderMaterial
-	var ground_texture := ground_material.get_shader_parameter(&"albedo_texture") as Texture2D
-	var ground_uv_scale := ground_material.get_shader_parameter(&"uv_scale") as Vector2
-	passed = passed and ground_mesh.size.is_equal_approx(Vector2(32.0, 8.0))
-	passed = passed and ground_material.shader.resource_path.ends_with("stage_readability.gdshader")
-	passed = passed and ground_texture.resource_path.ends_with("training_ground/ground.png")
-	var ground_source_aspect := (
-		float(ground_texture.get_width())
-		/ float(ground_texture.get_height())
-	)
-	var ground_effective_aspect := ground_source_aspect / absf(ground_uv_scale.y)
-	passed = passed and is_equal_approx(ground_effective_aspect, 4.0)
-
-	var background := stage.get_node("World/Backdrop/BackgroundFar") as MeshInstance3D
-	var background_mesh := background.mesh as QuadMesh
-	var background_material := background_mesh.material as ShaderMaterial
-	var background_texture := background_material.get_shader_parameter(&"albedo_texture") as Texture2D
-	passed = passed and background_mesh.size.is_equal_approx(Vector2(32.0, 12.0))
-	passed = passed and background_material.shader.resource_path.ends_with("stage_readability.gdshader")
-	passed = passed and background_texture.resource_path.ends_with("training_ground/bg_far.png")
-	passed = passed and is_equal_approx(
-		float(background_texture.get_width()) / float(background_texture.get_height()),
-		8.0 / 3.0
-	)
-	passed = passed and background.position.is_equal_approx(authored_layer_positions[&"BackgroundFar"])
-	for layer_name: StringName in [&"BackgroundMid", &"ForegroundNearLeft", &"ForegroundNearRight"]:
-		var layer := stage.get_node("World/Backdrop").get_node(NodePath(layer_name)) as MeshInstance3D
-		var layer_mesh := layer.mesh as QuadMesh
-		var layer_material := layer_mesh.material as ShaderMaterial
-		passed = passed and layer_mesh.size.is_equal_approx(Vector2(32.0, 12.0))
-		passed = passed and layer_material.shader.resource_path.ends_with("stage_readability_alpha.gdshader")
-		passed = passed and layer_material.render_priority == -100
-		passed = passed and layer.position.is_equal_approx(authored_layer_positions[layer_name])
-	passed = passed and float(background_material.get_shader_parameter(&"saturation")) < float(ground_material.get_shader_parameter(&"saturation"))
+	var collision := stage.get_node("World/Ground/GroundCollision") as CollisionShape3D
+	passed = passed and deck != null and deck.size == Vector3(64, 0.5, 28)
+	passed = passed and deck.size == (collision.shape as BoxShape3D).size
+	passed = passed and ground.global_transform.is_equal_approx(collision.global_transform)
+	passed = passed and is_zero_approx((ground.global_transform * ground.get_aabb()).end.y)
+	passed = passed and ground_material.shader.resource_path.ends_with("terrace.gdshader")
+	passed = passed and not stage.has_node("World/Backdrop")
+	passed = passed and valley.transform.is_equal_approx(authored_terrain)
+	passed = passed and valley.find_children("*", "CollisionObject3D").is_empty()
+	for part in ["Highlands", "Aqueduct", "Terrace", "Gallery", "Gardens", "Watchposts"]:
+		var model := valley.get_node(part) as MeshInstance3D
+		passed = passed and model.mesh != null and model.mesh.get_surface_count() > 0
+		passed = passed and model.material_override is ShaderMaterial
+		passed = passed and model.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] != null
 	var player_readability := stage.get_node("Characters/Player/UnitReadability")
 	var player_model := stage.get_node("Characters/Player/GarenModel") as Node3D
 	passed = passed and player_model != null
@@ -87,27 +70,20 @@ func _run() -> void:
 
 	var environment := (stage.get_node("Environment") as WorldEnvironment).environment
 	var sun := stage.get_node("Sun") as DirectionalLight3D
-	print("TRAINING_LIGHT stage_shader=%s far_saturation=%s ground_saturation=%s ambient=%s sun_visible=%s sun_energy=%s sun_shadow=%s" % [
-		ground_material.shader.resource_path,
-		background_material.get_shader_parameter(&"saturation"),
-		ground_material.get_shader_parameter(&"saturation"),
-		environment.ambient_light_energy,
-		sun.visible,
-		sun.light_energy,
-		sun.shadow_enabled,
-	])
+	passed = passed and environment.fog_enabled and sun.shadow_enabled
 	passed = passed and environment.ambient_light_energy > 0.0
 	passed = passed and sun.visible
 	passed = passed and sun.light_energy > 0.0
 
-	passed = passed and is_equal_approx(stage.get_node("World/Architecture/BackWall").position.z, -4.0)
-	passed = passed and is_equal_approx(stage.get_node("World/StageBounds/FrontLimit").position.z, 4.0)
-	passed = passed and is_equal_approx(stage.get_node("World/Architecture/LeftWall").position.x, -16.0)
-	passed = passed and is_equal_approx(stage.get_node("World/StageBounds/RightLimit").position.x, 16.0)
-	passed = passed and not (stage.get_node("World/Architecture/BackWall/BackWallMesh") as MeshInstance3D).visible
-	passed = passed and (stage.get_node("World/Architecture/RaisedPlatform/PlatformCollision") as CollisionShape3D).disabled
-	passed = passed and (stage.get_node("World/Props/Crate01/CrateCollision") as CollisionShape3D).disabled
-	passed = passed and (stage.get_node("World/Props/Pillar01/PillarCollision") as CollisionShape3D).disabled
+	passed = passed and is_equal_approx(stage.get_node("World/Architecture/BackWall").position.z, -14.0)
+	passed = passed and is_equal_approx(stage.get_node("World/StageBounds/FrontLimit").position.z, 14.0)
+	passed = passed and is_equal_approx(stage.get_node("World/Architecture/LeftWall").position.x, -32.0)
+	passed = passed and is_equal_approx(stage.get_node("World/StageBounds/RightLimit").position.x, 32.0)
+	# Only the deck and the four bounds can collide. Retired blockers must
+	# stay absent even when runtime roster tools are in use.
+	passed = passed and stage.get_node("World").find_children("*", "CollisionObject3D", true, false).size() == 5
+	for retired in ["World/Architecture/RaisedPlatform", "World/Props", "World/Architecture/BackWall/BackWallMesh"]:
+		passed = passed and not stage.has_node(retired)
 
 	var battle_hud := stage.get_node_or_null("BattleHUD") as CanvasLayer
 	passed = passed and battle_hud != null
@@ -181,8 +157,85 @@ func _run() -> void:
 		passed = passed and is_equal_approx((battle_hud as BattleHUD).get_combat_aspect(), (16.0 / 9.0) / 0.868)
 		passed = passed and is_equal_approx((battle_hud as BattleHUD).get_hud_height_ratio(), 0.132)
 
-	print("TRAINING_STAGE profile=small authored_camera=true authored_layers=true readability=stage-grade/no-team-outline ground_uv=4:1 placeholders=disabled")
+		passed = passed and proxy.projection == camera.projection and is_equal_approx(proxy.fov, camera.fov)
+		var framing_ok := _check_framing(stage, battle_hud, camera, proxy, ground_material)
+		passed = passed and framing_ok
+	print("TRAINING_STAGE open_training 64x28 perspective=true GLB=true passed=", passed)
 	stage.queue_free()
 	if not passed:
 		push_error("Training stage visual verification failed")
 	quit(0 if passed else 2)
+
+
+## Freeze combat while checking the same world-space segment from different
+## viewpoints, including an instantaneous switch between opposite corners.
+func _check_framing(stage: Node3D, hud: BattleHUD, camera: Camera3D, proxy: Camera3D, paving: ShaderMaterial) -> bool:
+	var duo: Array[StringName] = [&"garen", &"ryze"]
+	hud.get_roster_panel().set_roster(&"friendly", duo)
+	stage.get_node("Characters").process_mode = Node.PROCESS_MODE_DISABLED
+	var garen := stage.get_node("Characters/Player") as CharacterBody3D
+	var ryze := stage.get_node("Characters/RosterRyzeBlue") as CharacterBody3D
+	var dummy := stage.get_node("Characters/EnemyTargetDummy1") as CharacterBody3D
+	var options := hud.get_debug_drawer().get_node("AIDebugPanel/VBox/Body")
+	var grid := options.get_node("MeterGrid") as CheckBox
+	var labels := options.get_node("UnitLabels") as CheckBox
+	var ring := stage.get_node("Markers/FocusRing") as MeshInstance3D
+	var initial := camera.transform
+	var initial_fov := camera.fov
+	var angles := options.get_node("Angles")
+	var ok := not proxy.get_cull_mask_value(20) and not bool(paving.get_shader_parameter("show_grid"))
+	for actor in [garen, ryze]:
+		ok = ok and actor.arena_max.is_equal_approx(Vector2(31.4, 13.4))
+		ok = ok and actor.arena_min.is_equal_approx(-actor.arena_max)
+	garen.position = Vector3(-31.4, 0, -13.4)
+	ryze.position = Vector3(31.4, 0, 13.4)
+	dummy.position = garen.position + Vector3(3, 0, 0)
+	var end := garen.position + Vector3(5, 0, 0)
+	for i in [0, 1, 0]:
+		hud.select_hero(i)
+		angles.get_node("Pitch").value = 32 if i == 1 else 12
+		angles.get_node("Yaw").value = 40 if i == 1 else -40
+		angles.get_node("Zoom").value = 120 if i == 1 else 80
+		labels.button_pressed = i == 1
+		grid.button_pressed = i == 1
+		camera.h_offset = 0.05 * i
+		camera.v_offset = -0.03 * i
+		stage.call("_process", 1.0/60.0)
+		hud.sync_combat_camera()
+		ok = ok and proxy.transform.is_equal_approx(camera.global_transform)
+		ok = ok and is_equal_approx(proxy.fov, camera.fov)
+		ok = ok and (proxy.fov < initial_fov if i == 1 else proxy.fov > initial_fov)
+		ok = ok and is_equal_approx(camera.rotation_degrees.y, angles.get_node("Yaw").value)
+		ok = ok and proxy.h_offset == camera.h_offset and proxy.v_offset == camera.v_offset
+		ok = ok and proxy.get_cull_mask_value(20) == labels.button_pressed
+		ok = ok and proxy.get_cull_mask_value(19) != labels.button_pressed
+		ok = ok and bool(paving.get_shader_parameter("show_grid")) == grid.button_pressed
+		var focus := hud.get_selected_hero().global_position
+		ok = ok and ring.visible and ring.global_position.is_equal_approx(focus + Vector3.UP * 0.04)
+		ok = ok and proxy.is_position_in_frustum(focus) and proxy.is_position_in_frustum(focus + Vector3.UP * 2.5)
+		ok = ok and CombatTargetQuery.first_hostile_on_segment(self, garen, garen.position, end, 0.3) == dummy
+	options.get_node("Reset").pressed.emit()
+	ok = ok and initial.is_equal_approx(camera.transform) and is_equal_approx(initial_fov, camera.fov)
+	# A timer callback may move the selected hero between _process and draw.
+	var before_warp := garen.position
+	garen.position = Vector3(24, 0, 10)
+	stage.call("_sync_late_movement")
+	ok = ok and ring.global_position.is_equal_approx(garen.position + Vector3.UP * 0.04)
+	ok = ok and proxy.transform.is_equal_approx(camera.global_transform)
+	ok = ok and proxy.is_position_in_frustum(garen.position)
+	garen.position = before_warp
+	dummy.position.z += 1.0
+	ok = ok and CombatTargetQuery.first_hostile_on_segment(self, garen, garen.position, end, 0.3) == null
+	for x in [-31.4, 31.4]:
+		for z in [-13.4, 13.4]:
+			garen.position = Vector3(x, 0, z)
+			stage.call("_process", 2.0)
+			hud.sync_combat_camera()
+			ok = ok and proxy.is_position_in_frustum(garen.position)
+			ok = ok and proxy.is_position_in_frustum(garen.position + Vector3.UP * 2.5)
+	var empty: Array[StringName] = []
+	hud.get_roster_panel().set_roster(&"friendly", empty)
+	stage.call("_process", 3.0)
+	ok = ok and not ring.visible and stage.get_node("CameraRig").position.is_zero_approx()
+	print("TRAINING_VIEW anchors/corners/selection/spatial queries=", ok)
+	return ok
