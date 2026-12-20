@@ -4,6 +4,8 @@ extends Control
 ## and spending stay in OverlandWorld even for a locally hosted session.
 signal requested(action: String, site: String, choice: int)
 signal view_requested(where: Vector2)
+const F:=preload("res://scripts/adventure/campaign/roadside.gd")
+const R:=F.R
 const GEO := OverlandRoutes.TERRAIN
 const PLACE := {"city":"城池","village":"聚落","fort":"要塞","mine":"矿场","wood":"林地","port":"港口","abbey":"圣所"}
 const STATE := {"idle":"驻足","march":"行军","camp":"扎营"}
@@ -94,6 +96,7 @@ func journal() -> void:
 
 ## Hide windows on a fresh map and drop obsolete snapshots and notices.
 func reset_views() -> void:
+	$Hall.hide()
 	$Ledger.hide()
 	inspect("")
 	$Journal.hide()
@@ -182,6 +185,8 @@ func _dispatch(index: int) -> void:
 
 func _process(delta: float) -> void:
 	_duration = maxf(_duration-delta,0)
+	$Muster.visible=_clock.connected and not _panel.visible
+	$Roads.visible=$Muster.visible
 	$Dispatch.visible=_clock.connected and not $Companions.visible and not $Journal.visible
 	$Online.visible=_clock.connected and _clock.session!=null and not $Companions.visible and not $Journal.visible
 	if not _clock.connected:
@@ -198,6 +203,16 @@ func _process(delta: float) -> void:
 			_portrait=JourneyArt.portrait(_leader)
 		$Politics.caption = "地貌   Tab" if _camera.politics else "势力   Tab"
 		$Camp.caption = "拔营" if p.mode=="camp" else ("停步" if p.mode=="march" else "扎营")
+		var band: Dictionary=p.company.band
+		var pin:=F.nearby(p)
+		$Muster.caption="名册   %d / %d 人    R" % [R.headcount(p),R.tier(p).size]
+		if not band.job.is_empty():
+			$Camp.caption="护送中"
+			$Roads.caption="查看护送    N"
+		elif pin>=0 and p.mode!="march":
+			$Roads.caption="现场接应    N" if band.cooldowns[pin]<=w.tick else "本处已访    N"
+		else:
+			$Roads.caption="野外求援    N"
 		if _panel.visible:
 			_show_panel(w,p)
 		if $Dispatch.visible:
@@ -225,7 +240,11 @@ func _process(delta: float) -> void:
 	_map.party_id = _map.party_at(mouse)
 	_hover = ""
 	var letter:=_map.letter_at(mouse)
-	if w.council.jobs.has(letter):
+	var spot:=_map.pin_at(mouse)
+	if spot>=0:
+		var pin: Dictionary=F.A.SITES[spot]
+		_hover="%s　·　%s　　左键查看求援　右键赶往现场"%[pin.name,F.A.THREAT[pin.tier]]
+	elif w.council.jobs.has(letter):
 		var e: Dictionary=w.council.jobs[letter]
 		_hover="%s　·　%s → %s　　左键读信　右键前往"%[TradeCharter.LINKS[e.link][3],w.sites[e.source].name,w.sites[e.dest].name]
 	elif _map.party_id and w.parties.has(_map.party_id) and _map.hovered.is_empty():
@@ -250,6 +269,12 @@ func _show_panel(w: OverlandWorld, p: Dictionary) -> void:
 	var me := _selection==PICK
 	var local: bool = p.at==_selection
 	var active := w.events.has(_selection)
+	$Inspect/Find.caption="旅团名册   R"
+	if not me:
+		for i in range(1,R.C.PEOPLE.size()):
+			if not p.company.band.joined[i] and R.can_invite(w,p,i,_selection):
+				$Inspect/Find.caption="拜访伙伴   R"
+				break
 	$Inspect/Contract.visible = local
 	$Inspect/Market.visible = local
 	$Inspect/Flag.visible = me
@@ -260,11 +285,11 @@ func _show_panel(w: OverlandWorld, p: Dictionary) -> void:
 	$Inspect/Action.disabled = false
 	$Inspect/Trade.caption="旅团营务  B" if me else ("使团来信  B" if BorderAffairs.at(w,_selection)>=0 else "查看货栈  B")
 	if me:
-		$Inspect/Faction.text = "无封地   /   自由旅团"
+		$Inspect/Faction.text = "自由旅团   /   "+R.tier(p).title
 		$Inspect/Place.text = p.name
 		$Inspect/Position.text = "%s　　声望 %d　　城徽 %d" % [STATE[p.mode],p.fame,_flow.trip.seals]
 		$Inspect/Title.text = "领队与行装"
-		$Inspect/Story.text = "领队将参加下次雄都试炼。扎营能采集口粮，断粮时行军会减慢。\n离线安排　"+OverlandWorld.OFFLINE_PLANS[p.plan_id]
+		$Inspect/Story.text = "团长参加野外接应与雄都试炼。按 R 招募、编队与安排营职。\n离线安排　"+OverlandWorld.OFFLINE_PLANS[p.plan_id]
 		for i in 2:
 			var slot := $Inspect/OptionA if i==0 else $Inspect/OptionB
 			var id := Expedition.LEADERS[i]
@@ -359,7 +384,14 @@ func _draw() -> void:
 	draw_line(Vector2(352,994),Vector2(493,994),AtlasArt.RULE,1.,true)
 	var tip := "右键行军  ·  左键查看  ·  滚轮缩放  ·  拖动平移  ·  Alt 详情"
 	var destination := ""
-	if not p.contract.is_empty():
+	var band: Dictionary=p.company.band
+	var pin:=F.nearby(p)
+	if not band.job.is_empty():
+		var target: String=F.A.SITES[band.job.index].home
+		destination="护送旅人前往%s   ·   抵达后领取酬金"%world.sites[target].name
+	elif pin>=0 and p.mode=="idle" and band.cooldowns[pin]<=world.tick:
+		destination="附近求援   ·   %s    按 N 查看"%F.A.SITES[pin].name
+	elif not p.contract.is_empty():
 		destination = "信使委托　送往%s  ·  余 %d 秒" % [world.sites[p.contract].name,ceili((p.contract_until-world.tick)*OverlandWorld.STEP)]
 	elif not p.company.writ.is_empty():
 		var freight: Dictionary=p.company.writ
@@ -373,7 +405,7 @@ func _draw() -> void:
 	elif p.mode=="camp":
 		destination = "扎营休整　·　储粮已足" if p.food>=CompanyBooks.R.camp_limit(p) else "扎营休整　·　就地采集口粮"
 	elif world.tick<210 and _camera.distance<130:
-		destination = "沿河谷向东北，前往德玛西亚雄都"
+		destination = "按 R 去溪谷村招募伙伴，或按 N 查看沿途求援"
 	if _duration>0:
 		destination = _note
 	elif not p.last.is_empty() and world.tick-p.updated<31:
@@ -384,7 +416,7 @@ func _draw() -> void:
 			tip="指向地区看商路   ·   青色通商   黄色往来   红色戒备   ·   Alt 全部关系"
 	if not _hover.is_empty():
 		tip = _hover
-	if $Ledger.visible:
+	if $Ledger.visible or $Hall.visible:
 		return
 	if not destination.is_empty():
 		AtlasArt.write(self,destination,Vector2(511,998),24,AtlasArt.LIGHT,1080,HORIZONTAL_ALIGNMENT_CENTER,true,5)

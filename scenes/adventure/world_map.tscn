@@ -16,6 +16,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/adventure/caravan_ledger.tscn" id="ledger"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/company_hall.tscn" id="roster"]
+
 [node name="WorldMap" type="Node3D"]
 script = ExtResource("game")
 
@@ -484,6 +486,44 @@ caption = "旅团账册"
 style = 4
 tooltip_text = "营务、货栈、行会、使团与收支　B"
 
+[node name="Muster" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 33.0
+offset_top = 868.0
+offset_right = 280.0
+offset_bottom = 922.0
+focus_mode = 0
+script = ExtResource("button")
+style = 5
+font_size = 19
+caption = "名册   R"
+tooltip_text = "招募伙伴、调整战阵和登记扩编   R"
+
+[node name="Roads" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 283.0
+offset_top = 868.0
+offset_right = 520.0
+offset_bottom = 922.0
+focus_mode = 0
+script = ExtResource("button")
+style = 5
+font_size = 19
+caption = "野外求援   N"
+tooltip_text = "查看各地求援，出战或分粮接应   N"
+
+[node name="Find" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 260.0
+offset_top = 19.0
+offset_right = 428.0
+offset_bottom = 62.0
+focus_mode = 0
+script = ExtResource("button")
+style = 5
+font_size = 18
+caption = "拜访伙伴   R"
+
 [node name="Companions" parent="Desk" instance=ExtResource("players")]
 
 [node name="Flagbook" parent="Desk" instance=ExtResource("silk")]
@@ -491,3 +531,5 @@ tooltip_text = "营务、货栈、行会、使团与收支　B"
 [node name="Logbook" parent="Desk" instance=ExtResource("book")]
 
 [node name="Ledger" parent="Desk" instance=ExtResource("ledger")]
+
+[node name="Hall" parent="Desk" instance=ExtResource("roster")]

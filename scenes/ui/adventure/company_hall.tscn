@@ -1,0 +1,566 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="press"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/hall.gd" id="hall"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/index.gd" id="index"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/recruit.gd" id="recruit"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/line.gd" id="line"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/camp.gd" id="camp"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/field.gd" id="field"]
+
+[sub_resource type="StyleBoxEmpty" id="plain"]
+
+[node name="Hall" type="Control"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 4
+theme = ExtResource("theme")
+script = ExtResource("hall")
+
+[node name="Tab0" type="Button" parent="."]
+layout_mode = 0
+offset_left = 570.0
+offset_top = 96.0
+offset_right = 747.0
+offset_bottom = 165.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 7
+font_size = 24
+caption = "1   招募"
+
+[node name="Tab1" type="Button" parent="."]
+layout_mode = 0
+offset_left = 762.0
+offset_top = 96.0
+offset_right = 939.0
+offset_bottom = 165.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 7
+font_size = 24
+caption = "2   编队"
+
+[node name="Tab2" type="Button" parent="."]
+layout_mode = 0
+offset_left = 954.0
+offset_top = 96.0
+offset_right = 1131.0
+offset_bottom = 165.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 7
+font_size = 24
+caption = "3   营务"
+
+[node name="Tab3" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1146.0
+offset_top = 96.0
+offset_right = 1323.0
+offset_bottom = 165.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 7
+font_size = 24
+caption = "4   求援"
+
+[node name="Close" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1712.0
+offset_top = 98.0
+offset_right = 1770.0
+offset_bottom = 159.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 3
+font_size = 20
+caption = "关闭"
+
+[node name="Index" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("index")
+
+[node name="Row0" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 183.0
+offset_top = 265.0
+offset_right = 626.0
+offset_bottom = 358.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Row1" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 183.0
+offset_top = 361.0
+offset_right = 626.0
+offset_bottom = 454.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Row2" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 183.0
+offset_top = 457.0
+offset_right = 626.0
+offset_bottom = 550.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Row3" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 183.0
+offset_top = 553.0
+offset_right = 626.0
+offset_bottom = 646.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Row4" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 183.0
+offset_top = 649.0
+offset_right = 626.0
+offset_bottom = 742.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Row5" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 183.0
+offset_top = 745.0
+offset_right = 626.0
+offset_bottom = 838.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Left" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 853.0
+offset_right = 289.0
+offset_bottom = 900.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 18
+caption = "上一页"
+
+[node name="Right" type="Button" parent="Index"]
+layout_mode = 0
+offset_left = 526.0
+offset_top = 853.0
+offset_right = 623.0
+offset_bottom = 900.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 18
+caption = "下一页"
+
+[node name="Recruit" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("recruit")
+
+[node name="Go" type="Button" parent="Recruit"]
+layout_mode = 0
+offset_left = 1097.0
+offset_top = 780.0
+offset_right = 1390.0
+offset_bottom = 855.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 23
+caption = ""
+
+[node name="View" type="Button" parent="Recruit"]
+layout_mode = 0
+offset_left = 1412.0
+offset_top = 780.0
+offset_right = 1675.0
+offset_bottom = 855.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 22
+caption = "查看聚落"
+
+[node name="Line" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("line")
+
+[node name="Slot0" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 1029.0
+offset_top = 308.0
+offset_right = 1245.0
+offset_bottom = 435.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Slot1" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 1029.0
+offset_top = 453.0
+offset_right = 1245.0
+offset_bottom = 580.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Slot2" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 1029.0
+offset_top = 598.0
+offset_right = 1245.0
+offset_bottom = 725.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Slot3" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 756.0
+offset_top = 380.0
+offset_right = 972.0
+offset_bottom = 507.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Slot4" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 756.0
+offset_top = 525.0
+offset_right = 972.0
+offset_bottom = 652.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Auto" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 697.0
+offset_top = 814.0
+offset_right = 972.0
+offset_bottom = 878.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 21
+caption = "自动列阵"
+
+[node name="Reserve" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 988.0
+offset_top = 814.0
+offset_right = 1274.0
+offset_bottom = 878.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 21
+caption = "调至候补"
+
+[node name="Assign" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 1363.0
+offset_top = 736.0
+offset_right = 1699.0
+offset_bottom = 801.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 21
+caption = ""
+
+[node name="Fire" type="Button" parent="Line"]
+layout_mode = 0
+offset_left = 1363.0
+offset_top = 816.0
+offset_right = 1699.0
+offset_bottom = 878.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 19
+caption = ""
+
+[node name="Camp" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("camp")
+
+[node name="Post0" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 693.0
+offset_top = 274.0
+offset_right = 1014.0
+offset_bottom = 436.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Post1" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 1039.0
+offset_top = 274.0
+offset_right = 1360.0
+offset_bottom = 436.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Post2" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 1385.0
+offset_top = 274.0
+offset_right = 1706.0
+offset_bottom = 436.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Post3" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 693.0
+offset_top = 457.0
+offset_right = 1014.0
+offset_bottom = 619.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Post4" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 1039.0
+offset_top = 457.0
+offset_right = 1360.0
+offset_bottom = 619.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Post5" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 1385.0
+offset_top = 457.0
+offset_right = 1706.0
+offset_bottom = 619.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("plain")
+theme_override_styles/hover = SubResource("plain")
+theme_override_styles/pressed = SubResource("plain")
+theme_override_styles/disabled = SubResource("plain")
+flat = true
+
+[node name="Advance" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 735.0
+offset_top = 806.0
+offset_right = 1216.0
+offset_bottom = 876.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 22
+caption = ""
+
+[node name="Books" type="Button" parent="Camp"]
+layout_mode = 0
+offset_left = 1248.0
+offset_top = 806.0
+offset_right = 1660.0
+offset_bottom = 876.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 21
+caption = "车马与短约随员   B"
+
+[node name="Field" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("field")
+
+[node name="Combat" type="Button" parent="Field"]
+layout_mode = 0
+offset_left = 706.0
+offset_top = 686.0
+offset_right = 1176.0
+offset_bottom = 757.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 22
+caption = ""
+
+[node name="Detour" type="Button" parent="Field"]
+layout_mode = 0
+offset_left = 1213.0
+offset_top = 686.0
+offset_right = 1688.0
+offset_bottom = 757.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 22
+caption = ""
+
+[node name="Travel" type="Button" parent="Field"]
+layout_mode = 0
+offset_left = 699.0
+offset_top = 819.0
+offset_right = 1034.0
+offset_bottom = 886.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 21
+caption = ""
+
+[node name="Lineup" type="Button" parent="Field"]
+layout_mode = 0
+offset_left = 1047.0
+offset_top = 819.0
+offset_right = 1353.0
+offset_bottom = 886.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 21
+caption = "调整编队"
+
+[node name="Center" type="Button" parent="Field"]
+layout_mode = 0
+offset_left = 1368.0
+offset_top = 819.0
+offset_right = 1695.0
+offset_bottom = 886.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 1
+font_size = 21
+caption = "转到地图"

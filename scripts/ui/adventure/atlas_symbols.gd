@@ -1,6 +1,8 @@
 class_name AtlasSymbols
 extends Control
 
+const F:=preload("res://scripts/adventure/campaign/roadside.gd")
+const Art:=preload("res://scripts/ui/adventure/company_art.gd")
 const GEO := OverlandRoutes.TERRAIN
 const REGION_POS := [
 	Vector2(-123,-34), Vector2(-94,-95), Vector2(22,-55), Vector2(31,4),
@@ -20,13 +22,15 @@ var party_id := 0
 var watched := 0
 var _boxes := {}
 var _titles := {}
+var focus_pin:= -1
+var _pins:={}
 var _letters: Dictionary={}
 var _stops: Dictionary={}
 var _troops := {}
 var _taken: Array[Rect2] = []
 var _covered: Array[Rect2] = []
 @onready var _windows: Array[Control] = [
-	$"../Inspect", $"../Journal", $"../Companions", $"../Notice", $"../Online", $"../Miniature", $"../Flagbook", $"../Dispatch"
+	$"../Inspect", $"../Journal", $"../Companions", $"../Notice", $"../Online", $"../Miniature", $"../Flagbook", $"../Dispatch", $"../Muster", $"../Roads"
 ]
 var _details := false
 var _local: Dictionary
@@ -52,6 +56,76 @@ func letter_at(screen: Vector2) -> int:
 	return -1
 
 
+## The diamond and its native hit area move together when map lettering
+## would cover the underlying world point. The host always uses the pin ID.
+func pin_at(screen: Vector2) -> int:
+	for i: int in _pins:
+		if _pins[i].has_point(screen):
+			return i
+	return -1
+
+
+func _relief() -> void:
+	if view.distance>142. and not _details:
+		return
+	for i in F.A.SITES.size():
+		var pin: Dictionary=F.A.SITES[i]
+		var anchor:=GEO.surface(pin.pos,.11)
+		if view.lens.is_position_behind(anchor):
+			continue
+		var base:=view.lens.unproject_position(anchor)
+		if not _inside(base):
+			continue
+		var priority: bool=i==focus_pin or _local.company.band.job.get("index",-1)==i
+		var local: bool=pin.pos.distance_to(_local.pos)<3.
+		var options: Array[Vector2]=[Vector2(0,-34),Vector2(38,-31),Vector2(-38,-32),Vector2(0,30)]
+		if local:
+			options=[Vector2(59,-35),Vector2(-59,-35),Vector2(60,14)]
+		if priority:
+			options.append_array([Vector2(0,-85),Vector2(79,-10),Vector2(-79,-10)])
+		for offset in options:
+			var mark:=base+offset
+			var rect:=Rect2(mark-Vector2.ONE*23,Vector2.ONE*46)
+			if _obscured(rect) or _blocked(rect):
+				continue
+			_pins[i]=rect
+			_taken.append(rect)
+			var active: bool=_local.company.band.cooldowns[i]<=clock.world.tick
+			var shade:=Color("ab4228") if active else Color("51666a")
+			var hover:=rect.has_point(get_viewport().get_mouse_position())
+			var edge:=Art.HONEY if priority or hover else Art.WHITE
+			draw_line(base,mark,Color("122634e0"),4.,true)
+			draw_line(base,mark,edge,1.5,true)
+			draw_circle(base,4.,edge,true,-1,true)
+			if priority or hover:
+				draw_arc(mark,26.,0.,TAU,24,Art.HONEY,2.3,true)
+			JourneyArt.lozenge(self,mark,23,25,Art.NAVY)
+			JourneyArt.lozenge(self,mark,20,22,edge)
+			JourneyArt.lozenge(self,mark,17,19,shade)
+			if pin.foes[0]=="crab":
+				for side in [-1.,1.]:
+					draw_arc(mark+Vector2(side*7,-4),3.,-.57,4.,10,edge,2.,true)
+					for row in 2:
+						draw_line(mark+Vector2(side*2,row*4),mark+Vector2(side*8,row*4+2),edge,1.7,true)
+				draw_circle(mark,5.,edge,true,-1,true)
+			else:
+				for side in [-1.,1.]:
+					var tilt:=Vector2(side,-1)
+					draw_line(mark-tilt*8.,mark+tilt*8.,edge,2.7,true)
+					draw_line(mark-tilt*4.-Vector2(side,1)*2.9,mark-tilt*4.+Vector2(side,1)*2.9,edge,2.,true)
+			break
+
+
+func _blocked(rect: Rect2) -> bool:
+	for box in _taken:
+		if box.intersects(rect):
+			return true
+	for box: Rect2 in _boxes.values():
+		if box.intersects(rect):
+			return true
+	return false
+
+
 func party_at(screen: Vector2) -> int:
 	for id: int in _troops:
 		if _troops[id].has_point(screen):
@@ -60,6 +134,7 @@ func party_at(screen: Vector2) -> int:
 
 
 func _draw() -> void:
+	_pins.clear()
 	_letters.clear()
 	_stops.clear()
 	_boxes.clear()
@@ -107,6 +182,7 @@ func _draw() -> void:
 	for site: Dictionary in world.sites.values():
 		if not _boxes.has(site.id) and (view.distance<110 or _details):
 			_settlement(site,false)
+	_relief()
 	if view.atlas<.45:
 		for p: Dictionary in world.parties.values():
 			if p.id!=clock.local_id and not p.get("inside",false) and traffic.represented(p.id):

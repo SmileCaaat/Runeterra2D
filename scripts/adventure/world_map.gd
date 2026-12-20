@@ -1,5 +1,7 @@
 extends Node3D
 
+const F:=preload("res://scripts/adventure/campaign/roadside.gd")
+
 ## The strategic scene is a view onto Campaign. Replacing it with a local
 ## adventure never destroys the world or transfers party authority to the HUD.
 @onready var _clock: CampaignClock = get_node("/root/Campaign")
@@ -19,6 +21,8 @@ var _return_focus := Vector2.ZERO
 var _return_range := 0.0
 var _drag_anchor := Vector2.ZERO
 @onready var _book: Control = $Desk/Logbook
+var _pin_goal:= -1
+@onready var _hall: Control=$Desk/Hall
 @onready var _ledger: Control = $Desk/Ledger
 
 
@@ -34,6 +38,78 @@ func _ready() -> void:
 	$Desk/Companions.located.connect(_watch_party)
 	_ledger.point.connect(_direct)
 	_ledger.submitted.connect(_transact)
+	_hall.submitted.connect(_company_order)
+	_hall.locate.connect(_direct)
+	_hall.pin_requested.connect(_find_pin)
+	_hall.books_requested.connect(func() -> void: _request("ledger"))
+	$Desk/Muster.pressed.connect(_muster)
+	$Desk/Roads.pressed.connect(_open_field)
+	$Desk/Inspect/Find.pressed.connect(_recruit_here)
+
+
+func _muster() -> void:
+	var key:=_symbols.selected
+	var b: Dictionary=_clock.party().company.band
+	if key!="":
+		for id in range(1,F.C.PEOPLE.size()):
+			if not b.joined[id] and F.R.can_invite(_clock.world,_clock.party(),id,key):
+				_open_company(0,-1,key)
+				return
+	_open_company(0 if b.joined.count(1)==1 else 1,-1,key)
+
+
+func _recruit_here() -> void:
+	_muster()
+
+
+func _open_field() -> void:
+	_open_company(3)
+
+
+func _open_company(page: int, key:= -1, site:="") -> void:
+	if _flow.changing or not _clock.connected:
+		return
+	_dragging=false
+	_desk.reset_views()
+	_hall.open(page,key,site)
+
+
+func _find_pin(index: int) -> void:
+	_symbols.focus_pin=index
+	_watch=0
+	_focus(F.A.SITES[index].pos)
+
+
+func _company_order(q: Dictionary) -> void:
+	if _clock.connected and not _flow.changing and _clock.order(q.action,Vector2.ZERO,q.site,q.choice,q.stamp):
+		if q.action=="pursue":
+			_head_for(q.choice)
+		elif q.action=="provision":
+			_destination=q.site
+			_follow=true
+			_watch=0
+
+
+func _head_for(index: int) -> void:
+	_watch=0
+	_destination=""
+	_pin_goal=index
+	_symbols.focus_pin=index
+	_desk.inspect("")
+	_view.fly_to(_clock.party().pos,minf(_view.distance,73.))
+	_follow=true
+
+
+## Only an explicit trip to a pin opens the page on arrival. Trading routes
+## passing the same point continue uninterrupted, including while offline.
+func _pin_arrival(p: Dictionary) -> void:
+	if _pin_goal<0 or p.mode=="march" or _book.visible or _ledger.visible or _hall.visible:
+		return
+	var i:=_pin_goal
+	if p.pos.distance_to(F.A.SITES[i].pos)<.05:
+		_pin_goal=-1
+		_follow=false
+		_open_company(3,i)
 
 
 func _open_letter(home: int) -> void:
@@ -57,6 +133,8 @@ func _transact(q: Dictionary) -> void:
 
 
 func _reset_world() -> void:
+	_pin_goal=-1
+	_symbols.focus_pin=-1
 	_watch=0
 	_initialized=false
 	_waiting_for_town=false
@@ -114,6 +192,9 @@ func _process(delta: float) -> void:
 	var w := _clock.world
 	if not _initialized:
 		_initialized = true
+		if p.company.band.job.get("phase","")=="return":
+			_follow=true
+			_destination=p.target
 		if _flow.trip.chart_range>0.:
 			_view.center(p.pos,_flow.trip.chart_range)
 		elif p.pos.distance_to(w.sites.sunspire.pos)<47:
@@ -130,6 +211,7 @@ func _process(delta: float) -> void:
 			if not q.is_empty():
 				_clock.order(q.action,Vector2.ZERO,q.site,q.choice,q.stamp)
 		return
+	_pin_arrival(p)
 	if _waiting_for_town and p.inside:
 		_waiting_for_town = false
 		_flow.enter_city()
@@ -140,7 +222,7 @@ func _process(delta: float) -> void:
 		_desk.inspect(p.at)
 	var move := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	if not _book.visible and not _ledger.visible and not move.is_zero_approx():
+	if not _book.visible and not _ledger.visible and not _hall.visible and not move.is_zero_approx():
 		_follow=false
 		_view.pan(move.normalized()*delta*_view.distance*.66)
 	if _follow and not _dragging and not _view.is_flying():
@@ -156,7 +238,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _flow.changing or _book.visible or _ledger.visible or not _clock.connected:
+	if _flow.changing or _book.visible or _ledger.visible or _hall.visible or not _clock.connected:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -168,6 +250,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_request("training")
 			KEY_C:
 				_desk.inspect("@company")
+			KEY_R:
+				_muster()
+			KEY_N:
+				_open_field()
 			KEY_B:
 				_desk.ledger()
 			KEY_H:
@@ -223,6 +309,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _click(screen: Vector2, march: bool) -> void:
+	var pin:=_symbols.pin_at(screen)
+	if pin>=0:
+		var q:=F.quote(_clock.world,_clock.party(),"pursue",F.A.SITES[pin].home,pin)
+		if march and q.blocked=="":
+			_company_order(q)
+		else:
+			_open_company(3,pin)
+		return
 	var letter:=_symbols.letter_at(screen)
 	if letter>=0 and _clock.world.council.jobs.has(letter):
 		var station:=BorderAffairs.station(_clock.world.council.jobs[letter])
@@ -253,6 +347,8 @@ func _click(screen: Vector2, march: bool) -> void:
 	elif march:
 		var point := _view.point_at(screen)
 		if _clock.order("move",point):
+			_pin_goal=-1
+			_symbols.focus_pin=-1
 			_destination = ""
 			_follow = false
 			_desk.inspect("")
@@ -317,6 +413,8 @@ func _request(action: String, site := "", choice := 0) -> void:
 			_desk.notify_player("领队　"+CombatData.database().get_unit(_flow.trip.leader).display_name)
 		"move":
 			if _clock.order("move",Vector2.ZERO,site):
+				_pin_goal=-1
+				_symbols.focus_pin=-1
 				_watch=0
 				_destination = site
 				_desk.inspect("")
@@ -326,6 +424,11 @@ func _request(action: String, site := "", choice := 0) -> void:
 				_flow.trip.chart_range = _view.distance
 				_waiting_for_town=true
 		"camp","stop":
+			if not p.company.band.job.is_empty():
+				_open_field()
+				return
+			_pin_goal=-1
+			_symbols.focus_pin=-1
 			_destination=""
 			_clock.order("stop" if p.mode=="march" else action)
 		_:
