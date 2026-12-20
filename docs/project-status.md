@@ -60,6 +60,8 @@
 
 ## 验证入口
 
+[独立验收](version-control.md)会从 HEAD 新建临时检出并运行整组无头测试。下面列出常用的工作区定向检查。
+
 初次打开先按[工程说明](../README.md)拉取 LFS 资源并构建数据库。修改对应模块后先运行下列专项，再运行全部 `tests/verify_*.gd` 与 `tests/test_scuttle_crab.gd`。真实多进程、重启和离线托管按[社区服验证步骤](adventure/community.md)运行。最后在画面中核对旅团标注、前景遮挡、镜头和多人特效。
 
 ```powershell

@@ -42,7 +42,7 @@ Godot_v4.7-stable_win64_console.exe --headless --path . --recovery-mode --import
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://scripts/tools/build_combat_database.gd
 ```
 
-随后使用 Godot 4.7 打开 `project.godot`，运行主场景即可。
+随后使用 Godot 4.7 打开 `project.godot`，运行主场景即可。要单独验收已提交的版本，按[干净检出说明](docs/version-control.md)运行 `tools/verify_checkout.py`。
 
 ## 邀请局域网同伴试玩
 
