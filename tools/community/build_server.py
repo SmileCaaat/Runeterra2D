@@ -145,7 +145,17 @@ def main():
             files.extend([out / "LocalTest.cmd", out / "StopLocal.cmd", out / "Community.console.exe"])
         with zipfile.ZipFile(out.with_name(out.name + ".zip"), "w", zipfile.ZIP_DEFLATED) as z:
             for f in files:
-                z.write(f, f.name)
+                if platform == "Linux" and f.name == exe:
+                    # Windows files do not carry the Unix execute bit. Record
+                    # a regular file with mode 0755 for Linux unzip clients.
+                    info = zipfile.ZipInfo.from_file(f, f.name)
+                    info.create_system = 3
+                    info.external_attr = 0o100755 << 16
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    with f.open("rb") as source, z.open(info, "w") as packed:
+                        shutil.copyfileobj(source, packed)
+                else:
+                    z.write(f, f.name)
     archive = target.with_name(target.name + ".zip")
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for rel in paths:
