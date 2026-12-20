@@ -30,6 +30,7 @@ func _run() -> void:
 	_story()
 	_branch()
 	_writ()
+	_first_journey()
 	_abandon()
 	_save()
 	_legacy()
@@ -289,6 +290,62 @@ func _writ() -> void:
 	_check(p.gold==before+reward and p.company.crates.size()==1 and p.company.crates[0][1]=="glen" and p.company.trust[10]==2,"only consume the promised cargo")
 	_check(w.council.ties[0]==7 and p.fame==12 and p.company.profit>0,"trade raises agreement and makes a real profit")
 	_check(not _take(1,_bid(1,"charter","glen",0)),"guild paperwork delay")
+
+
+## Replay each branch from the normal starting purse with one traveler.
+## These are the six outcomes published in docs/adventure/caravan.md.
+func _first_journey() -> void:
+	# Gift (-1: wait, 0: food, 1: cloth), ruling, cash, food, fame, tie, destination trust.
+	var cases := [
+		[-1, 0, 36, 3, 24, 15, 6], [-1, 1, 58, 3, 15, -2, -3],
+		[ 0, 0, 38, 1, 26, 17, 6], [ 0, 1, 60, 1, 17, -2, -3],
+		[ 1, 0, 34, 3, 26, 19, 6], [ 1, 1, 56, 3, 17, -2, -3],
+	]
+	var first_hearing: Dictionary = {}
+	for row: Array in cases:
+		var gift: int = row[0]
+		var vote: int = row[1]
+		w = OverlandWorld.new()
+		_check(w.start(true), "solo host")
+		w.add_traveler(1, "远行团")
+		var p: Dictionary = w.parties[1]
+		_walk(1, "wheat")
+		_check(w.command(1, "resolve", Vector2.ZERO, "wheat", 0), "give flour")
+		for i in C.LOTS:
+			_check(_take(1, _bid(1, "load", "wheat")), "buy the first consignment")
+		_check(_take(1, _bid(1, "charter", "wheat")), "sign the cloth writ")
+		_walk(1, "sunspire")
+		for i in 900:
+			if w.events.has("sunspire"):
+				break
+			w.advance()
+		_check(w.command(1, "resolve", Vector2.ZERO, "sunspire", 0), "repair the granary")
+		_check(w.council.jobs.has(0), "granary created a hearing")
+		if not w.council.jobs.has(0):
+			return
+		var delegation: Dictionary = w.council.jobs[0]
+		if gift == 1:
+			_check(_take(1, _bid(1, "load", "sunspire")), "afford the extra cloth at the capital")
+		if gift >= 0:
+			_check(_take(1, _bid(1, "pledge", "sunspire", gift)), "one voluntary pledge")
+		_check(B.count(p, 0, 0, w) == C.LOTS, "keep the two regional crates separate from the gift")
+		_walk(1, "glen")
+		_check(_take(1, _bid(1, "fulfill", "glen", 0)), "deliver a mixed-site regional load")
+		for i in C.ASSEMBLY + 1500:
+			if delegation.stage == A.HEARING:
+				break
+			w.advance()
+		_check(delegation.stage == A.HEARING, "the traveler can stay for the real convoy")
+		first_hearing[gift] = w.tick
+		_check(_take(1, _bid(1, "settle", "glen", vote)), "decide the bridge toll")
+		var result := [p.gold, p.food, p.fame, w.council.ties[0], p.company.trust[10]]
+		_check(result == row.slice(2), "check first journey cash and standing %s" % [row])
+		_check(p.company.profit == 19 and p.company.delivered == 1 and p.company.crates.is_empty(),
+			"do not count pledges, repairs or rulings as freight proceeds")
+		print("FIRST_JOURNEY gift=", gift, " ruling=", vote, " result=", result,
+			" seconds=", w.tick * OverlandWorld.STEP)
+	_check(first_hearing[1] < first_hearing[0] and first_hearing[0] < first_hearing[-1],
+		"funding the full convoy saves time, and food helps its pace")
 
 
 func _abandon() -> void:
