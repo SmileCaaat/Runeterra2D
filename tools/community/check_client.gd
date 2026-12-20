@@ -19,6 +19,8 @@ func _verify() -> void:
 			return
 	for scene_path in ["res://scenes/adventure/world_map.tscn", "res://scenes/adventure/city.tscn",
 			"res://scenes/adventure/duel.tscn", "res://scenes/adventure/report.tscn",
+			"res://scenes/adventure/field_battle.tscn", "res://scenes/adventure/relief_report.tscn",
+			"res://scenes/ui/adventure/company_hall.tscn", "res://scenes/audio/travel_sound.tscn",
 			"res://scenes/ui/adventure/caravan_ledger.tscn", "res://DNF_Style_Prototype.tscn"]:
 		if not load(scene_path) is PackedScene:
 			_fail("Missing exported scene: " + scene_path)
@@ -27,6 +29,19 @@ func _verify() -> void:
 	if not plate or plate.get_size() != Vector2(1448, 1086):
 		_fail("Missing or rescaled ledger sheet")
 		return
+	var faces:=load("res://assets/ui/expedition/wayfarers.png") as Texture2D
+	if not faces or faces.get_width()!=faces.get_height() or faces.get_width()<1024:
+		_fail("Missing or rescaled company faces")
+		return
+	var mix:=root.get_node("GameFlow/Sound")
+	if mix._tracks.size()!=11 or mix.SOUNDS.size()!=17 or AudioServer.get_bus_index(&"Voice")<0:
+		_fail("Incomplete sound bank")
+		return
+	for key: StringName in mix._tracks:
+		var song: AudioStreamOggVorbis=mix._tracks[key].stream
+		if not song or song.get_length()<5. or song.loop!=(key not in mix.CODAS):
+			_fail("Invalid song or ambience "+key)
+			return
 	for cue in ["plate_fracture", "river_blessing"]:
 		var stream := load("res://assets/audio/combat/%s.wav" % cue) as AudioStream
 		if not stream or stream.get_length() < 0.9:
@@ -52,7 +67,7 @@ func _verify() -> void:
 	hero.queue_free()
 	for i in 3:
 		await process_frame
-	print("PLAYTEST_OK map city duel report training ledger goods audio atlas")
+	print("PLAYTEST_OK map city duel report training ledger company relief goods audio28 atlas")
 	quit()
 
 
