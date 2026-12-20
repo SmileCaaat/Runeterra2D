@@ -1,5 +1,7 @@
 # ChampionData 通用字段审计
 
+> **历史资料**　2026-08-25 字段审计记录。当前表结构见[数据契约](data-contracts.md)，各英雄接入情况见[战斗文档](README.md)。
+
 ## 审计范围
 
 - 参考：League of Legends PC 的 ChampionData 通用字段定义。

@@ -5,6 +5,8 @@
 
 ## 操作
 
+[山谷训练场](../stages/stage-art-contract.md)沿世界 X/Z 跟随焦点。左右控制 X，上下控制 −Z / +Z。斜侧视下向右行走会略向画面上方延伸。调整镜头不会旋转输入和弹道。技能对线可在右上「视图辅助」打开 1 米网格或把侧偏调到 0°。
+
 | 输入 | 行为 |
 | --- | --- |
 | F1–F5 / 点击槽位 | 聚焦对应出战英雄，空槽无效 |
@@ -25,7 +27,7 @@
 - `HeroInstance`：`ControlAuthority`、`control_authority_changed`、移动意图、`supports_player_control()`、`request_player_basic_attack()`、`request_player_skill(slot, direction_input)`。默认 AI、默认不支持接管。
 - `BattleControlCoordinator`：场景级节点，监听 HUD 选择，独占战斗输入与软接管，保证正常输入路径至多一个受控英雄。技能为按下事件，忽略键盘 echo；TAB 在 GUI 默认焦点导航前处理。
 - `BattleHUD`：`get_selected_hero()`、`get_friendly_heroes()`、`select_hero()`、`select_next_hero()` 和 `selected_hero_changed`。权限徽标由英雄权限信号更新；描边跟随 HUD 焦点。
-- 英雄脚本：AI 继续使用原 `_can_execute_ai_decision()` 与目标追踪路径；PLAYER 使用独立手动施法门，并依据 `SkillDefinition.target_type` 决定目标语义。伤害、冷却、动画和效果仍委托给原 SkillController 或英雄异步动作。Coordinator 不计算战斗效果。
+- 英雄脚本：玩家与 AI 各自生成动作意图，均须通过英雄的 `can_execute_action()` 和 `execute_action()`。玩家请求按 `SkillDefinition.target_type` 决定目标语义，AI 的转火策略仅对自动控制生效。伤害、冷却、动画和效果仍委托给原 SkillController 或英雄异步动作。Coordinator 不计算战斗效果。
 
 ## 手动施法语义
 

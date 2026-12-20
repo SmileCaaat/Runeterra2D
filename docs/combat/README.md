@@ -4,12 +4,18 @@
 
 ## 文档入口
 
+- [项目最初的三层场景设计](../history/gemheart-first-mvp.md)与[当前可玩范围](../project-status.md)。
+- [城门试炼](../../scenes/adventure/duel.tscn)和[独立训练](../../DNF_Style_Prototype.tscn)都继承[战斗舞台](../../scenes/world/combat_arena.tscn)。参战者、胜负和返回地点见[旅程约定](../adventure/campaign.md)。
+- [实时自走](auto-combat.md)解释职业评分、英雄技能选择、转火和走位。
+- [觉醒立绘与语音](awakening-presentation.md)记录精简模式、多人同开与美术接入。
+- [训练场与镜头](../stages/stage-art-contract.md)涵盖世界坐标、场地边界、调试网格与镜头跟随。
+
 - [手动接管 MVP](manual-takeover.md)：控制权、HUD 焦点、公共英雄适配接口、键位及回归验收范围。
 - [Hero Runtime Template](hero-runtime-template.md)：Jinx 准入前冻结的 Actor/SkillController/ModelAnimator/AIKit 边界与回归顺序。
 
 - [英雄参考与改编原则](hero-design-rules.md)：先复刻、再简化、最后扩展的设计方针，以及来源、审计和验收流程。
 - [公式与来源索引](formula-reference.md)：当前已实现公式、项目自定义公式、未实现语义和 Wiki 网址。
-- [战斗配表契约](data-contracts.md)：13 张源表的边界、引用、单位、生命周期和修改顺序。
+- [战斗配表契约](data-contracts.md)：20 张数据库源表的边界、引用、单位、生命周期和独立场地表的读取方式。
 - [Garen 参考档案](heroes/garen.md)：当前 Garen 与参考英雄之间的逐技能映射、差异和待补项。
 - [Ryze 参考档案](heroes/ryze.md)：瑞兹的唯一档案，含来源、锁定决策、动作契约和视觉验收。
 - [Combat Data 工作流](../../data/README.md)：数据库构建、生成和自动测试命令。

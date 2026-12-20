@@ -1,6 +1,6 @@
 # Ryze 参考与改编档案
 
-> 本文是瑞兹的唯一档案。早期“QWE 全程尾三帧取消”、护盾滤色及“尚未实现/未入表”等设计快照已过时，以本文后半锁定决策和文末视觉验收为准。角色本体序列帧及其帧事件映射已清理；当前 `animation_events.csv` 用秒制记录普攻 `0.5s`、Q `0.3s`、W `0.5s`、E `0.6s` 的出手/结算事件。普攻与 QE 的伤害仍在投射物接触时结算。超负荷使用 1.8 倍施法速率与盖伦 Q 模型残影；出手后按最短锁解锁，剩余动作演出可被下一动打断。T 按爆发窗开，R 按开团/切入/逃生折跃。`TBuff` 与 `RWinddown` 以当前 `ryze.tscn` 为准。工程交接见 [cursor-handoff.md](../../../docs-design/cursor-handoff.md)。
+> 本文是瑞兹的唯一档案。早期“QWE 全程尾三帧取消”、护盾滤色及“尚未实现/未入表”等设计快照已过时，以本文后半锁定决策和文末视觉验收为准。角色本体序列帧及其帧事件映射已清理；当前 `animation_events.csv` 用秒制记录普攻 `0.5s`、Q `0.3s`、W `0.5s`、E `0.6s` 的出手/结算事件。普攻与 QE 的伤害仍在投射物接触时结算。超负荷使用 1.8 倍施法速率与盖伦 Q 模型残影；出手后按最短锁解锁，剩余动作演出可被下一动打断。T 按爆发窗开，R 按开团/切入/逃生折跃。`TBuff` 与 `TBuffFlip` 挂在 `ryze.tscn`。W 和 R 的当前表现分别见[符文禁锢](../../../scenes/vfx/ryze_replicas/w_preview.tscn)、[曲境折跃](../../../scenes/vfx/ryze_replicas/r_preview.tscn)。场地和镜头见[山谷训练场](../../stages/stage-art-contract.md)。
 
 ## 来源快照
 
@@ -19,7 +19,7 @@
 
 ### 训练场战斗 AI
 
-训练 AI 使用共享 `HeroBrain`、`BattlemageZoneEvaluator` 与 `RyzeAIKit`。职业层对接近、后撤、保持施法距离连续评分；英雄层让普攻、Q/W/E/T，以及 R 的逃生、切入、换位三个用途参与同一候选竞争。W 按贴身压力、目标逼近速度与真实近期损血获得连续 anti-dive 加成；Root 生效后重新降低后撤紧迫性。三种 R 用途都扣除读取 `ryze.r.channel_duration` 的引导风险，Reposition 还必须显著改善当前位置评分。英雄专属奥术层数、超负荷与技能就绪状态只保存在瑞兹 Context extras 中。
+训练 AI 使用共享 `HeroBrain`、`BattlemageZoneEvaluator` 与 `RyzeAIKit`。职业层在射程外接近，近距离比较后撤与侧移，原地等待仅作兜底。英雄层让普攻、Q/W/E/T，以及 R 的逃生、切入、换位三个用途参与同一候选竞争。W 按贴身压力、目标逼近速度与真实近期损血获得连续 anti-dive 加成；Root 生效后重新降低后撤紧迫性。三种 R 用途都扣除读取 `ryze.r.channel_duration` 的引导风险，Reposition 还必须显著改善当前位置评分。英雄专属奥术层数、超负荷与技能就绪状态只保存在瑞兹 Context extras 中。
 
 决策按 `ai_archetypes.decision_interval` 更新，执行前再次校验目标、冷却、禁锢、沉默、动作锁和传送落点。普攻与技能属于一次性意图，同一个 generation 只启动一次；现有异步施法、弹道、伤害和 VFX 入口继续负责动作。最后一次受伤后保持 1 秒的实际 HP 损失累计值用于防御评分，这不是精确滚动时间窗口。
 
@@ -31,8 +31,9 @@
 - R 保留当前传送门意图，但只传送瑞兹及其身边友军。友军选取来源半径为 550（与瑞兹普通攻击来源距离一致）；项目运行时距离、目的地短距离上限与竞技场边界钳制将在场景接线时统一定义，不直接把 LoL 距离当作米。
 - T 需要完整、可复用的“技能伤害治疗/法术吸血”流水线；不能用仅瑞兹可见的脚本特例替代通用机制。
 - 瑞兹职业采用 `mage → battlemage`。基础轮盘仍是中距离 E 降抗、W 控制、Q 输出；T 与 R 是瑞兹专属决策，不套盖伦式低血觉醒或终结技。
-- T（绝望之力）是爆发强化 Buff：只在可兑现连招时开（Q/W/E 至少两个就绪，或奥术 ≥4 层，或已在超负荷）。不按自身残血开。引导 0.8 秒结束后开始 6 秒强化，并同时授予满层超负荷。
-- R（曲境折跃）是战场折跃：过近或被围时反向逃生，超出 `5.5m` 且仍在 `25m` 内、手头有技能可兑现时折跃切入/开团。切入落点停在 Battlemage 偏好距离 `3.0m`，不叠进目标碰撞体。开团与逃生落点都必须留在 `GroundMesh` 有效范围内：以地面 AABB 内缩 `0.6m` 后，再和 `ryze_demo` 档案边界取交集。训练场地砖为 `32 × 8`，纵深只有 ±4m，档案不得再写成 ±4.3。
+- T（绝望之力）是爆发强化 Buff。AI 在目标进入射程，且 Q/W/E 至少两个就绪、奥术 ≥4 层或已在超负荷时才把 T 放入候选。前两项门槛读取 `ryze.t.ready_spell_count` 和 `ryze.t.ready_stack_count`。手动使用保留自身施法语义。引导 0.8 秒结束后开始 6 秒强化，同时授予满层超负荷。
+- R 和 T 由物理计时器在生效时交接动作锁。落地前不能按旧坐标开始追击，T 生效前不能抢先释放下一发技能。阵亡或训练重置后，旧引导作废。切换操控权不打断正在执行的引导。详见[自走决策](../auto-combat.md)与[引导回归](../../../tests/verify_ryze_channel_lifecycle.gd)。
+- R（曲境折跃）是战场折跃：过近或被围时反向逃生，超出 `5.5m` 且仍在 `25m` 内、手头有技能可兑现时折跃切入/开团。切入落点停在 Battlemage 偏好距离 `3.0m`，不叠进目标碰撞体。开团与逃生落点都必须留在 `GroundMesh` 有效范围内：以地面 AABB 内缩 `0.6m` 后，再和 `ryze_demo` 档案边界取交集。`open_training` 地面为 `64 × 28m`，当前英雄中心边界为 X ±31.4m、Z ±13.4m。手动 R 使用 `ryze.r.manual_warp_distance`（8m）和持久玩家朝向，越界时截到合法范围。
 - 战斗站位保持中距离：进入 `5.5m` 后若近于 `3.0m` 则后撤，不贴脸输出。后撤时 `run` 的模型面向必须取实际移动向量（远离目标），而不是仍看向目标，避免 GLB 跑步动画出现倒着滑行。
 - E 弹射可以把瑞兹自己当作链路节点，但自身不受 E 伤害、减抗或 Impact。T 溅射只打主目标周围敌人，绝不打自己或同阵营；T 的 15% 吸血不得在瑞兹身上弹出伤害数字。
 - 超负荷窗口要让连招更强势：窗口内普攻与 Q/W/E 的 GLB 施法动画速度为 `ryze.supercharge.cast_speed_scale = 1.8`（绝对值，不与常态 1.35 叠乘），并复用盖伦破舰 Q 的模型残影。出手后按 `max(出手时刻 + recovery, min_lock)` 解锁，剩余动作演出可被下一动打断。T、R、受击与跑步不受该加速与解锁影响。
@@ -44,10 +45,10 @@
 | --- | --- | --- | --- |
 | 普攻 | 来源距离 `550 → 5.5m`；法球速度 `1300 → 13m/s`；碰撞宽度 `85 → 0.85m` | `attack1 → attack2 → attack3 → crit` 为连续四段；不可移动施放、允许转向；法球接触目标时结算伤害 | 使用 `basic_attack` 的 12 帧法球图集；命中停顿/受击硬直/击退分别为盖伦普攻的 `1/3`：`0.02s / 0.08s / 0.933m/s` |
 | Q · Overload | 方向投射物；来源距离 `550 → 5.5m`、宽 `110 → 1.1m`、速度 `1700 → 17m/s`；仅首个命中敌人受击；纵深容差 `1.1m` | 无霸体；伤害有效时点是法球接触目标，而非角色 `spell1` 的某一帧；命中反馈与盖伦普攻相同：停顿 `0.06s`、硬直 `0.24s`、击退初速 `2.8m/s`；普攻与 QWE 常态加速 1.35、超负荷 1.8，出手后按最短锁解锁 | 角色播放 `spell1`；飞行中对 `Spell1_Q` 序列帧做沿程弹性拉伸/压缩与微颤（`ryze.q.travel_*` / `launch_pulse` / `throb_*`）；命中时播放 `impact` |
-| W · Rune Prison | 锁定目标；来源距离 `550 → 5.5m`；目标指向、必中，非投射物，不做纵深容差判定 | 无霸体；角色 `spell2` 出手约 `0.5s` 时结算伤害与 `1 / 1.1 / 1.2 / 1.3 / 1.4s` 定身；无击退，受击硬直为盖伦普攻 `1/4 = 0.06s`；未指定额外命中停顿，暂定 `0s` | 目标处同步播放 `Spell2_W`；命中时播放 `impact`；定身存续期间循环 `W_loop`，结束时立即停止 |
+| W · Rune Prison | 锁定目标；来源距离 `550 → 5.5m`；目标指向、必中，非投射物，不做纵深容差判定 | 无霸体；角色 `spell2` 出手约 `0.5s` 时结算伤害与 `1 / 1.1 / 1.2 / 1.3 / 1.4s` 定身；无击退，受击硬直为盖伦普攻 `1/4 = 0.06s`；未指定额外命中停顿，暂定 `0s` | `w_preview.tscn` 跟随实际目标，按出手延时和禁锢时长显示符文牢笼 |
 | E · Spell Flux | 锁定目标；来源距离 `550 → 5.5m`；初段投射物速度 `1500 → 15m/s`；弹射半径 `350 → 3.5m`、弹射速度 `1500 → 15m/s`；目标指向，不做纵深容差判定 | 无霸体；初段和每次弹射的伤害有效时点均为法球接触目标；命中反馈为盖伦普攻 `1/3`：停顿 `0.02s`、硬直 `0.08s`、击退初速 `0.933m/s`。链路包含主目标并将其作为后续弹射起点；无次级目标时回弹主目标；同一目标单链受伤次数不设上限。可把瑞兹自己当弹射节点，但自身不受伤害或减抗 | 初段及弹射均用 `Spell3_E`，外包 `ElasticVoxelShell` 体素壳；弹射额外挤压回弹。每次命中播放 `impact`。减抗复用盖伦破甲那套小图标弹出/晃动/回弹，贴图为 `MagicResistanceReduction.png` |
 | T · Desperate Power | 自身；基本技能外溢半径 `350 → 3.5m`；来源 `+80` 移速按既定比例换算为 `+0.8m/s` | 播放 `taunt` 后进入 6 秒觉醒强化；引导期间拥有霸体，强化持续期不默认继承霸体；引导结束授予满层超负荷且不消耗次数；保留被动冷却缩减 `10 / 20 / 30%` | 觉醒 Cut-In 使用 `assets/presentation/awakening/ryze/` 立绘与语音；`TBuff` / `Shield` 手调 +X，`TBuffFlip` / `ShieldFlip` 手调 -X，运行时按朝向选用对应节点，不改 Transform。强化期循环 `T_Buff`；霸体和护盾使用独立状态表现，不复用阵营 Rim 或交互描边。触发外溢的主目标命中叠一层 `Lightning Chain` one-shot（`vfx_library_lightning_chain`） |
-| R · Realm Warp | 友军选取来源半径 `550 → 5.5m`；最大传送来源距离 `2500 → 25m`；落点与传送路径钳在 `GroundMesh` 与 `ryze_demo` 交集内 | 传送前 `combat_rules.ryze.r.channel_duration` 控制引导（当前 `0.9s`）；`Spell4_Idle` 动画同步压缩到相同时长，折跃与引导结束同帧触发；仅能被沉默、眩晕、击飞打断。落地后强制进入 `spell4_winddown → Ryze_Spell4_Winddown.anm` 出生动作；该模型动作结束即解除移动锁。以落点为中心 `5.5m` 内每个敌人承受 3 次 E 初段伤害并直接获得 3 层 5 秒乘算减魔抗，不生成 E 初段弹道、分裂或回弹 | `RWinddown` 与落雷均为独立特效，按自身序列帧/粒子生命周期播放，不得延长角色 `action_lock`；特效用 `ryze.tscn` 手调 Transform，随朝向翻转 X。范围内每个受伤敌人脚底播一次 `VFXZapLightning_01`；T 外溢到的敌人同样各一次。缩放 `ryze.r.zap_scale`，不跟三次 E 重复播放 |
+| R · Realm Warp | 友军选取来源半径 `550 → 5.5m`；最大传送来源距离 `2500 → 25m`；落点与传送路径钳在 `GroundMesh` 与 `ryze_demo` 交集内 | 传送前 `combat_rules.ryze.r.channel_duration` 控制引导（当前 `0.9s`）；`Spell4_Idle` 动画同步压缩到相同时长，折跃与引导结束同帧触发；仅能被沉默、眩晕、击飞打断。落地后强制进入 `spell4_winddown → Ryze_Spell4_Winddown.anm` 出生动作；该模型动作结束即解除移动锁。以落点为中心 `5.5m` 内每个敌人承受 3 次 E 初段伤害并直接获得 3 层 5 秒乘算减魔抗，不生成 E 初段弹道、分裂或回弹 | `r_preview.tscn` 的起点和终点特效平面各抬高 0.02m，避免与地面闪烁。引导时间取自技能，传送坐标不变。特效和落雷不会延长 `action_lock`。范围内每个受伤敌人脚底播一次 `VFXZapLightning_01`；T 外溢到的敌人同样各一次。缩放 `ryze.r.zap_scale`，不跟三次 E 重复播放 |
 
 ### 超负荷施法加速
 
@@ -70,7 +71,7 @@
 - 角色本体当前使用 `res://assets/characters/rune_mage_ryze_3d/rune_mage_ryze.glb`，由 `RyzeModel` 的语义状态机驱动；`idle → Idle1`、`run → Run_Normal`、`attack1/2/3 → Attack1/2/3`、`crit → Crit`、`spell1/2/3 → Spell1/2/3`、`spell4 → Spell4_Idle`、`spell4_winddown → Ryze_Spell4_Winddown.anm`、`taunt → Taunt`、`death → Death`。`taunt` 是预留给项目 T 槽位的角色动画；它不是对当前 PC 技能组存在 T 技能的声明。
 - 瑞兹角色本体序列帧（原 21 个状态、501 帧）及其生成工具已在无引用审计后删除；本体动画由 `RyzeModel` 的 GLB 状态机驱动，普攻与 Q/W/E 事件直接使用秒制时序。
 - 原始技能序列帧、普攻法球、护盾、图标、觉醒语音和原画保留在 `res://assets/vfx/ryze_skills/`。当前实战普攻/Q/W/E 使用上条所述 Concat 场景；运行时仅加载 `ryze_runtime_vfx_frames.tres` 中仍在使用的 Shield、TBuff、Impact 资源。替换掉的旧招式序列帧只保留在完整 `ryze_skill_vfx_frames.tres` 供离线生成/验证，不应进入实战运行时缓存。
-- `W_loop` 在命中后随通用禁锢计时器播放，到时立即停止；禁锢状态由 `CombatUnitInstance.apply_root()` 统一记录，所有继承该战斗单位基类且在移动循环读取 `tick_root()` 的英雄、怪物与训练目标均会停止移动。禁锢不禁止普攻或施法。W 的控制时长位于 `ryze_w_root` 独立等级数据，不再和伤害行耦合。觉醒 Cut-In 已接入 `awakening_cutin_profiles.csv` 的 `ryze_desperate_power_awaken`。
+- W 的牢笼接收 `hit_delay` 和 `root_time`，特效残留不延长禁锢。禁锢状态由 `CombatUnitInstance.apply_root()` 统一记录，所有继承该战斗单位基类且在移动循环读取 `tick_root()` 的英雄、怪物与训练目标均会停止移动。禁锢不禁止普攻或施法。W 的控制时长位于 `ryze_w_root` 独立等级数据，不再和伤害行耦合。觉醒 Cut-In 已接入 `awakening_cutin_profiles.csv` 的 `ryze_desperate_power_awaken`。
 - 瑞兹体型与盖伦相同；角色 `pixel_size`、逻辑脚底锚点与受击高度将复用盖伦的同量级标尺，不能仅按瑞兹图集的像素尺寸自动放大或缩小。
 - 普攻动作的语义连段固定为 `attack1 → attack2 → attack3 → crit`；当前 GLB 本体分别映射为 `Attack1/2/3/Crit`。法球仍使用 `basic_attack`，其射程、速度、碰撞宽度与命中时机仍须通过基础攻击 hit profile 接线。
 
@@ -108,7 +109,7 @@
 | --- | --- | --- | --- | --- |
 | Arcane Mastery（History 2nd） | P | `adapted` | 使用统一刷新 6 秒、5 层、超负荷护盾/施法次数/冷却缩减结构；任意主动施法叠层 | 需先接入法力缩放与通用护盾；Q 等级决定超负荷持续时间；Q/W/E 消耗超负荷次数并使所有冷却减少 4 秒 |
 | Overload（History 2nd） | Q | `adapted` | 方向首中投射物：`5.5m`、宽 `1.1m`、速度 `17m/s` | 使用 `spell1` 与 `impact`；强化状态只延长持续时间 |
-| Rune Prison（History 2nd） | W | `adapted` | `5.5m` 的锁定必中、直接禁锢 | 命中事件结算伤害并通过通用 `apply_root()` 禁锢；目标处 `Spell2_W`，禁锢期间 `W_loop` |
+| Rune Prison（History 2nd） | W | `adapted` | `5.5m` 的锁定必中、直接禁锢 | 命中事件结算伤害并通过通用 `apply_root()` 禁锢；目标处按 `root_time` 演示符文牢笼 |
 | Spell Flux（History 2nd） | E | `adapted` | `5.5m` 锁定；初段/弹射速度 `15m/s`、弹射半径 `3.5m`，保留 3 层乘算减魔抗、6 敌人分裂及半额回弹 | 同目标命中不设上限；无次级目标时回弹主目标 |
 | Realm Warp（Current） | R | `adapted` | 使用 `combat_rules.ryze.r.channel_duration`（当前 `0.9s`）引导、Q-Flux 增幅和受边界钳制的 `25m` 短距离友军传送；落地 `5.5m` 直接施加 3 次 E 初段效果及 3 层减抗 | 引导与 `Spell4_Idle` 动画同步至规则时长；落地同步角色 `spell4_winddown` 与 `Spell4_R_winddown`；沉默、眩晕、击飞才能打断，打断返还冷却 |
 | Desperate Power（History 2nd） | T | `adapted` | 使用 6 秒法术吸血、移速与基本技能半额范围外溢；引导结束授予满层超负荷 | 作为觉醒技能保留且不消耗超负荷次数；法术吸血和范围外溢需扩展当前伤害管线 |
@@ -132,15 +133,14 @@
 - 普攻 / Q/E 接触结算、W `0.5s` 秒制事件、hit profile 与 animation_events 已入表。Q 用 `1.1m` 纵深容差，W/E 锁定不做纵深判定。
 - R 落点已钳在 `GroundMesh` 与 `ryze_demo` 档案边界；引导结束后于原点 `5.5m` 内捕获同队友军，与瑞兹共用同一平面位移（各自再钳边界）。
 - T 的法术吸血必须以通用“技能伤害治疗”能力实现；不能在瑞兹控制器中硬编码。
-- 觉醒 Cut-In 与技能音频已有档案行和资源路径，明天再接线。
 
 ## 验收状态
 
 - 已完成：当前 PC 基础属性与 R 来源快照、History 第 2 套 P/Q/W/E/T 数值快照、原画来源登记、P/Q/W/E/R/T 映射矩阵。
 - 已完成：瑞兹等同盖伦的体型标尺、普攻四段角色动作约定，以及 Q/W/E/T/R 的横版动作、命中、取消与表现生命周期契约。
-- 已完成：`schema.version=19` 下的单位/技能/Buff/命中/动画/资产行，以及 `ryze.*` 运行时常量。脚本冷却、射程、弹速、超负荷窗口、施法最短锁、T 授予超负荷、减抗剩余倍率、T 外溢倍率和 E 弹射/命中高度等表现常量均读表。
-- 未完成：通用法力消耗/法力系数伤害、T 法术吸血流水线、觉醒 Cut-In 与技能音频；明天再配。
-- 2026-09-06 用户确认战斗表现力可先收口；音频与立绘不在本轮。
+- 已完成：`schema.version=20` 下的单位/技能/Buff/命中/动画/资产行，以及 `ryze.*` 运行时常量。脚本冷却、射程、弹速、超负荷窗口、施法最短锁、T 授予超负荷、减抗剩余倍率、T 外溢倍率和 E 弹射/命中高度等表现常量均读表。
+- 已接入[觉醒立绘与语音](../awakening-presentation.md)以及技能音效。T 的全技能减冷却规则保持不变，精简模式只限制重复演出。
+- 待完善的战斗机制包括通用法力消耗、法力系数伤害与 T 的技能伤害治疗。
 
 ## 2026-09-06 普攻 / Q / W / E / Impact 视觉验收
 
@@ -172,7 +172,7 @@ ryze.e.hit_x_bias = 0.5   # 世界坐标 +X，不随朝向翻转
 
 粒子、Impact 序列、arcane 溅射（及 T 外溢闪电）都走 `_hit_vfx_contact()`，默认与 `get_hit_contact_point` 重合。`contact_y_bias` 仅作微调，不要再默认写成 `-0.8`。
 
-已验收场景 Transform（勿用旧聊天数字覆盖）：
+以下是当时验收的场景 Transform。表中的 `WEffect`、`WLoop`、`RWinddown` 为历史节点。当前运行时以 `RyzeActor._play_archive_w()` 和 `_play_archive_r()` 传递的参数为准。
 
 | 节点 | position | scale | offset | modulate.a |
 | --- | --- | --- | --- | --- |
@@ -210,6 +210,12 @@ ryze.e.hit_x_bias = 0.5   # 世界坐标 +X，不随朝向翻转
 
 瑞兹当前已验收的 Transform 和 `ryze.e.launch_y_bias` / `ryze.e.hit_x_bias` 是导入器未履约时的补丁，**不是**这条约定的一部分。`ryze.impact.contact_y_bias` 已归零：命中三层 VFX 共用受击挂点。修导入器或出下一个英雄时，先认 `originPixel`，再摆出手点；不要把出手高度补偿写成通用命中标尺。未再验收前，不要为了「对齐新约定」改掉已通过的瑞兹出手 Transform。
 
+## 试玩包中的图集
+
+同一目录下的 `spritesheet.json` 必须随资源包一起导出。护盾使用固定网格的 `width` 和 `height`，其余图集使用 `meta.size.w` 和 `meta.size.h`。运行时用导入后纹理尺寸除以这组源图尺寸，按现有规则换算像素大小和偏移。原始 PNG 可以留在工程里。每帧的 `originPixel`、技能出手点和命中规则都不受导出方式影响。
+
+[图集检查](../../../tests/verify_ryze_asset_library.gd)将 9 套图集的元数据和本地 PNG 头逐一对照。[试玩包检查](../../../tools/community/check_client.gd)在临时工程清理后从实际导出包创建角色，检查护盾和 T 特效的缩放记录。
+
 ## 资产生产问题
 
 作者约定本身没问题。缺口在 `build_ryze_skill_vfx.gd`：只切 AtlasTexture，不读 `originPixel`。Godot 默认 `centered + offset=0`，节点钉在画布几何中心。中心相对 origin 差 `(-126.5, 622.5)` 像素，`pixel_size = 0.004` 时约 **X 0.51m / Y 2.49m**。内容已经在作者 `(0, 0)` 上，引擎认错了 0 点，才会出现脚底爆炸、以及后补 origin 和已按画布中心摆过的 E 出手打架。
@@ -220,4 +226,4 @@ ryze.e.hit_x_bias = 0.5   # 世界坐标 +X，不随朝向翻转
 
 `D:/A1Tools/LoLassets/Ryze_Base/Audio/event_to_ogg.json` 是 SFX 事件和解码 OGG 的来源。技能音效只复制 `Play_sfx_Ryze_*` 映射到 `assets/audio/ryze/`，每个数字 OGG 在 `asset_manifest.csv` 注册为 `ryze_sfx_<wem id>`，随机容器在 `RyzeSkillController.SFX_VARIANTS` 内抽取。大厅表情音效和 `Stop_*` 事件不作为单次音频导入。
 
-`scenes/units/ryze.tscn` 的 `Audio/SFXPool` 是持久 3D 音频锚点；控制器只借用空闲播放器，不在技能运行时创建替代节点。普攻、Q/W/E 的施法/弹道/命中、强化 Q/W 命中、E 弹射、W 控制结束和超负荷触发都从同一事件映射播放。R 的音效事件暂留在映射表中，但游戏内播放已关闭；`Q_hit_bounce` 与 `R_interrupted` 也未接入，当前没有对应的弹射命中/引导打断路径。技能 VO 需要从 VO WPK 提取后再接入。
+`scenes/units/ryze.tscn` 的 `Audio/SFXPool` 提供持久 3D 音频锚点。当前映射包括普攻、Q/W/E 的施法和命中、强化命中、E 弹射、W 控制结束以及 R 传送。近距离连续事件按音效分组限制密度。觉醒语音另由 `AwakeningCutIn` 管理。实际启用列表见 [RyzeSkillController](../../../scripts/characters/ryze_skill_controller.gd) 的 `SFX_VARIANTS`。

@@ -4,7 +4,9 @@
 
 源表位于 `data/source/`，构建器将其验证并生成 `data/generated/combat_database.tres`。禁止手工编辑生成资源。运行时状态，例如当前生命、冷却计时、Buff 层数和当前目标，不得写入共享 Resource。
 
-## 19 张源表
+## 20 张数据库源表
+
+[构建器](../../scripts/data/combat_data_builder.gd)中的 `TABLE_FILES` 决定以下清单。另有 [stage_layout_profiles.csv](../../data/source/stage_layout_profiles.csv) 由[场地目录](../../scripts/stages/stage_layout_catalog.gd)独立读取。场地尺寸与 AI 的合法边界见[训练场契约](../stages/stage-art-contract.md)。
 
 | 表 | 主键 | 职责与关键约束 |
 | --- | --- | --- |
@@ -27,6 +29,7 @@
 | `asset_manifest.csv` | `asset_id` | GLB/SpriteFrames、VFX、音频、Shader、缩放、局部三维位置、逐层不透明度、层级、朝向和生命周期；运行时 GLB 语义动画映射由角色状态机脚本维护 |
 | `particle_profiles.csv` | `profile_id` | 粒子数量、寿命、速度、颜色、重力和尺寸 |
 | `ai_profiles.csv` | `profile_id` | 英雄/单位对 AI 范式的绑定、竞技场范围、可选遗留序列和可复现随机种子 |
+| `awakening_cutin_profiles.csv` | `profile_id` | 关联技能、英雄、立绘、台词、增益 dB、主题色、裁切与出入场时间。技能图标取自技能的资产引用。演出规则见[立绘与语音](awakening-presentation.md) |
 
 ## ID、类型和单位
 

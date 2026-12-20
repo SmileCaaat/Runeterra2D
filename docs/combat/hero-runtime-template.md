@@ -23,9 +23,11 @@ Garen 与 Ryze 都已采用 Actor + 场景内 SkillController + ModelAnimator + 
 
 ## 数据、AI 与异步边界
 
-Gameplay 数值只来自 `data/source/*.csv` 构建的 `CombatDatabase`。必需数据、场景和 VFX 模板缺失时 `push_error()` 并停止受影响行为；Inspector 只可调表现或预览。`HeroBrain` 只负责通用候选过滤、排序和决策滞后；英雄 action ID 和技能评分留在 HeroAIKit。`HeroAIContext.extras` 暂存英雄专属特征，仅对应 Kit 可读取；被多个英雄、archetype 或通用评估器使用的特征升级为 typed field（现有 `move_speed`、`recent_damage_ratio` 即如此）。
+Gameplay 数值只来自 `data/source/*.csv` 构建的 `CombatDatabase`。必需数据、场景和 VFX 模板缺失时 `push_error()` 并停止受影响行为；Inspector 只可调表现或预览。`HeroBrain` 负责通用候选过滤、排序、切换分差与转火判断。英雄动作 ID 和技能评分留在 HeroAIKit。见[自走战斗](auto-combat.md)。`HeroAIContext.extras` 暂存英雄专属特征，仅对应 Kit 可读取；被多个英雄、archetype 或通用评估器使用的特征升级为 typed field（现有 `move_speed`、`recent_damage_ratio` 即如此）。
 
 `ShortHorizonOutcomeEvaluator` 只比较普通走位 baseline 与某动作在短时域内的候选未来状态；权重来自 archetype，动作状态变化与资源成本来自 Kit，最终合法性仍在 Actor/SkillController。不要在此轮加入树搜索、连招搜索、Monte Carlo、TeamBrain、多人预测或英雄特例。异步动画事件、弹道、R 引导/落地必须先确认 Actor/目标仍有效，且技能完成、死亡和控制权变化不得遗留锁定状态。
+
+觉醒技能申请[立绘和语音](awakening-presentation.md)时要附实际施法者，保留技能图标引用，提供 308 × 560 构图和独立音量。技能、命中与冷却都不依赖演出请求是否被接收。
 
 ## 新英雄开发及验收顺序
 
