@@ -231,7 +231,7 @@ def blossom(x,y,z,r,c):
         dx,dz=r*cos(t),r*sin(t)
         face([(x,y,z),(x+dx-dz*.57,y+r*.75,z+dz+dx*.57),(x+dx+dz*.57,y+r*.75,z+dz-dx*.57)],c)
 
-if scene not in ("city", "settlements", "company", "caravan", "ship", "riders", "supply", "camp"):
+if scene not in ("city", "field", "settlements", "company", "caravan", "ship", "riders", "supply", "camp"):
     raise ValueError("Unknown scene")
 script_name = "units" if scene in ("company", "caravan", "ship", "riders", "supply", "camp") else scene
 script = Path(__file__).with_name(script_name + ".py")

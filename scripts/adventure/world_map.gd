@@ -120,6 +120,16 @@ func _process(delta: float) -> void:
 			_view.center(p.pos.lerp(w.sites.sunspire.pos,.46),78.0)
 		else:
 			_view.center(p.pos,78.0)
+	if p.company.band.job.get("phase","")=="field":
+		_flow.trip.chart_range=_view.distance
+		if not _flow.enter_field():
+			push_error("Cannot open the confirmed field encounter")
+			var index: int=p.company.band.job.index
+			var pin: Dictionary=w.Field.A.SITES[index]
+			var q:=w.Field.quote(w,p,"withdraw",pin.home,index)
+			if not q.is_empty():
+				_clock.order(q.action,Vector2.ZERO,q.site,q.choice,q.stamp)
+		return
 	if _waiting_for_town and p.inside:
 		_waiting_for_town = false
 		_flow.enter_city()

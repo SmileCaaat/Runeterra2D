@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure/relief_report.gd" id="report"]
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+
+[node name="ReliefReport" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture_filter = 4
+theme = ExtResource("theme")
+script = ExtResource("report")
+
+[node name="Next" type="Button" parent="."]
+layout_mode = 0
+offset_left = 753.0
+offset_top = 793.0
+offset_right = 1167.0
+offset_bottom = 861.0
+focus_mode = 0
+script = ExtResource("button")
+style = 5
+font_size = 25
+caption = "返回大地图"

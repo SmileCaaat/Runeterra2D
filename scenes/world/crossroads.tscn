@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/stages/road/crossroads.glb" id="bank"]
+[ext_resource type="Shader" path="res://assets/stages/road/woodland.gdshader" id="tree"]
+[ext_resource type="Shader" path="res://assets/stages/sunspire/valley.gdshader" id="dye"]
+
+[sub_resource type="ShaderMaterial" id="leaves"]
+resource_local_to_scene = true
+shader = ExtResource("tree")
+
+[sub_resource type="ShaderMaterial" id="grass"]
+resource_local_to_scene = true
+shader = ExtResource("tree")
+shader_parameter/flowers = true
+
+[sub_resource type="ShaderMaterial" id="cloth"]
+shader = ExtResource("dye")
+
+[node name="Crossroads" instance=ExtResource("bank")]
+
+[node name="Banks" parent="." index="0"]
+material_override = SubResource("leaves")
+
+[node name="Timber" parent="." index="1"]
+material_override = SubResource("leaves")
+
+[node name="Caravan" parent="." index="2"]
+material_override = SubResource("cloth")
+
+[node name="Verge" parent="." index="4"]
+material_override = SubResource("leaves")
+
+[node name="Wildflowers" parent="." index="5"]
+material_override = SubResource("grass")

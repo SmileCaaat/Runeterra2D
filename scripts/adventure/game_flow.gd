@@ -5,6 +5,8 @@ extends CanvasLayer
 ## the training room directly without synthesizing a city visit or a fight.
 const MAP := "res://scenes/adventure/world_map.tscn"
 const CITY := "res://scenes/adventure/city.tscn"
+const FIELD := "res://scenes/adventure/field_battle.tscn"
+const RELIEF := "res://scenes/adventure/relief_report.tscn"
 const DUEL := "res://scenes/adventure/duel.tscn"
 const REPORT := "res://scenes/adventure/report.tscn"
 const TRAINING := "res://DNF_Style_Prototype.tscn"
@@ -16,6 +18,8 @@ signal arrived
 var trip := Expedition.new()
 var changing := false
 var store := CampaignStore.new()
+## Value-only field receipt. Never store actor/node references across scenes.
+var relief := {}
 var _local_trip: Expedition
 var _guest_album := ""
 @onready var _clock: CampaignClock = get_node("/root/Campaign")
@@ -167,6 +171,45 @@ func return_to_city() -> bool:
 		return false
 	trip.encounter = &""
 	_change(CITY, "德 玛 西 亚 雄 都")
+	return true
+
+
+## Only an authoritative job can open a battlefield. A client sending a
+## request to a remote host must wait until its private state arrives.
+func enter_field() -> bool:
+	if not at(MAP) or not _clock.connected:
+		return false
+	var job: Dictionary=_clock.party().company.band.job
+	if job.get("phase","")!="field" or not _reserve(FIELD):
+		return false
+	relief={"index":job.index,"start":job.start,"line":job.line.duplicate()}
+	_change(FIELD,OverlandWorld.Field.A.SITES[job.index].name)
+	return true
+
+
+## A local win unlocks the return journey, never a direct payment. Combat
+## statistics are copied before the outgoing battle is released.
+func field_result(outcome: StringName, elapsed: float, health: Dictionary) -> bool:
+	if not at(FIELD) or relief.is_empty() or not _reserve(RELIEF):
+		return false
+	relief.outcome=outcome
+	relief.elapsed=elapsed
+	relief.health=health.duplicate()
+	relief.damage=0
+	for row: Dictionary in get_node("/root/CombatStats").snapshot(&"damage").rows:
+		if row.team=="friendly":
+			relief.damage+=roundi(row.total)
+	_change(RELIEF,"",true)
+	return true
+
+
+## During a disconnect the map owns recovery and the world connection UI.
+## The old guest's result can never apply to the local journey.
+func leave_field() -> bool:
+	if not (at(RELIEF) or at(FIELD)) or not _reserve(MAP):
+		return false
+	relief={}
+	_change(MAP,"符 文 大 陆",true)
 	return true
 
 

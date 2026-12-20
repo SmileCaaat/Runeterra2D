@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/duel_hud.tscn" id="base"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/field_hud.gd" id="view"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="action"]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[node name="BattleHUD" instance=ExtResource("base")]
+script = ExtResource("view")
+
+[node name="Friendly" parent="Overlay" index="1"]
+visible = false
+
+[node name="Enemy" parent="Overlay" index="2"]
+visible = false
+
+[node name="Round" parent="Overlay" index="3"]
+visible = false
+
+[node name="Timer" parent="Overlay" index="4"]
+visible = false
+
+[node name="Help" parent="Overlay" index="7"]
+text = "F1–F5 选人　Tab 轮换　反引号 接管\n方向键移动　X 普攻　Q W E R T 施放技能"
+theme_override_font_sizes/font_size = 21
+
+[node name="Retreat" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 301.0
+offset_top = 973.0
+offset_right = 509.0
+offset_bottom = 1034.0
+focus_mode = 0
+script = ExtResource("action")
+style = 7
+caption = "撤退  Esc"
+
+[node name="Party0" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 33.0
+offset_top = 32.0
+offset_right = 185.0
+offset_bottom = 116.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+flat = true
+
+[node name="Party1" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 192.0
+offset_top = 32.0
+offset_right = 344.0
+offset_bottom = 116.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+flat = true
+
+[node name="Party2" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 351.0
+offset_top = 32.0
+offset_right = 503.0
+offset_bottom = 116.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+flat = true
+
+[node name="Party3" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 510.0
+offset_top = 32.0
+offset_right = 662.0
+offset_bottom = 116.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+flat = true
+
+[node name="Party4" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 669.0
+offset_top = 32.0
+offset_right = 821.0
+offset_bottom = 116.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/hover = SubResource("empty")
+theme_override_styles/pressed = SubResource("empty")
+theme_override_styles/disabled = SubResource("empty")
+flat = true

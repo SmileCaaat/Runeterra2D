@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/combat_arena.tscn" id="arena"]
+[ext_resource type="Script" path="res://scripts/adventure/field_battle.gd" id="field"]
+[ext_resource type="Script" path="res://scripts/combat/battle_control_coordinator.gd" id="input"]
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/field_hud.tscn" id="hud"]
+
+[ext_resource type="PackedScene" path="res://scenes/world/crossroads.tscn" id="road"]
+[ext_resource type="Shader" path="res://assets/stages/road/wagon_trail.gdshader" id="trail"]
+
+[sub_resource type="ShaderMaterial" id="ground"]
+resource_local_to_scene = true
+shader = ExtResource("trail")
+
+[node name="FieldBattle" instance=ExtResource("arena")]
+script = ExtResource("field")
+stage_display_name = "野外接应"
+center_dead_zone = Vector2(4.8, 2.2)
+
+[node name="DNFCamera" parent="CameraRig" index="0"]
+fov = 27.5
+
+[node name="GroundMesh" parent="World/Ground" index="0"]
+material_override = SubResource("ground")
+
+[node name="Sunspire" parent="World" index="1"]
+visible = false
+
+[node name="Crossroads" parent="World" instance=ExtResource("road")]
+
+[node name="Left0" type="Marker3D" parent="Markers"]
+position = Vector3(-2.9, 0, -2.8)
+
+[node name="Left1" type="Marker3D" parent="Markers"]
+position = Vector3(-2.55, 0, 0)
+
+[node name="Left2" type="Marker3D" parent="Markers"]
+position = Vector3(-2.9, 0, 2.8)
+
+[node name="Left3" type="Marker3D" parent="Markers"]
+position = Vector3(-5.65, 0, -1.48)
+
+[node name="Left4" type="Marker3D" parent="Markers"]
+position = Vector3(-5.65, 0, 1.48)
+
+[node name="Right0" type="Marker3D" parent="Markers"]
+position = Vector3(2.9, 0, -2.8)
+
+[node name="Right1" type="Marker3D" parent="Markers"]
+position = Vector3(2.55, 0, 0)
+
+[node name="Right2" type="Marker3D" parent="Markers"]
+position = Vector3(2.9, 0, 2.8)
+
+[node name="Right3" type="Marker3D" parent="Markers"]
+position = Vector3(5.65, 0, -1.48)
+
+[node name="Right4" type="Marker3D" parent="Markers"]
+position = Vector3(5.65, 0, 1.48)
+
+[node name="BattleHUD" parent="." instance=ExtResource("hud")]
+
+[node name="BattleControlCoordinator" type="Node" parent="."]
+script = ExtResource("input")
+process_mode = 4
