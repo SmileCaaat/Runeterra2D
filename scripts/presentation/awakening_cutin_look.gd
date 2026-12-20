@@ -1,11 +1,11 @@
 class_name AwakeningCutInLook
 extends RefCounted
 
-## Canonical awakening cut-in look locked from debug tuning.
-## New heroes only need a portrait (and optional theme/voice); presentation uses these defaults.
+## Runtime defaults, shared with the cut-in preview scene.
+## New heroes only need a portrait, skill icon and optional voice; presentation uses these defaults.
 
 const PANEL_SCALE := Vector2(1.0, 1.0)
-const DARKEN_ALPHA := 0.28
+const DARKEN_ALPHA := 0.0
 ## Author awakening portrait art on this canvas ratio; runtime cut-in panels preserve it.
 const PORTRAIT_ASPECT_RATIO := 308.0 / 560.0
 
@@ -15,20 +15,20 @@ const PORTRAIT_OFFSET := Vector2.ZERO
 const SLANT := -0.17
 const FEATHER := 0.015
 
-const GLOBAL_ALPHA := 0.38
-const EDGE_FADE := 0.16
-const GRADIENT_ALPHA_START := 0.84
-const GRADIENT_ALPHA_END := 0.49
-const GRADIENT_MODE := 2 # top -> bottom
+const GLOBAL_ALPHA := 1.0
+const EDGE_FADE := 0.0
+const GRADIENT_ALPHA_START := 1.0
+const GRADIENT_ALPHA_END := 1.0
+const GRADIENT_MODE := 0
 const FILTER_MODE := 1 # cinematic
-const FILTER_STRENGTH := 0.74
-const VIGNETTE_STRENGTH := 1.0
-const SATURATION := 1.61
-const CONTRAST := 1.14
-const BRIGHTNESS := 0.09
-const THEME_MIX := 0.40
-const STRIPE_AMOUNT := 0.13
-const EDGE_GLOW_AMOUNT := 1.06
+const FILTER_STRENGTH := 0.12
+const VIGNETTE_STRENGTH := 0.32
+const SATURATION := 1.05
+const CONTRAST := 1.01
+const BRIGHTNESS := 0.01
+const THEME_MIX := 0.045
+const STRIPE_AMOUNT := 0.0
+const EDGE_GLOW_AMOUNT := 0.6
 
 
 static func shader_params() -> Dictionary:

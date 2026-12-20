@@ -4,7 +4,12 @@ extends CanvasLayer
 const CutInLook = preload("res://scripts/presentation/awakening_cutin_look.gd")
 const MAX_SLOTS := 4
 const BATCH_WINDOW := 0.10
-const DARKEN_ALPHA := CutInLook.DARKEN_ALPHA
+## Presentation only. No request delays or modifies the cast that raised it.
+enum Frequency { SMART, EVERY, OFF }
+const BATCH_GAP := 5.0
+const PORTRAIT_REPEAT := 45.0
+const VOICE_GAP := 12.0
+const VOICE_REPEAT := 90.0
 
 @onready var darken: ColorRect = $Overlay/BackgroundDarken
 @onready var slot_root: Control = $Overlay/Slots
@@ -18,6 +23,24 @@ var request_sequence := 0
 var voice_play_count := 0
 var voice_suppressed_count := 0
 var rejected_request_count := 0
+var portrait_play_count := 0
+var portrait_suppressed_count := 0
+var frequency := Frequency.SMART:
+	set(value):
+		frequency = value
+		if is_node_ready() and frequency == Frequency.OFF:
+			_clear_output()
+var voice_enabled := true:
+	set(value):
+		voice_enabled = value
+		if is_node_ready() and not value:
+			voice_player.stop()
+
+var _clock := 0.0
+var _next_batch := 0.0
+var _next_voice := 0.0
+var _portrait_until: Dictionary[String, float] = {}
+var _voice_until: Dictionary[StringName, float] = {}
 ## Shared panel size scale for 1–4 person layouts (canonical look).
 var panel_scale := CutInLook.PANEL_SCALE
 var darken_alpha := CutInLook.DARKEN_ALPHA
@@ -45,10 +68,17 @@ func _ready() -> void:
 		slots.append(slot)
 		slot.playback_finished.connect(_on_slot_finished)
 	darken.color.a = 0.0
+	if slots.size() != MAX_SLOTS:
+		push_error("AwakeningCutIn requires %d authored portrait slots" % MAX_SLOTS)
+		set_process(false)
+		return
 	darken.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	slot_root.resized.connect(refresh_active_layouts)
 
 
 func _process(delta: float) -> void:
+	if not get_tree().paused:
+		_clock += delta
 	if pending_requests.is_empty():
 		return
 	batch_remaining -= delta
@@ -56,94 +86,121 @@ func _process(delta: float) -> void:
 		_flush_pending_requests()
 
 
-func request_skill(skill_id: StringName, context: Dictionary = {}) -> bool:
-	var database := CombatData.database()
-	if database == null:
-		return false
-	var profile := database.get_awakening_cutin_profile_for_skill(skill_id)
-	if profile == null:
-		return false
-	return request_cutin(profile, context)
+## The autoload survives scene changes. Only a new battle resets repeat protection,
+## not selecting a unit, changing the roster, or changing a display preference.
+func reset_encounter() -> void:
+	_clear_output()
+	_clock = 0.0
+	_next_batch = 0.0
+	_next_voice = 0.0
+	_portrait_until.clear()
+	_voice_until.clear()
+	request_sequence = 0
+	portrait_play_count = 0
+	portrait_suppressed_count = 0
+	voice_play_count = 0
+	voice_suppressed_count = 0
+	rejected_request_count = 0
 
 
-func request_cutin(profile: AwakeningCutInProfileDefinition, context: Dictionary = {}) -> bool:
-	if profile == null:
-		return false
-	request_sequence += 1
-	pending_requests.append({
-		"profile": profile,
-		"context": context.duplicate(),
-		"sequence": request_sequence,
-	})
-	if pending_requests.size() == 1:
-		batch_remaining = BATCH_WINDOW
-	return true
-
-
-## Debug/editor helper: show profiles fully revealed with no enter/exit timeline.
-func preview_static(profiles: Array[AwakeningCutInProfileDefinition]) -> void:
+func _clear_output() -> void:
 	for slot: AwakeningCutInSlot in slots:
 		slot.stop_immediately()
 	active_slots.clear()
 	pending_requests.clear()
 	batch_remaining = 0.0
-	if voice_player.playing:
-		voice_player.stop()
-	if profiles.is_empty():
-		_hide_darken()
-		return
-	request_sequence = 0
+	voice_player.stop()
+	if _darken_tween != null and _darken_tween.is_valid():
+		_darken_tween.kill()
+	darken.color.a = 0.0
+
+
+## Snapshot the caster's side at cast time. Database profiles are shared by mirror teams.
+## A false return only means no presentation was scheduled.
+func request_skill(skill_id: StringName, context: Dictionary = {}) -> bool:
+	var database := CombatData.database()
+	if database == null:
+		push_error("Cannot present awakening without CombatDatabase")
+		return false
+	var profile := database.get_awakening_cutin_profile_for_skill(skill_id)
+	if profile == null:
+		push_error("Missing awakening cut-in profile for %s" % skill_id)
+		return false
+	return request_cutin(profile, context)
+
+
+## Coalesce simultaneous casts in arrival order. Skipped portraits never queue
+## audio or a late replay. A mirror match gets one portrait per side but one voice.
+func request_cutin(profile: AwakeningCutInProfileDefinition, context: Dictionary = {}) -> bool:
+	if profile == null or not ResourceLoader.exists(profile.portrait_path):
+		push_error("Missing awakening profile or portrait: %s" % profile)
+		return false
+	request_sequence += 1
+	var enemy := profile.faction == "enemy"
+	var source: Variant = context.get("source")
+	if is_instance_valid(source) and source.has_method("get_team"):
+		enemy = source.get_team() == &"enemy"
+	var key := "%s/%s" % [profile.skill_id, enemy]
+	if frequency == Frequency.OFF or (frequency == Frequency.SMART and (
+			_clock < _next_batch or _clock < _portrait_until.get(key, 0.0)
+			or pending_requests.any(func(item: Dictionary) -> bool: return item.key == key))):
+		portrait_suppressed_count += 1
+		return false
+	# SceneTree test and boot requests can arrive before the pool enters _ready.
+	if active_slots.size() + pending_requests.size() >= MAX_SLOTS:
+		rejected_request_count += 1
+		return false
+	pending_requests.append({"profile": profile, "enemy": enemy, "key": key, "sequence": request_sequence})
+	if pending_requests.size() == 1:
+		batch_remaining = BATCH_WINDOW
+	return true
+
+
+## The independent tuning scene may preview any composition without playing audio.
+func preview_static(profiles: Array[AwakeningCutInProfileDefinition]) -> void:
+	_clear_output()
 	for profile: AwakeningCutInProfileDefinition in profiles:
-		var slot := _next_free_slot()
-		if slot == null:
+		if active_slots.size() >= slots.size():
 			break
-		request_sequence += 1
-		active_slots.append(slot)
-		slot.show_static_profile(
-			profile,
-			Rect2(0.0, 0.0, 1.0, 1.0),
-			_is_right_entry(profile),
-			request_sequence
-		)
-	_refresh_layouts_immediate()
-	_show_darken()
-
-
-func _refresh_layouts_immediate() -> void:
-	active_slots.sort_custom(
-		func(a: AwakeningCutInSlot, b: AwakeningCutInSlot) -> bool:
-			return a.request_sequence < b.request_sequence
-	)
-	var count := active_slots.size()
-	for index: int in range(count):
-		var slot := active_slots[index]
-		slot.apply_layout(_layout_rect(index, count, slot.current_profile), false)
+		_start_slot(profile, profile.faction == "enemy", active_slots.size() + 1, true)
+	refresh_active_layouts()
+	if not active_slots.is_empty():
+		_show_darken()
 
 
 func _flush_pending_requests() -> void:
 	if pending_requests.is_empty():
 		return
-	pending_requests.sort_custom(
-		func(a: Dictionary, b: Dictionary) -> bool:
-			return int(a["sequence"]) < int(b["sequence"])
-	)
-	var accepted: Array[Dictionary] = []
+	var first: AwakeningCutInProfileDefinition
 	for request: Dictionary in pending_requests:
-		var slot := _next_free_slot()
-		if slot == null:
+		if not _start_slot(request.profile, request.enemy, request.sequence, false):
 			rejected_request_count += 1
 			continue
-		var profile := request["profile"] as AwakeningCutInProfileDefinition
-		active_slots.append(slot)
-		accepted.append(request)
-		slot.play_profile(profile, Rect2(0.0, 0.0, 1.0, 1.0), _is_right_entry(profile), int(request["sequence"]))
+		_portrait_until[request.key] = _clock + PORTRAIT_REPEAT
+		portrait_play_count += 1
+		if first == null:
+			first = request.profile
 	pending_requests.clear()
 	batch_remaining = 0.0
-	if accepted.is_empty():
-		return
-	_refresh_layouts()
-	_show_darken()
-	_try_play_first_voice(accepted[0])
+	if first != null:
+		_next_batch = _clock + BATCH_GAP
+		refresh_active_layouts()
+		_show_darken()
+		_try_play_first_voice(first)
+
+
+## Reserve a side before showing the slot. Never tween in from a full-screen rect.
+func _start_slot(profile: AwakeningCutInProfileDefinition, enemy: bool, sequence: int, still: bool) -> bool:
+	var slot := _next_free_slot()
+	if slot == null:
+		return false
+	var right := enemy if _side_count(enemy) < 2 else not enemy
+	var row := _side_count(right)
+	var layout := _layout_rect(right, row, row + 1)
+	if not slot.present(profile, layout, right, enemy, sequence, still):
+		return false
+	active_slots.append(slot)
+	return true
 
 
 func _next_free_slot() -> AwakeningCutInSlot:
@@ -153,116 +210,55 @@ func _next_free_slot() -> AwakeningCutInSlot:
 	return null
 
 
-func _refresh_layouts() -> void:
-	active_slots.sort_custom(
-		func(a: AwakeningCutInSlot, b: AwakeningCutInSlot) -> bool:
-			return a.request_sequence < b.request_sequence
-	)
-	var count := active_slots.size()
-	for index: int in range(count):
-		var slot := active_slots[index]
-		slot.apply_layout(_layout_rect(index, count, slot.current_profile), true)
+func _side_count(right: bool) -> int:
+	var count := 0
+	for slot: AwakeningCutInSlot in active_slots:
+		if slot.right_side == right:
+			count += 1
+	return count
 
 
-func _layout_rect(index: int, count: int, profile: AwakeningCutInProfileDefinition) -> Rect2:
-	var viewport_aspect := slot_root.size.x / maxf(slot_root.size.y, 1.0)
-	var aspects := _active_portrait_aspects(count)
-	var rect := Rect2(0.02, 0.08, 0.60, 0.84)
-	match count:
-		1:
-			var height := 0.84
-			var width := _aspect_width(aspects[0], height, viewport_aspect)
-			if width > 0.96:
-				height *= 0.96 / width
-				width = 0.96
-			var x := 0.02 if not _is_right_entry(profile) else 0.98 - width
-			rect = Rect2(x, (1.0 - height) * 0.5, width, height)
-		2:
-			var height := _fit_row_height(aspects, 0.86, 0.94, viewport_aspect)
-			var width := _aspect_width(aspects[index], height, viewport_aspect)
-			var x := 0.02 if index == 0 else 0.98 - width
-			rect = Rect2(x, (1.0 - height) * 0.5, width, height)
-		3:
-			var height := _fit_row_height(aspects, 0.86, 0.92, viewport_aspect)
-			var widths := _aspect_widths(aspects, height, viewport_aspect)
-			var total_width := 0.04
-			for width_value: float in widths:
-				total_width += width_value
-			var x := (1.0 - total_width) * 0.5
-			for previous_index: int in range(index):
-				x += widths[previous_index] + 0.02
-			rect = Rect2(x, (1.0 - height) * 0.5, widths[index], height)
-		_:
-			var row := floori(float(index) / 2.0)
-			var pair_start := row * 2
-			var row_aspects: Array[float] = [aspects[pair_start], aspects[pair_start + 1]]
-			var height := _fit_row_height(row_aspects, 0.43, 0.94, viewport_aspect)
-			var width := _aspect_width(aspects[index], height, viewport_aspect)
-			var x := 0.02 if index % 2 == 0 else 0.98 - width
-			var y := 0.06 if row == 0 else 0.94 - height
-			rect = Rect2(x, y, width, height)
-	return _scale_debug_rect(rect)
+## Preserve a pixel-space 308:560 panel and a clear central lane at any aspect.
+## The upper right controls and lower HUD remain outside both rows.
+func _layout_rect(right: bool, row: int, count: int) -> Rect2:
+	var viewport_aspect := maxf(slot_root.size.x, 1.0) / maxf(slot_root.size.y, 1.0)
+	var ratio := CutInLook.PORTRAIT_ASPECT_RATIO / viewport_aspect
+	var height := (0.49 if count == 1 else 0.334) * minf(panel_scale.x, panel_scale.y)
+	height = minf(height, minf(0.205 / ratio, 0.685 if count == 1 else 0.335))
+	var width := height * ratio
+	var gap := 0.012
+	var top := 0.49 - (height * count + gap * (count - 1)) * 0.5
+	return Rect2(0.982 - width if right else 0.018, top + row * (height + gap), width, height)
 
 
-func _active_portrait_aspects(count: int) -> Array[float]:
-	var result: Array[float] = []
-	for index: int in range(count):
-		result.append(CutInLook.PORTRAIT_ASPECT_RATIO)
-	return result
-
-
-func _aspect_width(aspect: float, height: float, viewport_aspect: float) -> float:
-	return height * aspect / maxf(viewport_aspect, 0.001)
-
-
-func _aspect_widths(aspects: Array[float], height: float, viewport_aspect: float) -> Array[float]:
-	var widths: Array[float] = []
-	for aspect: float in aspects:
-		widths.append(_aspect_width(aspect, height, viewport_aspect))
-	return widths
-
-
-func _fit_row_height(aspects: Array[float], preferred_height: float, available_width: float, viewport_aspect: float) -> float:
-	var aspect_sum := 0.0
-	for aspect: float in aspects:
-		aspect_sum += aspect
-	var max_height := available_width * viewport_aspect / maxf(aspect_sum, 0.001)
-	return minf(preferred_height, max_height)
-
-
-func _scale_debug_rect(rect: Rect2) -> Rect2:
-	if is_equal_approx(panel_scale.x, 1.0) and is_equal_approx(panel_scale.y, 1.0):
-		return rect
-	var center := rect.get_center()
-	var scaled := Vector2(rect.size.x * panel_scale.x, rect.size.y * panel_scale.y)
-	return Rect2(center - scaled * 0.5, scaled)
-
-
+## Existing slots keep their side for the full timeline, including overflow.
 func refresh_active_layouts(animated := false) -> void:
-	if animated:
-		_refresh_layouts()
-	else:
-		_refresh_layouts_immediate()
+	for right: bool in [false, true]:
+		var row := 0
+		var count := _side_count(right)
+		for slot: AwakeningCutInSlot in active_slots:
+			if slot.right_side == right:
+				slot.apply_layout(_layout_rect(right, row, count), animated)
+				row += 1
 
 
-func _is_right_entry(profile: AwakeningCutInProfileDefinition) -> bool:
-	return profile != null and profile.faction == "enemy"
-
-
-func _try_play_first_voice(request: Dictionary) -> void:
-	if voice_player.playing:
-		voice_suppressed_count += 1
-		return
-	var profile := request["profile"] as AwakeningCutInProfileDefinition
+func _try_play_first_voice(profile: AwakeningCutInProfileDefinition) -> void:
 	if profile.audio_path.is_empty():
+		return
+	if not voice_enabled or voice_player.playing or (frequency == Frequency.SMART and (
+			_clock < _next_voice or _clock < _voice_until.get(profile.skill_id, 0.0))):
+		voice_suppressed_count += 1
 		return
 	var stream := load(profile.audio_path) as AudioStream
 	if stream == null:
+		push_error("Missing awakening voice: %s" % profile.audio_path)
 		return
 	voice_player.stream = stream
 	voice_player.volume_db = profile.voice_volume_db
 	voice_player.play()
 	voice_play_count += 1
+	_next_voice = _clock + VOICE_GAP
+	_voice_until[profile.skill_id] = _clock + VOICE_REPEAT
 
 
 func _on_slot_finished(slot: AwakeningCutInSlot) -> void:
@@ -270,7 +266,7 @@ func _on_slot_finished(slot: AwakeningCutInSlot) -> void:
 	if active_slots.is_empty():
 		_hide_darken()
 	else:
-		_refresh_layouts()
+		refresh_active_layouts(true)
 
 
 func _show_darken() -> void:
@@ -284,6 +280,8 @@ func _hide_darken() -> void:
 func _tween_darken(alpha: float, duration: float) -> void:
 	if _darken_tween != null and _darken_tween.is_valid():
 		_darken_tween.kill()
+	if is_equal_approx(darken.color.a, alpha):
+		return
 	_darken_tween = create_tween()
 	_darken_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_darken_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

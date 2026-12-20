@@ -28,6 +28,8 @@ func _initialize() -> void:
 		push_error("AwakeningCutIn autoload is unavailable")
 		quit(2)
 		return
+	# Exercise overlapping requests without filtering repeats in the smart mode.
+	layer.frequency = AwakeningCutInManager.Frequency.EVERY
 	var first_ok := layer.request_cutin(profile)
 	await create_timer(0.12).timeout
 	var first_voice_ok := layer.voice_play_count == 1 and layer.active_slots.size() == 1
@@ -40,10 +42,5 @@ func _initialize() -> void:
 	print("AWAKENING_CUTIN data=%s first=%s voice=%s exclusive=%s pool=%s" % [
 		data_ok, first_ok, first_voice_ok, exclusivity_ok, pool_ok,
 	])
-	layer.voice_player.stop()
-	for slot: AwakeningCutInSlot in layer.slots:
-		slot.stop_immediately()
-	layer.pending_requests.clear()
-	layer.active_slots.clear()
-	await process_frame
+	await preload("res://tests/support/combat_teardown.gd").release(self)
 	quit(0 if passed else 2)

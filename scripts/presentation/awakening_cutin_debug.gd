@@ -17,8 +17,7 @@ var _scale_slider: HSlider
 var _offset_x_slider: HSlider
 var _offset_y_slider: HSlider
 var _slant_slider: HSlider
-var _panel_w_slider: HSlider
-var _panel_h_slider: HSlider
+var _panel_scale_slider: HSlider
 var _panel_alpha_slider: HSlider
 var _edge_fade_slider: HSlider
 var _grad_start_slider: HSlider
@@ -35,6 +34,7 @@ var _darken_slider: HSlider
 var _gradient_mode: OptionButton
 var _filter_mode: OptionButton
 var _voice_db_slider: HSlider
+var _voice_base_db := 0.0
 var _mute_voice: CheckBox
 var _static_mode: CheckBox
 var _voice_label: Label
@@ -48,6 +48,7 @@ func _ready() -> void:
 	_layer.name = "DebugCutInLayer"
 	# Keep below the debug toolbar CanvasLayer so controls stay visible/clickable.
 	_layer.layer = 40
+	_layer.frequency = AwakeningCutInManager.Frequency.EVERY
 	add_child(_layer)
 	_build_toolbar()
 	_status.text = "先点角色按钮。勾选常态显示=定格；可调框体尺寸/透明度/渐变/滤镜。"
@@ -59,27 +60,6 @@ func _build_backdrop() -> void:
 	bg.color = Color(0.14, 0.20, 0.27, 1.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	var safe := ColorRect.new()
-	safe.name = "CombatSafeHint"
-	safe.anchor_left = 0.25
-	safe.anchor_top = 0.22
-	safe.anchor_right = 0.75
-	safe.anchor_bottom = 0.78
-	safe.offset_left = 0.0
-	safe.offset_top = 0.0
-	safe.offset_right = 0.0
-	safe.offset_bottom = 0.0
-	safe.color = Color(0.18, 0.42, 0.28, 0.22)
-	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(safe)
-	var safe_label := Label.new()
-	safe_label.text = "中央战斗安全区示意（约勿长期遮死）"
-	safe_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	safe_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	safe_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	safe_label.add_theme_font_size_override("font_size", 18)
-	safe_label.modulate = Color(0.75, 0.95, 0.82, 0.85)
-	safe.add_child(safe_label)
 
 
 func _build_toolbar() -> void:
@@ -89,13 +69,14 @@ func _build_toolbar() -> void:
 	add_child(hud_layer)
 
 	var panel := PanelContainer.new()
-	panel.anchor_left = 0.0
+	# Keep the preview toolbar inside the combat-safe center, clear of both columns.
+	panel.anchor_left = 0.24
 	panel.anchor_top = 0.0
-	panel.anchor_right = 0.42
+	panel.anchor_right = 0.76
 	panel.anchor_bottom = 1.0
 	panel.offset_left = 10.0
 	panel.offset_top = 10.0
-	panel.offset_right = -6.0
+	panel.offset_right = -10.0
 	panel.offset_bottom = -10.0
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var style := StyleBoxFlat.new()
@@ -153,7 +134,7 @@ func _build_toolbar() -> void:
 	_add_button(audio_row, "盖伦语音", func() -> void: _play_voice_only(GAREN_ID))
 	_add_button(audio_row, "瑞兹语音", func() -> void: _play_voice_only(RYZE_ID))
 	_add_button(audio_row, "停语音", func() -> void: _stop_voice())
-	_voice_db_slider = _add_slider(audio_row, "语音 dB", -24.0, 6.0, 0.0)
+	_voice_db_slider = _add_slider(audio_row, "语音增益 dB", -24.0, 6.0, 0.0)
 	_voice_db_slider.value_changed.connect(func(_v: float) -> void: _sync_live_voice_volume())
 	_voice_label = Label.new()
 	_voice_label.add_theme_font_size_override("font_size", 11)
@@ -171,8 +152,7 @@ func _build_toolbar() -> void:
 
 	_section(root, "框体尺寸 / 背景压暗")
 	var frame := _grid_row(root)
-	_panel_w_slider = _add_slider(frame, "框宽倍率", 0.45, 1.35, CutInLook.PANEL_SCALE.x)
-	_panel_h_slider = _add_slider(frame, "框高倍率", 0.45, 1.35, CutInLook.PANEL_SCALE.y)
+	_panel_scale_slider = _add_slider(frame, "面板等比缩放", 0.45, 1.35, CutInLook.PANEL_SCALE.x)
 	_darken_slider = _add_slider(frame, "背景压暗α", 0.0, 0.85, CutInLook.DARKEN_ALPHA)
 
 	_section(root, "透明度 / 边缘渐隐 / 渐变α")
@@ -208,7 +188,7 @@ func _build_toolbar() -> void:
 
 	for slider: HSlider in [
 		_scale_slider, _offset_x_slider, _offset_y_slider, _slant_slider,
-		_panel_w_slider, _panel_h_slider, _panel_alpha_slider, _edge_fade_slider,
+		_panel_scale_slider, _panel_alpha_slider, _edge_fade_slider,
 		_grad_start_slider, _grad_end_slider, _filter_strength_slider, _vignette_slider,
 		_sat_slider, _contrast_slider, _brightness_slider, _theme_mix_slider,
 		_stripe_slider, _glow_slider, _darken_slider,
@@ -299,8 +279,7 @@ func _look_overrides_from_ui() -> Dictionary:
 
 
 func _reset_look_defaults() -> void:
-	_panel_w_slider.value = CutInLook.PANEL_SCALE.x
-	_panel_h_slider.value = CutInLook.PANEL_SCALE.y
+	_panel_scale_slider.value = CutInLook.PANEL_SCALE.x
 	_panel_alpha_slider.value = CutInLook.GLOBAL_ALPHA
 	_edge_fade_slider.value = CutInLook.EDGE_FADE
 	_grad_start_slider.value = CutInLook.GRADIENT_ALPHA_START
@@ -321,7 +300,7 @@ func _reset_look_defaults() -> void:
 	_offset_y_slider.value = CutInLook.PORTRAIT_OFFSET.y
 	_slant_slider.value = CutInLook.SLANT
 	_apply_tune_to_active()
-	_status.text = "已恢复 canonical look（AwakeningCutInLook）。"
+	_status.text = "已恢复配表构图和默认观感。"
 
 
 func _on_static_mode_toggled(pressed: bool) -> void:
@@ -372,6 +351,7 @@ func _play_ids(profile_ids: Array[StringName]) -> void:
 		_layer.request_cutin(tuned)
 		names.append(tuned.display_name)
 		if first_voice.is_empty() and not tuned.audio_path.is_empty():
+			_voice_base_db = CombatData.database().get_awakening_cutin_profile(tuned.id).voice_volume_db
 			first_voice = "%s（%s）" % [tuned.display_name, tuned.audio_path.get_file()]
 	await get_tree().create_timer(0.12).timeout
 	_apply_look_to_active_slots()
@@ -398,22 +378,27 @@ func _build_tuned_profiles(profile_ids: Array[StringName]) -> Array[AwakeningCut
 			_status.text = "缺少 profile：%s" % String(profile_id)
 			return []
 		var tuned := profile.duplicate(true) as AwakeningCutInProfileDefinition
+		# Mirror the second team in multi-profile samples. Keep source rows immutable.
+		if result.size() >= ceili(profile_ids.size() * 0.5):
+			tuned.faction = "enemy"
 		_write_sliders_into(tuned)
 		result.append(tuned)
 	return result
 
 
 func _write_sliders_into(profile: AwakeningCutInProfileDefinition) -> void:
-	profile.portrait_scale = float(_scale_slider.value)
-	profile.portrait_offset = Vector2(float(_offset_x_slider.value), float(_offset_y_slider.value))
+	# Apply offsets relative to the authored profile. Repeated drags are idempotent.
+	var source := CombatData.database().get_awakening_cutin_profile(profile.id)
+	profile.portrait_scale = source.portrait_scale * float(_scale_slider.value)
+	profile.portrait_offset = source.portrait_offset + Vector2(_offset_x_slider.value, _offset_y_slider.value)
 	profile.slant = float(_slant_slider.value)
-	profile.voice_volume_db = float(_voice_db_slider.value)
+	profile.voice_volume_db = source.voice_volume_db + float(_voice_db_slider.value)
 
 
 func _sync_panel_scale_and_darken() -> void:
-	_layer.debug_panel_scale = Vector2(float(_panel_w_slider.value), float(_panel_h_slider.value))
+	_layer.debug_panel_scale = Vector2.ONE * float(_panel_scale_slider.value)
 	_layer.debug_darken_alpha = float(_darken_slider.value)
-	if not _layer.active_slots.is_empty() and _layer.darken.color.a > 0.001:
+	if not _layer.active_slots.is_empty():
 		_layer.darken.color.a = float(_darken_slider.value)
 
 
@@ -449,12 +434,13 @@ func _play_voice_only(profile_id: StringName) -> void:
 	if stream == null:
 		_status.text = "语音加载失败：%s" % profile.audio_path
 		return
+	_voice_base_db = profile.voice_volume_db
 	_layer.voice_player.stream = stream
-	_layer.voice_player.volume_db = float(_voice_db_slider.value)
+	_layer.voice_player.volume_db = _voice_base_db + float(_voice_db_slider.value)
 	_layer.voice_player.play()
 	_layer.voice_play_count += 1
 	_refresh_voice_label()
-	_status.text = "只播语音：%s · %s · %.1f dB" % [profile.display_name, profile.audio_path.get_file(), float(_voice_db_slider.value)]
+	_status.text = "只播语音：%s · %s · %.1f dB" % [profile.display_name, profile.audio_path.get_file(), _layer.voice_player.volume_db]
 
 
 func _apply_tune_to_active(announce := true) -> void:
@@ -467,7 +453,7 @@ func _apply_tune_to_active(announce := true) -> void:
 			continue
 		_write_sliders_into(slot.current_profile)
 		slot.set_look_overrides(overrides)
-		slot.refresh_profile_visuals(slot.current_profile.faction == "enemy")
+		slot.refresh_profile_visuals()
 		count += 1
 	_sync_live_voice_volume()
 	if announce:
@@ -477,22 +463,14 @@ func _apply_tune_to_active(announce := true) -> void:
 func _apply_voice_output(muted: bool) -> void:
 	if _layer == null or _layer.voice_player == null:
 		return
-	if muted:
-		_layer.voice_player.volume_db = -80.0
-		if _layer.voice_player.playing:
-			_layer.voice_player.stop()
-	else:
-		_layer.voice_player.volume_db = float(_voice_db_slider.value)
-	_refresh_voice_label()
+	_layer.voice_enabled = not muted
+	_sync_live_voice_volume()
 
 
 func _sync_live_voice_volume() -> void:
 	if _layer == null or _layer.voice_player == null:
 		return
-	if _mute_voice.button_pressed:
-		_layer.voice_player.volume_db = -80.0
-	else:
-		_layer.voice_player.volume_db = float(_voice_db_slider.value)
+	_layer.voice_player.volume_db = _voice_base_db + float(_voice_db_slider.value)
 	_refresh_voice_label()
 
 
