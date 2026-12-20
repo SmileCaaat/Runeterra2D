@@ -32,17 +32,14 @@ func _init() -> void:
 		var model := instance.get_node_or_null("RyzeModel") as Node3D
 		var basic_preview := instance.get_node_or_null("CastVFXPreview/BasicProjectile") as AnimatedSprite3D
 		var q_preview := instance.get_node_or_null("CastVFXPreview/QProjectile") as AnimatedSprite3D
-		var w_preview := instance.get_node_or_null("CastVFXPreview/WEffect") as AnimatedSprite3D
 		var e_preview := instance.get_node_or_null("CastVFXPreview/EProjectile") as AnimatedSprite3D
-		var r_winddown_preview := instance.get_node_or_null("CastVFXPreview/RWinddown") as AnimatedSprite3D
-		var w_loop_preview := instance.get_node_or_null("CastVFXPreview/WLoop") as AnimatedSprite3D
 		var impact_preview := instance.get_node_or_null("CastVFXPreview/Impact") as AnimatedSprite3D
 		var t_buff := instance.get_node_or_null("TBuff") as AnimatedSprite3D
 		var shield := instance.get_node_or_null("Shield") as AnimatedSprite3D
 		var t_buff_flip := instance.get_node_or_null("TBuffFlip") as AnimatedSprite3D
 		var shield_flip := instance.get_node_or_null("ShieldFlip") as AnimatedSprite3D
 		var outline_highlight := instance.get_node_or_null("OutlineHighlight") as Node3D
-		valid = valid and model != null and outline_highlight != null and basic_preview != null and q_preview != null and w_preview != null and e_preview != null and r_winddown_preview != null and w_loop_preview != null and impact_preview != null
+		valid = valid and model != null and outline_highlight != null and basic_preview != null and q_preview != null and e_preview != null and impact_preview != null
 		var ryze_unshaded_material := false
 		var readability := instance.get_node_or_null("UnitReadability")
 		if model != null and readability != null and readability.has_method("_apply_toon_team_rim"):
@@ -70,8 +67,6 @@ func _init() -> void:
 			valid = valid and q_preview.flip_h and is_equal_approx(q_preview.offset.x, 126.5)
 			instance.call("_update_projectile_facing", q_preview, Vector3.RIGHT)
 			valid = valid and (not q_preview.flip_h) and is_equal_approx(q_preview.offset.x, -126.5)
-		valid = valid and is_equal_approx(r_winddown_preview.position.x, -1.1266189) and is_equal_approx(r_winddown_preview.position.y, 3.3852067) and is_equal_approx(r_winddown_preview.position.z, 0.0)
-		valid = valid and is_equal_approx(r_winddown_preview.scale.x, 1.2186399) and is_equal_approx(r_winddown_preview.scale.y, 1.1500558)
 		valid = valid and t_buff != null and t_buff.autoplay == "T_Buff" and t_buff.animation == &"T_Buff"
 		valid = valid and is_equal_approx(t_buff.position.x, -0.5198593) and is_equal_approx(t_buff.position.y, 5.23897) and is_equal_approx(t_buff.position.z, 1.8116592)
 		valid = valid and shield != null and is_equal_approx(shield.position.x, -0.04285323) and is_equal_approx(shield.position.y, 0.91)
@@ -165,4 +160,31 @@ func _init() -> void:
 			actor.call("apply_root", 0.5)
 			valid = valid and bool(actor.call("is_rooted"))
 			actor.free()
-	quit(0 if valid else 1)
+	call_deferred(&"_check_archive_anchors", valid)
+
+
+## W now binds the victim and cage in one emitter scene. R uses two metric
+## anchors instead of the former winddown sprite's pixel-space transform.
+func _check_archive_anchors(valid: bool) -> void:
+	var host := Node3D.new()
+	root.add_child(host)
+	current_scene = host
+	var actor := (load("res://scenes/units/ryze.tscn") as PackedScene).instantiate() as CharacterBody3D
+	var victim := (load("res://scenes/units/target_dummy.tscn") as PackedScene).instantiate() as CharacterBody3D
+	host.add_child(actor)
+	host.add_child(victim)
+	actor.position = Vector3(-2, 0, 1)
+	victim.position = Vector3(1, 0, -1)
+	var w := actor.call("_play_archive_w", victim, 0.3, 1.0) as Node3D
+	var r := actor.call("_play_archive_r", actor.position, victim.position, 0.9) as Node3D
+	var cage_ok: bool = w != null and w.get("runtime_target") == victim and w.get("_cage") != null
+	cage_ok = cage_ok and is_equal_approx(w.get("root_time"), 1.0)
+	cage_ok = cage_ok and w.get_node("Target").global_position.is_equal_approx(victim.position + Vector3.UP * 0.02)
+	var warp_ok: bool = r != null and r.get_node("Start").global_position.is_equal_approx(actor.position + Vector3.UP * 0.02)
+	warp_ok = warp_ok and r.get_node("End").global_position.is_equal_approx(victim.position + Vector3.UP * 0.02)
+	warp_ok = warp_ok and r.get_node("End").global_basis.get_scale().is_equal_approx(Vector3.ONE)
+	warp_ok = warp_ok and r.get_node("End").global_basis.y.is_equal_approx(actor.position.direction_to(victim.position))
+	print("RYZE_ARCHIVE cage=%s warp=%s construction=%s" % [cage_ok, warp_ok, valid])
+	host.queue_free()
+	await process_frame
+	quit(0 if valid and cage_ok and warp_ok else 1)

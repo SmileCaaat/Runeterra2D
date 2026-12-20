@@ -20,30 +20,42 @@ func _initialize() -> void:
 	battlemage.disengage_distance = 1.5
 	battlemage.aoe_min_targets = 2
 	var ryze_ctx := _context(target, battlemage, 12.0)
+	ryze_ctx.target_position = Vector3.RIGHT * ryze_ctx.target_distance
+	ryze_ctx.database = CombatData.database()
+	ryze_ctx.extras[&"arcane_stacks"] = 0
+	ryze_ctx.move_speed = ryze_ctx.database.get_unit(&"ryze").move_speed
 	ryze_ctx.r_ready = true
 	ryze_ctx.t_ready = true
 	ryze_ctx.q_ready = true
 	ryze_ctx.w_ready = true
+	ryze_ctx.control_available = true
+	ryze_ctx.control_range = ryze_ctx.cast_range
 	ryze_ctx.e_ready = true
 	ryze_ctx.extras[&"warp_range"] = 25.0
 	ryze_ctx.extras[&"engage_destination"] = Vector3(7.0, 0.0, 0.0)
 	ryze_ctx.extras[&"escape_destination"] = Vector3(-7.0, 0.0, 0.0)
 	var ryze_brain := HeroBrain.new()
 	ryze_brain.configure(BattlemageZoneEvaluator.new(), RyzeAIKit.new())
+	ryze_ctx.archetype_evaluator = ryze_brain.archetype_evaluator
 	var distant := ryze_brain.think(ryze_ctx)
 	var distant_ok := distant.action_id != &"skill_t" and _has(ryze_brain.last_candidates, &"ryze_r_engage")
+	var distant_metrics: Dictionary = ryze_ctx.outcome_evaluations.get(&"ryze_r_engage", {})
+	distant_ok = distant_ok and absf(float(distant_metrics.get(&"warp_state_value", INF))) <= 100.0 \
+		and absf(float(distant_metrics.get(&"baseline_state_value", INF))) <= 100.0
 	var warp_slot_ok := false
 	for candidate: HeroAIDecision in ryze_brain.last_candidates:
 		if candidate.action_id == &"ryze_r_engage":
 			warp_slot_ok = candidate.skill_slot == &"r"
 			break
 	ryze_ctx.target_distance = 1.2
+	ryze_ctx.target_position = Vector3.RIGHT * ryze_ctx.target_distance
 	ryze_ctx.target_closing_speed = 3.0
 	ryze_ctx.now_seconds = 1.0
 	ryze_brain.clear_intent()
 	ryze_brain.think(ryze_ctx)
 	var close_ok := _has(ryze_brain.last_candidates, &"skill_w") and _has(ryze_brain.last_candidates, &"retreat")
 	ryze_ctx.target_distance = 4.0
+	ryze_ctx.target_position = Vector3.RIGHT * ryze_ctx.target_distance
 	ryze_ctx.now_seconds = 2.0
 	ryze_brain.clear_intent()
 	var ideal := ryze_brain.think(ryze_ctx)
@@ -129,6 +141,7 @@ func _initialize() -> void:
 	var e_w_ok := during_e.action_id == &"skill_w" and not _has(e_brain.last_candidates, &"skill_r")
 
 	var dive_ctx := _context(target, battlemage, 1.2)
+	dive_ctx.move_speed = ryze_ctx.move_speed
 	dive_ctx.self_position = Vector3.ZERO
 	dive_ctx.target_position = Vector3(1.2, 0.0, 0.0)
 	dive_ctx.target_closing_speed = 4.0

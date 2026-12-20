@@ -1,6 +1,7 @@
 extends SceneTree
 
 const SKILL_LIBRARY := "res://assets/vfx/ryze_skills/ryze_skill_vfx_frames.tres"
+const RYZE := preload("res://scripts/characters/ryze_actor.gd")
 
 
 func _initialize() -> void:
@@ -8,6 +9,7 @@ func _initialize() -> void:
 	var skill_ok := skill_frames != null and skill_frames.get_animation_names().size() == 9
 	for animation_name: StringName in [&"projectile", &"Ryze_Shield", &"Spell1_Q", &"Spell2_W", &"Spell3_E", &"Spell4_R_winddown", &"T_Buff", &"W_loop", &"impact"]:
 		skill_ok = skill_ok and skill_frames.has_animation(animation_name)
+		skill_ok = skill_ok and _source_geometry(skill_frames, animation_name)
 	skill_ok = skill_ok and skill_frames.get_frame_count(&"projectile") == 12
 	skill_ok = skill_ok and skill_frames.get_frame_count(&"Ryze_Shield") == 32
 	skill_ok = skill_ok and skill_frames.get_animation_loop(&"W_loop") and skill_frames.get_animation_loop(&"Ryze_Shield")
@@ -28,6 +30,26 @@ func _initialize() -> void:
 			skill_frames.get_animation_loop(&"Ryze_Shield"),
 		])
 	quit(0 if skill_ok and shield_material_ok and audio_ok and portrait_ok and icon_ok else 1)
+
+
+## Compare the packed metadata with the source PNG's IHDR in the authoring
+## project. The runtime must never depend on raw image files existing in a PCK.
+func _source_geometry(library: SpriteFrames, animation: StringName) -> bool:
+	var frame := library.get_frame_texture(animation, 0) as AtlasTexture
+	if frame == null or frame.atlas == null:
+		return false
+	var atlas_path := frame.atlas.resource_path
+	var header := FileAccess.open(atlas_path, FileAccess.READ)
+	if header == null or header.get_buffer(8).hex_encode() != "89504e470d0a1a0a":
+		return false
+	header.big_endian = true
+	header.seek(16)
+	var width := header.get_32()
+	var height := header.get_32()
+	if RYZE._atlas_source_size(atlas_path) != Vector2(width, height):
+		push_error("Atlas source size differs from the packed metadata for %s" % animation)
+		return false
+	return true
 
 
 func _frame_total(library: SpriteFrames) -> int:

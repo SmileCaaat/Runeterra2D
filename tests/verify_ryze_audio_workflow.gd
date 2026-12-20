@@ -35,7 +35,16 @@ func _run() -> void:
 				failures.append("profile:%s type=%s stream=%s" % [profile_id, profile.asset_type if profile != null else "null", stream != null])
 			passed = passed and valid_profile
 		for event_id: StringName in controller.SFX_VARIANTS:
+			# The mixer throttles by wall clock, not by playback state.
+			var group := controller._audio_mix_group(event_id)
+			if not group.is_empty():
+				var next_play := int(controller._audio_group_next_usec.get(group, 0))
+				while Time.get_ticks_usec() < next_play:
+					await process_frame
 			var played := controller.play_sfx_event(event_id, actor.global_position)
+			if played and not group.is_empty() and controller.play_sfx_event(event_id, actor.global_position):
+				failures.append("missing throttle:%s" % event_id)
+				passed = false
 			if not played:
 				failures.append("event:%s" % event_id)
 			passed = played and passed

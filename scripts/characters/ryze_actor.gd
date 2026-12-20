@@ -85,12 +85,13 @@ var ai_archetype: Resource
 var ai_brain: HeroBrain
 var ai_decision: HeroAIDecision
 var ai_decision_timer := 0.0
+var _ai_time := 0.0
 var last_consumed_decision_generation := -1
 var ai_recent_damage_accumulator := 0.0
 var ai_recent_damage_hold_timer := 0.0
 @export var ai_debug := false
-var arena_min := Vector2(-14.5, -3.4)
-var arena_max := Vector2(14.5, 3.4)
+var arena_min: Vector2
+var arena_max: Vector2
 var super_armor_timer: float:
 	get: return skill_controller.super_armor_timer
 	set(value): skill_controller.super_armor_timer = value
@@ -165,8 +166,9 @@ func _ready() -> void:
 			process_mode = Node.PROCESS_MODE_DISABLED
 			return
 	bind_hero_instance(database, definition)
-	_bind_ai_profile()
-	_bind_playable_bounds()
+	if not _bind_ai_profile() or not _bind_playable_bounds():
+		process_mode = Node.PROCESS_MODE_DISABLED
+		return
 	max_health = definition.max_health
 	current_health = max_health
 	armor = definition.armor
@@ -242,18 +244,29 @@ func _vfx_atlas_region_scale(sprite: AnimatedSprite3D) -> Vector2:
 		return Vector2.ZERO
 	if _vfx_atlas_scale_cache.has(source_path):
 		return _vfx_atlas_scale_cache[source_path] as Vector2
-	var source_image := Image.new()
-	var image_error := source_image.load(ProjectSettings.globalize_path(source_path))
-	if image_error != OK:
-		push_error("Ryze VFX source atlas could not be read: %s (%s)" % [source_path, error_string(image_error)])
-		return Vector2.ZERO
-	var source_size := Vector2(source_image.get_width(), source_image.get_height())
+	var source_size := _atlas_source_size(source_path)
 	if source_size.x <= 0.0 or source_size.y <= 0.0:
-		push_error("Ryze VFX source atlas has no dimensions: %s" % source_path)
+		push_error("Missing or invalid Ryze spritesheet.json dimensions for %s" % source_path)
 		return Vector2.ZERO
 	var region_scale := Vector2(frame_texture.atlas.get_width(), frame_texture.atlas.get_height()) / source_size
 	_vfx_atlas_scale_cache[source_path] = region_scale
 	return region_scale
+
+
+## PCK exports contain the imported texture, not its authoring PNG. Both
+## supported sheet schemas store the original full atlas size independently
+## of per-frame canvas dimensions and the authored originPixel anchor.
+static func _atlas_source_size(source_path: String) -> Vector2:
+	var file := FileAccess.open(source_path.get_base_dir().path_join("spritesheet.json"), FileAccess.READ)
+	if file == null:
+		return Vector2.ZERO
+	var sheet: Variant = JSON.parse_string(file.get_as_text())
+	if not sheet is Dictionary:
+		return Vector2.ZERO
+	if sheet.get("format") == "fixed-grid":
+		return Vector2(sheet.get("width", 0), sheet.get("height", 0))
+	var size: Dictionary = sheet.get("meta", {}).get("size", {})
+	return Vector2(size.get("w", 0), size.get("h", 0))
 
 
 func _bind_self_vfx_anchors() -> void:
@@ -320,6 +333,7 @@ func _sync_self_vfx_node(plus_x: AnimatedSprite3D, flip_x: AnimatedSprite3D, ani
 
 
 func _physics_process(delta: float) -> void:
+	_ai_time += delta
 	ai_recent_damage_hold_timer = maxf(0.0, ai_recent_damage_hold_timer - delta)
 	if ai_recent_damage_hold_timer <= 0.0:
 		ai_recent_damage_accumulator = 0.0
@@ -347,22 +361,6 @@ func _physics_process(delta: float) -> void:
 		_apply_player_movement(rooted)
 		return
 	if target == null:
-		return
-	if silence_timer > 0.0:
-		var silence_offset := target.global_position - global_position
-		silence_offset.y = 0.0
-		var silence_distance := silence_offset.length()
-		_face(silence_offset)
-		if silence_distance > _cast_range():
-			if rooted:
-				velocity = Vector3.ZERO
-			else:
-				velocity = silence_offset.normalized() * _move_speed()
-				character_model.call(&"play_semantic", &"run")
-			move_and_slide()
-		else:
-			velocity = Vector3.ZERO
-			_basic_attack(target)
 		return
 	var to_target := target.global_position - global_position
 	to_target.y = 0.0
@@ -488,12 +486,12 @@ func _build_ai_context() -> HeroAIContext:
 	ctx.archetype = ai_archetype as AIArchetypeDefinition
 	ctx.archetype_evaluator = ai_brain.archetype_evaluator if ai_brain != null else null
 	ctx.profile = ai_profile as AIProfileDefinition
-	ctx.now_seconds = float(Time.get_ticks_msec()) / 1000.0
+	ctx.now_seconds = _ai_time
 	ctx.delta = get_physics_process_delta_time()
 	ctx.self_position = global_position
 	ctx.self_health_ratio = get_health_ratio()
 	ctx.cast_range = _cast_range()
-	ctx.attack_range = ctx.cast_range
+	ctx.attack_range = _basic_attack_range()
 	ctx.output_range = ctx.cast_range
 	ctx.control_range = ctx.cast_range
 	ctx.preferred_distance = _preferred_distance()
@@ -676,7 +674,7 @@ func can_execute_action(request: HeroActionRequest) -> bool:
 		return false
 	var distance := _current_target_distance()
 	match action:
-		&"basic_attack": return distance <= _cast_range()
+		&"basic_attack": return distance <= _basic_attack_range()
 		&"skill_q": return cooldowns[&"q"] <= 0.0 and distance <= _cast_range()
 		&"skill_w": return cooldowns[&"w"] <= 0.0 and distance <= _cast_range()
 		&"skill_e": return cooldowns[&"e"] <= 0.0 and distance <= _cast_range()
@@ -772,15 +770,20 @@ func _execute_ai_decision(decision: HeroAIDecision) -> void:
 				velocity = direction.normalized() * _move_speed()
 				character_model.call(&"play_semantic", &"run")
 			&"retreat":
-				var direction := global_position - target.global_position
+				var direction := decision.destination - global_position
 				direction.y = 0.0
-				velocity = direction.normalized() * _move_speed()
+				if not decision.has_destination or direction.length_squared() < 0.0001:
+					velocity = Vector3.ZERO
+					_invalidate_ai_decision("retreat endpoint reached")
+					return
+				velocity = direction.normalized() * minf(_move_speed(), direction.length() / get_physics_process_delta_time())
 				_face(velocity)
 				character_model.call(&"play_semantic", &"run")
 			&"hold":
 				velocity = Vector3.ZERO
 				character_model.call(&"play_semantic", &"idle")
 		move_and_slide()
+		global_position = _clamp_to_arena(global_position)
 		return
 	_try_consume_ai_one_shot(decision)
 
@@ -930,6 +933,7 @@ func _die() -> void:
 	if is_dead:
 		return
 	_invalidate_ai_decision("death")
+	skill_controller.reset_on_death()
 	is_dead = true
 	current_health = 0.0
 	enabled = false
@@ -942,6 +946,7 @@ func _die() -> void:
 
 func revive_for_training() -> void:
 	_invalidate_ai_decision("revive")
+	skill_controller.reset_for_training()
 	is_dead = false
 	enabled = true
 	current_health = max_health
@@ -1017,10 +1022,8 @@ func _spawn_archive_vfx(scene: PackedScene, settings: Dictionary, lifetime: floa
 		return null
 	host.add_child(effect)
 	effect.call("play")
-	get_tree().create_timer(maxf(lifetime, 0.1)).timeout.connect(func() -> void:
-		if is_instance_valid(effect):
-			effect.queue_free()
-	)
+	# A bound method disconnects automatically if a roster reset frees the effect.
+	get_tree().create_timer(maxf(lifetime, 0.1)).timeout.connect(effect.queue_free)
 	return effect
 
 
@@ -1065,11 +1068,12 @@ func _play_archive_e(start: Vector3, victim: CharacterBody3D, destination: Vecto
 	return _spawn_archive_vfx(ARCHIVE_E_VFX, settings, flight_time + 2.0)
 
 
-## Adds Start_Ally and End_Ally presentation alongside the existing R effects.
+## Raise the portal planes just above the floor to avoid coplanar depth
+## stripes. Actual teleport coordinates remain owned by the skill controller.
 func _play_archive_r(start: Vector3, destination: Vector3, channel_duration: float) -> Node3D:
 	var settings := {
-		&"start_pos": start,
-		&"end_pos": destination,
+		&"start_pos": start + Vector3.UP * 0.02,
+		&"end_pos": destination + Vector3.UP * 0.02,
 		&"channel_time": maxf(channel_duration, 0.0),
 	}
 	return _spawn_archive_vfx(ARCHIVE_R_VFX, settings, channel_duration + 5.0)
@@ -1418,6 +1422,8 @@ func _refresh_target() -> void:
 		and preferred.is_in_group(&"hero_actor")
 	):
 		should_switch = true
+	if not should_switch and ai_brain != null and preferred != target and action_lock <= 0.0:
+		should_switch = ai_brain.should_retarget(self, target, preferred, _cast_range(), _move_speed())
 	if should_switch:
 		if is_instance_valid(target):
 			_set_target_outline(target, false)
@@ -1462,29 +1468,40 @@ func _configure_team_groups() -> void:
 		readability.call("refresh_team_visuals")
 
 
-func _bind_ai_profile() -> void:
-	if database == null or definition == null:
-		return
+func _bind_ai_profile() -> bool:
 	ai_profile = database.get_ai_profile(definition.ai_profile_id)
 	if ai_profile == null:
-		return
+		push_error("Ryze requires AI profile %s for arena bounds" % definition.ai_profile_id)
+		return false
 	arena_min = ai_profile.arena_min
 	arena_max = ai_profile.arena_max
 	ai_archetype = database.get_ai_archetype(ai_profile.archetype_id)
+	return true
 
 
-func _bind_playable_bounds() -> void:
+## Standalone actor previews use their profile. In battle only the playable
+## deck constrains warps, never the AABB of the surrounding decorative GLB.
+func _bind_playable_bounds() -> bool:
 	var ground := _find_ground_mesh()
 	if ground == null:
-		return
+		if get_tree().current_scene != null and get_tree().current_scene.has_node("World/Ground"):
+			push_error("Ryze requires GroundMesh in the battle arena")
+			return false
+		return true
+	var configured_inset: Variant = database.get_rule(&"ryze.arena.ground_inset")
+	if configured_inset == null or float(configured_inset) < 0.0:
+		push_error("Ryze requires a nonnegative ryze.arena.ground_inset")
+		return false
 	var aabb := ground.global_transform * ground.get_aabb()
-	var inset := _rulef(&"ryze.arena.ground_inset", 0.6)
+	var inset := float(configured_inset)
 	var ground_min := Vector2(aabb.position.x + inset, aabb.position.z + inset)
 	var ground_max := Vector2(aabb.position.x + aabb.size.x - inset, aabb.position.z + aabb.size.z - inset)
-	if ground_min.x >= ground_max.x or ground_min.y >= ground_max.y:
-		return
 	arena_min = Vector2(maxf(arena_min.x, ground_min.x), maxf(arena_min.y, ground_min.y))
 	arena_max = Vector2(minf(arena_max.x, ground_max.x), minf(arena_max.y, ground_max.y))
+	if arena_min.x >= arena_max.x or arena_min.y >= arena_max.y:
+		push_error("Ryze arena profile and inset ground have no playable intersection")
+		return false
+	return true
 
 
 func _find_ground_mesh() -> MeshInstance3D:

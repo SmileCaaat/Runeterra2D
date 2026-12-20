@@ -16,9 +16,13 @@ var action_lock := 0.0
 var super_armor_timer := 0.0
 var r_landing_resolving := false
 var r_landing_zapped: Dictionary = {}
+var _cast_generation := 0
+var _warp_previous_speed := 0.0
 var _audio_rng := RandomNumberGenerator.new()
 var _audio_pool_warned := false
 var _audio_pool_cursor := 0
+var _audio_group_next_usec: Dictionary = {}
+var _audio_player_started_usec: Dictionary = {}
 
 const SFX_VARIANTS := {
 	&"basic_cast": [&"ryze_sfx_508059159", &"ryze_sfx_583405397", &"ryze_sfx_636679285"],
@@ -38,14 +42,14 @@ const SFX_VARIANTS := {
 	&"e_launch": [&"ryze_sfx_146645905"],
 	&"e_hit": [&"ryze_sfx_44257254"],
 	&"e_bounce": [&"ryze_sfx_174634598", &"ryze_sfx_253034213", &"ryze_sfx_441324822", &"ryze_sfx_653486487", &"ryze_sfx_856983843", &"ryze_sfx_1061578956"],
-	&"r_channel_start": [&"ryze_sfx_445978756"],
-	&"r_channel_end": [&"ryze_sfx_667463565"],
-	&"r_end": [&"ryze_sfx_997315019"],
-	&"r_interrupted": [&"ryze_sfx_759742334"],
 	&"r_teleport": [&"ryze_sfx_151293173"],
-	&"passive_activate": [&"ryze_sfx_867198068"],
-	&"passive_cast": [&"ryze_sfx_361444952", &"ryze_sfx_551419972", &"ryze_sfx_579818575"],
 }
+const AUDIO_GROUP_MIN_INTERVAL_SEC := {
+	&"cast": 0.12,
+	&"launch": 0.10,
+	&"impact": 0.085,
+}
+const MAX_CONCURRENT_SFX := 3
 
 
 func _ready() -> void:
@@ -73,14 +77,34 @@ func play_sfx_event(event_id: StringName, world_position: Vector3) -> bool:
 	if players.is_empty():
 		push_error("Ryze Audio/SFXPool has no AudioStreamPlayer3D anchors")
 		return false
+	var now_usec: int = Time.get_ticks_usec()
+	var mix_group := _audio_mix_group(event_id)
+	if not mix_group.is_empty() and now_usec < int(_audio_group_next_usec.get(mix_group, 0)):
+		return false
 	var player: AudioStreamPlayer3D
+	var oldest_active: AudioStreamPlayer3D
+	var oldest_start_usec := now_usec + 1
+	var active_count := 0
 	for offset: int in players.size():
 		var index := (_audio_pool_cursor + offset) % players.size()
-		if not players[index].playing:
-			player = players[index]
-			_audio_pool_cursor = (index + 1) % players.size()
-			break
-	if player == null:
+		var candidate := players[index]
+		if candidate.playing:
+			active_count += 1
+			var started_usec := int(_audio_player_started_usec.get(candidate.get_instance_id(), 0))
+			if started_usec < oldest_start_usec:
+				oldest_start_usec = started_usec
+				oldest_active = candidate
+		elif player == null:
+			player = candidate
+	if active_count >= MAX_CONCURRENT_SFX:
+		if event_id != &"r_teleport":
+			return false
+		player = oldest_active
+		if player != null:
+			player.stop()
+	if player != null:
+		_audio_pool_cursor = (players.find(player) + 1) % players.size()
+	else:
 		return false
 	var profile_id := StringName(variants[_audio_rng.randi_range(0, variants.size() - 1)])
 	var actor_database: CombatDatabase = actor.get("database") as CombatDatabase
@@ -91,7 +115,24 @@ func play_sfx_event(event_id: StringName, world_position: Vector3) -> bool:
 	player.global_position = world_position
 	player.pitch_scale = _audio_rng.randf_range(profile.pitch_min, profile.pitch_max)
 	player.play()
+	_audio_player_started_usec[player.get_instance_id()] = now_usec
+	if not mix_group.is_empty():
+		_audio_group_next_usec[mix_group] = now_usec + int(float(AUDIO_GROUP_MIN_INTERVAL_SEC[mix_group]) * 1000000.0)
 	return true
+
+
+## Groups near-simultaneous Ryze cues so one action cannot stack several layers
+## of cast, launch, or impact audio into an indistinct burst.
+func _audio_mix_group(event_id: StringName) -> StringName:
+	if event_id == &"r_teleport":
+		return &""
+	if [&"basic_cast", &"q_cast", &"w_cast", &"e_cast"].has(event_id):
+		return &"cast"
+	if [&"basic_launch", &"q_missile_cast", &"q_launch", &"e_launch"].has(event_id):
+		return &"launch"
+	if [&"basic_hit", &"q_hit", &"q_empowered_hit", &"w_hit", &"w_empowered_hit", &"w_buff_deactivate", &"e_hit", &"e_bounce"].has(event_id):
+		return &"impact"
+	return &""
 
 
 func _actor() -> Variant:
@@ -115,12 +156,20 @@ func tick_action_lock(delta: float) -> void:
 	action_lock = maxf(0.0, action_lock - delta)
 
 
+## Releasing a slot or reviving the training actor must not let an earlier
+## channel teleport the new actor, grant a buff or unlock a later action.
 func reset_on_death() -> void:
+	_cast_generation += 1
+	if _warp_previous_speed > 0.0:
+		_actor().character_model.call(&"set_animation_speed", _warp_previous_speed)
+		_warp_previous_speed = 0.0
 	action_lock = 0.0
 	super_armor_timer = 0.0
 
 
+## Clear combat state for a fresh training spawn, retaining the authored resources.
 func reset_for_training() -> void:
+	reset_on_death()
 	for key: StringName in cooldowns:
 		cooldowns[key] = 0.0
 	arcane_stacks = 0
@@ -130,8 +179,6 @@ func reset_for_training() -> void:
 	desperate_timer = 0.0
 	attack_index = 0
 	attack_timer = 0.0
-	action_lock = 0.0
-	super_armor_timer = 0.0
 
 
 ## Cast events remain measured in authored seconds even when Supercharge speeds
@@ -143,6 +190,7 @@ func play_action_to_end(animation: StringName, cast_event_seconds: float, event:
 	var controller_ref: WeakRef = weakref(self)
 	var actor_ref: WeakRef = weakref(actor)
 	var model_ref: WeakRef = weakref(model)
+	var generation := _cast_generation
 	var scene_tree: SceneTree = get_tree()
 	action_lock = INF
 	var supercharged: bool = is_supercharged() and is_supercharge_cast_animation(animation)
@@ -161,6 +209,8 @@ func play_action_to_end(animation: StringName, cast_event_seconds: float, event:
 		if live_controller == null or live_actor == null or live_model == null:
 			return
 		if live_controller.is_queued_for_deletion() or live_actor.is_queued_for_deletion() or live_model.is_queued_for_deletion():
+			return
+		if generation != _cast_generation or live_actor.is_dead:
 			return
 		if StringName(live_model.get(&"current_animation")) != animation or not bool(live_model.call(&"is_playing")):
 			break
@@ -280,6 +330,8 @@ func cast_e(victim: CharacterBody3D) -> void:
 	)
 
 
+## A physics timer owns the channel and the unlock. A parallel countdown
+## would allow an action between the last physics tick and the buff callback.
 func cast_desperate_power() -> void:
 	var actor: Variant = _actor()
 	if cooldowns[&"t"] > 0.0:
@@ -287,17 +339,20 @@ func cast_desperate_power() -> void:
 	cooldowns[&"t"] = actor._skill_cooldown(&"ryze_desperate_power", 50.0)
 	actor.character_model.call(&"play_semantic", &"taunt")
 	var channel: float = actor._rulef(&"ryze.t.channel_duration", 0.8)
-	action_lock = channel
+	var generation := _cast_generation
+	action_lock = INF
 	super_armor_timer = channel
 	_request_awakening_cutin(&"ryze_desperate_power")
-	await get_tree().create_timer(channel).timeout
+	await get_tree().create_timer(channel, false, true).timeout
+	if generation != _cast_generation or not is_instance_valid(actor) or actor.is_queued_for_deletion() or actor.is_dead:
+		return
 	desperate_timer = desperate_duration()
 	actor._sync_t_buff_presentation()
 	if actor._rulei(&"ryze.t.grant_supercharge", 1) != 0:
 		grant_supercharge()
 	else:
 		add_arcane_stack(false)
-	play_sfx_event(&"passive_cast", actor.global_position)
+	action_lock = 0.0
 
 
 func _request_awakening_cutin(skill_id: StringName) -> void:
@@ -309,8 +364,8 @@ func _request_awakening_cutin(skill_id: StringName) -> void:
 	manager.call("request_skill", skill_id, {"source": _actor()})
 
 
-## Realm Warp keeps the authored channel, ally collection, landing effects and
-## winddown behavior; only the owner of its mutable cast state changes.
+## Hold the action gate until landing, then transfer it to the winddown.
+## The actor must not pick a chase direction at the old position in between.
 func cast_realm_warp(destination: Vector3) -> void:
 	var actor: Variant = _actor()
 	if cooldowns[&"r"] > 0.0:
@@ -323,10 +378,14 @@ func cast_realm_warp(destination: Vector3) -> void:
 	visual_planar.y = 0.0
 	visual_destination = visual_origin + visual_planar.limit_length(actor._warp_range())
 	actor._play_archive_r(visual_origin, visual_destination, channel)
-	var previous_animation_speed := _play_realm_warp_windup(channel)
-	action_lock = channel
-	await get_tree().create_timer(channel).timeout
-	actor.character_model.call(&"set_animation_speed", previous_animation_speed)
+	var generation := _cast_generation
+	_warp_previous_speed = _play_realm_warp_windup(channel)
+	action_lock = INF
+	await get_tree().create_timer(channel, false, true).timeout
+	if generation != _cast_generation or not is_instance_valid(actor) or actor.is_queued_for_deletion() or actor.is_dead:
+		return
+	actor.character_model.call(&"set_animation_speed", _warp_previous_speed)
+	_warp_previous_speed = 0.0
 	var origin: Vector3 = actor.global_position
 	var planar: Vector3 = actor._clamp_to_arena(destination) - origin
 	planar.y = 0.0
@@ -334,6 +393,7 @@ func cast_realm_warp(destination: Vector3) -> void:
 	var ally_radius: float = actor._skill_radius(&"ryze_realm_warp", 5.5)
 	var allies := _collect_warp_allies(ally_radius)
 	_teleport_actor(actor, origin + delta)
+	play_sfx_event(&"r_teleport", actor.global_position)
 	for ally: CharacterBody3D in allies:
 		_teleport_actor(ally, ally.global_position + delta)
 	actor.character_model.call(&"play_semantic", &"spell4_winddown")
@@ -410,8 +470,6 @@ func grant_supercharge() -> void:
 	supercharged_casts = actor._rulei(&"ryze.supercharge.max_casts", 5)
 	supercharged_timer = actor._rulef(&"ryze.supercharge.duration", 2.5)
 	arcane_stacks = 0
-	play_sfx_event(&"passive_activate", actor.global_position)
-	play_sfx_event(&"passive_cast", actor.global_position)
 
 
 func add_arcane_stack(consumes_supercharge: bool) -> void:

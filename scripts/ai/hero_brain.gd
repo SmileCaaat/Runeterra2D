@@ -21,6 +21,24 @@ func configure(archetype_impl: AIArchetypeEvaluator, kit_impl: HeroKitEvaluator,
 		emergency_switch_margin = float(database.get_rule(&"ai.intent.emergency_switch_margin", 20.0))
 
 
+## Both candidates have already passed the actor's hostility and liveness checks.
+## Keep an in-range opponent. Break a long chase only for a reachable hero
+## when the distance saved exceeds a full commitment window of movement.
+func should_retarget(actor: HeroInstance, current: CharacterBody3D, nearest: CharacterBody3D,
+		reach: float, speed: float) -> bool:
+	if actor.is_player_controlled() or current == nearest or not is_instance_valid(current) or not is_instance_valid(nearest):
+		return false
+	if not current.is_in_group(&"hero_actor") or not nearest.is_in_group(&"hero_actor"):
+		return false
+	var old_offset := current.global_position - actor.global_position
+	var new_offset := nearest.global_position - actor.global_position
+	var old_range := Vector2(old_offset.x, old_offset.z).length()
+	var new_range := Vector2(new_offset.x, new_offset.z).length()
+	return old_range > reach and new_range <= reach and old_range - new_range > speed * minimum_commit_seconds
+
+
+## Rank the current frame's legal actions, then apply commitment only while
+## the old intent still has a viable candidate for this target.
 func think(ctx: HeroAIContext) -> HeroAIDecision:
 	var candidates: Array[HeroAIDecision] = []
 	if archetype_evaluator != null:

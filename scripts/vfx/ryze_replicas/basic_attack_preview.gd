@@ -250,6 +250,7 @@ func _dark_flash() -> Dictionary:
 		"name": "dark_flash",
 		"texture": TEX + "ryze_base_q_circle_01.png",
 		"blend": 1, "orient": 0, "single": true, "burst": 1,
+		"alpha_from_luminance": true,
 		"life": 0.3, "scale": Vector3(100, 100, 0),
 		"birth_color": Color(0.106, 0.098, 0.259, 1),
 		"color_keys": _ck([0.0, 1.0], [Color(1, 1, 1, 1), Color(1, 1, 1, 0)]),

@@ -135,7 +135,9 @@ func _weighted_state_value(ctx: HeroAIContext, features: Dictionary) -> float:
 		total_weight += weight
 		var value_sign := -1.0 if feature == &"threat" else 1.0
 		value += float(features.get(feature, 0.0)) * weight * value_sign
-	return value / maxf(total_weight, 0.001) * 100.0
+	# Features, commitment and cooldown costs already use 0..100 points.
+	# Scaling only the benefit again would make a marginal warp beat any walk.
+	return value / maxf(total_weight, 0.001)
 
 
 func _weights(ctx: HeroAIContext) -> Dictionary:

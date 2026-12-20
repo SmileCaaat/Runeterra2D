@@ -45,14 +45,15 @@ var ai_archetype: Resource
 var ai_brain: HeroBrain
 var ai_decision: HeroAIDecision
 var ai_decision_timer := 0.0
+var _ai_time := 0.0
 var last_consumed_decision_generation := -1
 var ai_recent_damage_accumulator := 0.0
 var ai_recent_damage_hold_timer := 0.0
 @export var ai_debug := false
 var attack_hit_range := 1.95
 var breaker_hit_range := 2.5
-var arena_min := Vector2(-14.5, -4.3)
-var arena_max := Vector2(14.5, 4.3)
+var arena_min: Vector2
+var arena_max: Vector2
 var external_move_speed_modifiers: Dictionary = {}
 var attack_pitches: Array[float] = [1.08, 1.0, 0.88]
 var breaker_lunge_pending := false
@@ -98,6 +99,7 @@ func get_skill_cooldown_state(slot: StringName) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
+	_ai_time += delta
 	ai_recent_damage_hold_timer = maxf(0.0, ai_recent_damage_hold_timer - delta)
 	if ai_recent_damage_hold_timer <= 0.0:
 		ai_recent_damage_accumulator = 0.0
@@ -393,7 +395,7 @@ func _build_ai_context() -> HeroAIContext:
 	ctx.database = combat_database
 	ctx.archetype = ai_archetype as AIArchetypeDefinition
 	ctx.profile = fighter_ai
-	ctx.now_seconds = float(Time.get_ticks_msec()) / 1000.0
+	ctx.now_seconds = _ai_time
 	ctx.delta = get_physics_process_delta_time()
 	ctx.self_position = global_position
 	ctx.self_health_ratio = get_health_ratio()
@@ -763,6 +765,12 @@ func _refresh_target() -> void:
 	var should_switch := not _is_target_available(target)
 	if not should_switch and _is_training_dummy(target) and _is_hero_actor(preferred):
 		should_switch = true
+	if not should_switch and ai_brain != null and preferred != target \
+			and state != CombatState.ATTACK and not bool(skill_controller.get("is_casting")):
+		var reach := attack_range
+		if skill_controller.call("should_use_breaker_attack"):
+			reach = maxf(reach, _breaker_lunge_range())
+		should_switch = ai_brain.should_retarget(self, target, preferred, reach, move_speed)
 	if not should_switch:
 		return
 	_set_target_outline(target, false)

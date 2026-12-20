@@ -294,6 +294,7 @@ func _make_material() -> ShaderMaterial:
 	mat.set_shader_parameter("uv_swap", float(spec.get("uv_swap", 0.0)))
 	mat.set_shader_parameter("uv_flip_v", float(spec.get("uv_flip_v", 0.0)))
 	mat.set_shader_parameter("alpha_ref", float(spec.get("alpha_ref", 0.0)))
+	mat.set_shader_parameter("alpha_from_luminance", 1.0 if bool(spec.get("alpha_from_luminance", false)) else 0.0)
 	if blend == 1:
 		mat.set_shader_parameter("radial_softness", float(spec.get("radial_softness", 0.0)))
 		mat.set_shader_parameter("radial_color_strength", float(spec.get("radial_color_strength", 0.0)))

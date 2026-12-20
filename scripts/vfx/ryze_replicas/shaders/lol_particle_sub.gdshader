@@ -7,6 +7,7 @@ uniform float orient_mode = 0.0;
 uniform float uv_swap = 0.0;
 uniform float uv_flip_v = 0.0;
 uniform float alpha_ref = 0.0;
+uniform float alpha_from_luminance = 0.0;
 
 varying vec4 tint;
 varying float frame_id;
@@ -66,5 +67,6 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = c.rgb * tint.rgb;
-	ALPHA = c.a * tint.a;
+	float luminance = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+	ALPHA = c.a * mix(1.0, luminance, alpha_from_luminance) * tint.a;
 }

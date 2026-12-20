@@ -247,6 +247,7 @@ func _ground_dark() -> Dictionary:
 		"name": "Ground_Dark",
 		"texture": TEX + "ryze_base_w_ground_decal.png",
 		"blend": 2, "flat": true, "bound": true, "single": true, "burst": 1,
+		"alpha_from_luminance": true,
 		"emit_delay": 0.2, "life": root_time + 0.2,
 		"offset": _league(0, 5, 0),
 		"rot_rand": Vector2(1, 360),

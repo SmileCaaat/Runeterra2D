@@ -7,6 +7,7 @@ uniform float orient_mode = 0.0;
 uniform float uv_swap = 0.0;
 uniform float uv_flip_v = 0.0;
 uniform float alpha_ref = 0.0;
+uniform float alpha_from_luminance = 0.0;
 uniform float radial_softness = 0.0;
 uniform float radial_color_strength = 0.0;
 uniform vec3 radial_inner_color = vec3(1.0);
@@ -73,5 +74,7 @@ void fragment() {
 	float edge_soft = 1.0 - smoothstep(0.68, 1.0, radius);
 	vec3 radial_tint = mix(radial_inner_color, radial_outer_color, smoothstep(0.05, 0.95, radius));
 	ALBEDO = c.rgb * tint.rgb * mix(vec3(1.0), radial_tint, radial_color_strength);
-	ALPHA = c.a * tint.a * mix(1.0, edge_soft, radial_softness);
+	float luminance = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+	float source_alpha = c.a * mix(1.0, luminance, alpha_from_luminance);
+	ALPHA = source_alpha * tint.a * mix(1.0, edge_soft, radial_softness);
 }

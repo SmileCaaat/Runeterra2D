@@ -40,23 +40,35 @@ func build_candidates(ctx: HeroAIContext, output: Array[HeroAIDecision]) -> void
 			e_score += 12.0 * AIUtilityScore.peak(ctx.target_distance, ctx.preferred_distance + 0.7, 2.0)
 			if supercharged: e_score += 10.0
 			_add(output, ctx, &"skill_e", e_score, "spell flux")
-	if in_cast_range:
+	if ctx.target_distance <= ctx.attack_range:
 		var basic_score := 24.0
-		if ready_count == 0: basic_score += 32.0
-		if ready_count >= 2: basic_score -= 12.0
+		if ready_count == 0 or ctx.silenced: basic_score += 32.0
+		elif ready_count >= 2: basic_score -= 12.0
 		_add(output, ctx, &"basic_attack", basic_score, "filler attack")
-	if ctx.t_ready and not desperate and not ctx.silenced:
+	if in_cast_range and ctx.t_ready and not desperate and not ctx.silenced \
+			and _has_burst_window(ctx, ready_count, supercharged):
 		var t_score := 12.0 + float(ready_count) * 11.0
 		t_score += minf(float(ctx.extras.get(&"arcane_stacks", 0)) / 5.0, 1.0) * 18.0
 		if supercharged: t_score += 14.0
-		var distance_factor := 1.0 - AIUtilityScore.remap01(ctx.target_distance, ctx.cast_range, ctx.cast_range + 6.0)
-		t_score *= lerpf(0.30, 1.0, distance_factor)
 		if ctx.target_health_ratio < 0.12: t_score -= 25.0
-		if not in_cast_range and ctx.r_ready: t_score -= 18.0
-		if in_cast_range and ready_count >= 2: t_score += 18.0
+		if ready_count >= 2: t_score += 18.0
 		_add(output, ctx, &"skill_t", t_score, "desperate power")
 	if ctx.r_ready and not ctx.silenced:
 		_add_warp_candidates(ctx, output, ready_count, supercharged)
+
+
+## T is a self buff, but the AI needs a reachable opponent and the documented
+## spell, stack or supercharge window. Manual casting is independent of this filter.
+func _has_burst_window(ctx: HeroAIContext, ready_count: int, supercharged: bool) -> bool:
+	if ctx.database == null:
+		push_error("Ryze AI requires CombatDatabase for awakening readiness")
+		return false
+	var spells: Variant = ctx.database.get_rule(&"ryze.t.ready_spell_count")
+	var stacks: Variant = ctx.database.get_rule(&"ryze.t.ready_stack_count")
+	if spells == null or stacks == null:
+		push_error("Missing Ryze awakening readiness rules")
+		return false
+	return supercharged or ready_count >= int(spells) or int(ctx.extras[&"arcane_stacks"]) >= int(stacks)
 
 
 func describe_action_transition(ctx: HeroAIContext, action_id: StringName, predicted_target_position: Vector3, horizon: float) -> Dictionary:
@@ -102,7 +114,10 @@ func _add_warp_candidates(ctx: HeroAIContext, output: Array[HeroAIDecision], rea
 	if ctx.target_distance <= ctx.preferred_distance or ctx.nearby_enemy_count >= int(ctx.archetype.aoe_min_targets) + 1:
 		var danger := 1.0 - AIUtilityScore.remap01(ctx.target_distance, ctx.disengage_distance, ctx.preferred_distance)
 		var score := 20.0 + danger * 55.0 + float(mini(maxi(ctx.nearby_enemy_count - 1, 0), 2)) * 15.0
-		_add_warp(output, ctx, &"ryze_r_escape", score, ctx.extras.get(&"escape_destination", Vector3.ZERO), channel_risk_penalty)
+		var escape: Vector3 = ctx.extras[&"escape_destination"]
+		if escape.distance_to(ctx.self_position) > ctx.move_speed * ctx.archetype.decision_interval \
+				and escape.distance_to(ctx.target_position) > ctx.target_distance:
+			_add_warp(output, ctx, &"ryze_r_escape", score, escape, channel_risk_penalty)
 	if ctx.target_distance > ctx.cast_range and ctx.target_distance <= warp_range and (ready_count > 0 or ctx.t_ready or supercharged):
 		var evaluator := ShortHorizonOutcomeEvaluator.new()
 		var horizon := maxf(float(ctx.extras.get(&"r_channel_duration", 0.9)), 0.01)

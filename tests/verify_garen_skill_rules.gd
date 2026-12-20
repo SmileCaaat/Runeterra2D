@@ -401,8 +401,19 @@ func _initialize() -> void:
 	var filter_clip_ok := true
 	var vfx_frames := ocean.sprite_frames
 	for animation_name: StringName in vfx_frames.get_animation_names():
-		var frame_texture := vfx_frames.get_frame_texture(animation_name, 0) as AtlasTexture
-		filter_clip_ok = filter_clip_ok and frame_texture != null and frame_texture.filter_clip
+		# The runtime ship is a GLB. Its timing slot is a transparent 1px
+		# ImageTexture, while every actual sprite atlas must still clip.
+		var count := vfx_frames.get_frame_count(animation_name)
+		filter_clip_ok = filter_clip_ok and count > 0
+		if animation_name == &"spell5_Ghostship":
+			var placeholder := vfx_frames.get_frame_texture(animation_name, 0) as ImageTexture
+			filter_clip_ok = filter_clip_ok and count == 1 and placeholder != null
+			filter_clip_ok = filter_clip_ok and placeholder.get_size() == Vector2.ONE
+			filter_clip_ok = filter_clip_ok and is_zero_approx(placeholder.get_image().get_pixel(0, 0).a)
+		else:
+			for index in count:
+				var frame_texture := vfx_frames.get_frame_texture(animation_name, index) as AtlasTexture
+				filter_clip_ok = filter_clip_ok and frame_texture != null and frame_texture.filter_clip
 	var shader_ok := true
 	var canvas_fade_ok := true
 	var inward_edge_ok := true
@@ -503,6 +514,7 @@ func _initialize() -> void:
 	passed = passed and audio_ok
 	if not passed:
 		push_error("Garen skill rule verification failed")
+	await preload("res://tests/support/combat_teardown.gd").release(self, scene)
 	quit(0 if passed else 2)
 
 

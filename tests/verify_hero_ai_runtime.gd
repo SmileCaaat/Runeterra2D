@@ -93,7 +93,19 @@ func _initialize() -> void:
 	stale_warp.destination = Vector3(100.0, 0.0, 0.0)
 	var warp_ok := not bool(blue_ryze.call("_is_valid_ai_warp_destination", stale_warp))
 	stale_warp.destination = Vector3(14.6, 0.0, 0.0)
+	warp_ok = warp_ok and bool(blue_ryze.call("_is_valid_ai_warp_destination", stale_warp))
+	# Step close enough that the arena edge, not the 25 m spell range,
+	# decides whether a destination on each axis is legal.
+	var before_warp := blue_ryze.global_position
+	var limit: Vector2 = blue_ryze.get("arena_max")
+	blue_ryze.global_position = Vector3(limit.x - 2.0, 0, limit.y - 2.0)
+	stale_warp.destination = Vector3(limit.x, 0, limit.y)
+	warp_ok = warp_ok and bool(blue_ryze.call("_is_valid_ai_warp_destination", stale_warp))
+	stale_warp.destination.x += 0.1
 	warp_ok = warp_ok and not bool(blue_ryze.call("_is_valid_ai_warp_destination", stale_warp))
+	stale_warp.destination = Vector3(limit.x, 0, limit.y + 0.1)
+	warp_ok = warp_ok and not bool(blue_ryze.call("_is_valid_ai_warp_destination", stale_warp))
+	blue_ryze.global_position = before_warp
 
 	var probe := load("res://scenes/units/ryze.tscn").instantiate() as CharacterBody3D
 	probe.name = "AIRecentDamageProbe"
@@ -200,8 +212,7 @@ func _initialize() -> void:
 
 	var passed := roster_ok and one_shot_ok and retarget_ok and invalidate_ok and root_ok and warp_ok and hold_ok and damage_ok and e_w_ok and lifecycle_ok and debug_ok and r_timing_ok and scene_closing_ok and scene_fleeing_ok
 	print("HERO_AI_RUNTIME roster=%s scene_closing_r_rejected=%s scene_fleeing_r_allowed=%s one_shot=%s retarget=%s invalidate=%s root=%s warp=%s damage_hold=%s actual_damage=%s e_w=%s lifecycle=%s debug=%s r_timing=%s r_rule=%.2f r_elapsed=%.2f r_stayed=%s r_animation=%.2f/%.2f r_speed_restored=%s no_r_super_armor=%s" % [roster_ok, scene_closing_ok, scene_fleeing_ok, one_shot_ok, retarget_ok, invalidate_ok, root_ok, warp_ok, hold_ok, damage_ok, e_w_ok, lifecycle_ok, debug_ok, r_timing_ok, r_channel_duration, actual_channel_duration, warp_still_winding_up, animation_speed_during_windup, expected_windup_speed, is_equal_approx(float(model.get("animation_speed_scale")), original_animation_speed), is_zero_approx(float(probe.get("super_armor_timer")))])
-	stage.queue_free()
-	await process_frame
+	await preload("res://tests/support/combat_teardown.gd").release(self, stage)
 	quit(0 if passed else 1)
 
 
