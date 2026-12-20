@@ -162,6 +162,12 @@ func _start_trip() -> void:
 	change_scene_to_file(JourneyDirector.MAP)
 	await scene_changed
 	_start=Engine.get_process_frames()
+	await _itinerary()
+
+
+## Begin once the map, cursor and neutral audio settings are ready. Each
+## itinerary drives the visible UI and tears down its own final scene.
+func _itinerary() -> void:
 	var p:=clock.party()
 	if not _expect(p.gold==32 and p.company.band.joined.count(1)==1,"fresh journey"):
 		return

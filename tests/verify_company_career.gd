@@ -113,7 +113,9 @@ func _status() -> void:
 	print("CHARTER ",R.tier(p).title," at ",p.at," seconds=",.1*w.tick," members=",R.regulars(p)," silver=",p.gold," grain=",p.food," fame=",p.fame," letters=",letters)
 
 
-func _run() -> void:
+## Reach a full company using the normal starting purse, contracts, and travel.
+## Stop before the alternative careers reset this world.
+func _first_route() -> void:
 	_expect(w.start(true),"world")
 	w.add_traveler(1,"风向旅团")
 	p=w.parties[1]
@@ -169,6 +171,10 @@ func _run() -> void:
 	_expect(R.headcount(p)==12 and R.filled(b.line)==5 and R.filled(b.posts)==6 and R.filled(R.ready(p,w.tick))==5,"full company")
 	var copy:=OverlandWorld.new()
 	_expect(copy.start(false) and copy.restore(w.record().duplicate(true)) and copy.parties[1].company==p.company,"endgame checkpoint")
+
+
+func _run() -> void:
+	_first_route()
 	print("COMPANY_CAREER checks=",checks," regions=",places.size()," camps=",camps," letters=",letters," elapsed_s=",.1*w.tick," errors=",errors)
 	if errors.is_empty():
 		_trade_patrol()
