@@ -76,6 +76,23 @@ func _run() -> void:
 			"cancel pending landing")
 	_check(mage.desperate_timer == 0.0 and mage.supercharged_casts == 0 and mage.super_armor_timer == 0.0,
 			"cancel pending buff")
+	# Outgoing field nodes can outlive the arena for one process frame.
+	# Reattaching the same controller must not revive a pending cast.
+	mage.set_physics_process(false)
+	var fired: Array[int] = []
+	var controller := mage.skill_controller as RyzeSkillController
+	controller.play_action_to_end(&"spell1", 0.3, func() -> void: fired.append(1))
+	_check(is_inf(controller.action_lock) and fired.is_empty(), "pending windup before detaching")
+	var owner_node := controller.get_parent()
+	owner_node.remove_child(controller)
+	owner_node.add_child(controller)
+	var trail := mage.supercharge_mesh_afterimage as MeshAfterimage3D
+	var parent := trail.get_parent()
+	parent.remove_child(trail)
+	trail.capture(mage.character_model)
+	parent.add_child(trail)
+	await create_timer(1.1).timeout
+	_check(fired.is_empty() and controller.action_lock == 0.0, "no late hit after scene exit")
 	print("RYZE_CHANNEL failures=", failures, " destination=", warp.destination)
 	await preload("res://tests/support/combat_teardown.gd").release(self, current_scene)
 	quit(0 if failures.is_empty() else 2)

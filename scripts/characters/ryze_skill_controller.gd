@@ -52,6 +52,13 @@ const AUDIO_GROUP_MIN_INTERVAL_SEC := {
 const MAX_CONCURRENT_SFX := 3
 
 
+## A scene change detaches the arena before its nodes are freed. Invalidate
+## pending windups even if their WeakRefs still resolve on the next frame.
+func _exit_tree() -> void:
+	_cast_generation += 1
+	action_lock = 0.0
+
+
 func _ready() -> void:
 	_audio_rng.randomize()
 
@@ -212,6 +219,8 @@ func play_action_to_end(animation: StringName, cast_event_seconds: float, event:
 			return
 		if generation != _cast_generation or live_actor.is_dead:
 			return
+		if not live_actor.is_inside_tree() or not live_model.is_inside_tree():
+			return
 		if StringName(live_model.get(&"current_animation")) != animation or not bool(live_model.call(&"is_playing")):
 			break
 		var elapsed: float = live_actor._animation_elapsed_seconds()
@@ -233,6 +242,8 @@ func play_action_to_end(animation: StringName, cast_event_seconds: float, event:
 	if live_controller == null or live_actor == null or live_model == null:
 		return
 	if live_controller.is_queued_for_deletion() or live_actor.is_queued_for_deletion() or live_model.is_queued_for_deletion():
+		return
+	if generation != _cast_generation or live_actor.is_dead or not live_actor.is_inside_tree() or not live_model.is_inside_tree():
 		return
 	if not event_sent:
 		if supercharged and live_actor.supercharge_mesh_afterimage != null:

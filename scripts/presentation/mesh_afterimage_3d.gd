@@ -9,8 +9,11 @@ const AFTERIMAGE_SHADER := preload("res://assets/shaders/mesh_afterimage_3d.gdsh
 var _ghosts: Array[Dictionary] = []
 
 
+## Ignore a trailing animation callback when either node has left the arena.
 func capture(source: Node3D) -> void:
-	if source == null or not is_instance_valid(source) or get_tree().current_scene == null:
+	if not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(source):
+		return
+	if not source.is_inside_tree() or source.is_queued_for_deletion() or get_tree().current_scene == null:
 		return
 	var ghost := source.duplicate() as Node3D
 	if ghost == null:
