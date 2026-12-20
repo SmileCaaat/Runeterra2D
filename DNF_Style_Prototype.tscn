@@ -1,7 +1,5 @@
 [gd_scene format=3 uid="uid://bu24a6k8rjjgo"]
 
-[ext_resource type="PackedScene" path="res://scenes/world/combat_arena.tscn" id="arena"]
-[ext_resource type="PackedScene" path="res://scenes/units/garen.tscn" id="garen"]
 [ext_resource type="PackedScene" uid="uid://b6aty4b8c1cpm" path="res://scenes/units/target_dummy.tscn" id="16_target_dummy"]
 [ext_resource type="Script" uid="uid://cng0mh5tto5jy" path="res://scripts/systems/scuttle_crab_spawner.gd" id="18_scuttle_spawner"]
 [ext_resource type="PackedScene" path="res://scenes/units/scuttle_crab.tscn" id="19_scuttle"]
@@ -9,47 +7,63 @@
 [ext_resource type="Script" uid="uid://c51jyi7nie7nv" path="res://scripts/stages/training_stage_controller.gd" id="23_training_stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle_hud.tscn" id="32_battle_hud"]
 [ext_resource type="Script" uid="uid://bqr315oa831xj" path="res://scripts/combat/battle_control_coordinator.gd" id="35_control"]
+[ext_resource type="Shader" uid="uid://cvxw5m7s2s4hc" path="res://assets/stages/sunspire/terrace.gdshader" id="37_stone"]
+[ext_resource type="PackedScene" path="res://scenes/world/combat_arena.tscn" id="arena"]
+[ext_resource type="Script" uid="uid://b3oguwq2hv4nn" path="res://scripts/ui/adventure/journey_button.gd" id="button"]
+[ext_resource type="PackedScene" path="res://scenes/units/garen.tscn" id="garen"]
+[ext_resource type="Script" uid="uid://p8s3q1828hqg" path="res://scripts/stages/training_roster_runtime.gd" id="roster"]
 [ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
-[ext_resource type="Script" path="res://scripts/ui/adventure/journey_button.gd" id="button"]
-[ext_resource type="Script" path="res://scripts/stages/training_roster_runtime.gd" id="roster"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pu3ms"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("37_stone")
+shader_parameter/limestone = Color(0.42, 0.49, 0.52, 1)
+shader_parameter/slate = Color(0.15, 0.24, 0.31, 1)
+shader_parameter/brass = Color(0.74, 0.57, 0.33, 1)
+shader_parameter/turf = Color(0.115, 0.284, 0.23, 1)
+shader_parameter/show_grid = false
 
 [node name="TrainingGround" unique_id=894535074 instance=ExtResource("arena")]
 script = ExtResource("23_training_stage")
 
-[node name="Player" parent="Characters" unique_id=1535866590 groups=["player_actor"] instance=ExtResource("garen")]
+[node name="GroundMesh" parent="World/Ground" parent_id_path=PackedInt32Array(569610042) index="0" unique_id=902324901]
+material_override = SubResource("ShaderMaterial_pu3ms")
+
+[node name="Player" parent="Characters" parent_id_path=PackedInt32Array(1662463035) index="0" unique_id=1535866590 groups=["player_actor"] instance=ExtResource("garen")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 1.2)
 
-[node name="EnemyTargetDummy1" parent="Characters" unique_id=374868850 instance=ExtResource("16_target_dummy")]
+[node name="EnemyTargetDummy1" parent="Characters" parent_id_path=PackedInt32Array(1662463035) index="1" unique_id=374868850 instance=ExtResource("16_target_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -1.2)
 
-[node name="EnemyTargetDummy2" parent="Characters" unique_id=537952818 instance=ExtResource("16_target_dummy")]
+[node name="EnemyTargetDummy2" parent="Characters" parent_id_path=PackedInt32Array(1662463035) index="2" unique_id=537952818 instance=ExtResource("16_target_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0, 1.4)
 
-[node name="FriendlyTargetDummy1" parent="Characters" unique_id=1536837061 instance=ExtResource("16_target_dummy")]
+[node name="FriendlyTargetDummy1" parent="Characters" parent_id_path=PackedInt32Array(1662463035) index="3" unique_id=1536837061 instance=ExtResource("16_target_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, -1.4)
 team = "friendly"
 
-[node name="FriendlyTargetDummy2" parent="Characters" unique_id=1753023698 instance=ExtResource("16_target_dummy")]
+[node name="FriendlyTargetDummy2" parent="Characters" parent_id_path=PackedInt32Array(1662463035) index="4" unique_id=1753023698 instance=ExtResource("16_target_dummy")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, 1.4)
 team = "friendly"
 
-[node name="ScuttleCrabSpawner" type="Node3D" parent="Characters" unique_id=1114191432]
+[node name="ScuttleCrabSpawner" type="Node3D" parent="Characters" parent_id_path=PackedInt32Array(1662463035) index="5" unique_id=1114191432]
 script = ExtResource("18_scuttle_spawner")
 crab_scene = ExtResource("19_scuttle")
 speed_zone_scene = ExtResource("20_scuttle_zone")
 
-[node name="TrainingRosterRuntime" type="Node" parent="."]
+[node name="TrainingRosterRuntime" type="Node" parent="." index="6" unique_id=1769899506]
 script = ExtResource("roster")
 
-[node name="BattleControlCoordinator" type="Node" parent="." unique_id=380546558]
+[node name="BattleControlCoordinator" type="Node" parent="." index="7" unique_id=380546558]
 script = ExtResource("35_control")
 
-[node name="BattleHUD" parent="." unique_id=936934129 instance=ExtResource("32_battle_hud")]
+[node name="BattleHUD" parent="." index="8" unique_id=936934129 instance=ExtResource("32_battle_hud")]
 
-[node name="Return" type="CanvasLayer" parent="."]
+[node name="Return" type="CanvasLayer" parent="." index="9" unique_id=162460598]
 layer = 21
 
-[node name="Back" type="Button" parent="Return"]
+[node name="Back" type="Button" parent="Return" index="0" unique_id=251240945]
 offset_left = 24.0
 offset_top = 21.0
 offset_right = 234.0
@@ -57,5 +71,4 @@ offset_bottom = 72.0
 focus_mode = 0
 theme = ExtResource("theme")
 script = ExtResource("button")
-kind = 1
 caption = "返回地图  Esc"
