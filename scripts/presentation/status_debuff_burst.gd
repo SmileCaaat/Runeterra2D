@@ -2,7 +2,7 @@ class_name StatusDebuffBurst
 extends Node3D
 
 const FRAMES := preload("res://assets/vfx/status/armor_shred/armor_shred_burst_frames.tres")
-const METAL_HATCH := preload("res://addons/Sound FX Starter Pack Vol. 1/Motions and Impacts/Impact Metal Hatch.wav")
+const PLATE_FRACTURE := preload("res://assets/audio/combat/plate_fracture.wav")
 const OVERWHELM_ICON := preload("res://assets/icons/status/overwhelm.png")
 const MAGIC_RESIST_ICON := preload("res://assets/icons/status/MagicResistanceReduction.png")
 const OVERWHELM_ICON_SOURCE_SIZE := Vector2(1000.0, 1000.0)
@@ -50,7 +50,7 @@ func _ready() -> void:
 	icon.visible = false
 	add_child(icon)
 	audio = AudioStreamPlayer3D.new()
-	audio.stream = METAL_HATCH
+	audio.stream = PLATE_FRACTURE
 	audio.max_distance = 22.0
 	add_child(audio)
 	_build_library_sparks()

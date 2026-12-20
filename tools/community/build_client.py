@@ -22,8 +22,7 @@ TYPES = {".gd", ".gdshader", ".gdshaderinc", ".tscn", ".tres", ".res",
          ".ttf", ".otf", ".csv", ".json"}
 TEXT = {".gd", ".gdshader", ".gdshaderinc", ".tscn", ".tres"}
 RUNTIME = ("assets/", "scripts/", "data/definitions/", "data/generated/",
-           "scenes/", "addons/vfx_library/effects/", "addons/vfx_library/assets/",
-           "addons/Sound FX Starter Pack Vol. 1/")
+           "scenes/", "addons/vfx_library/effects/", "addons/vfx_library/assets/")
 ROOTS = {"DNF_Style_Prototype.tscn", "default_bus_layout.tres", "icon.svg",
          "data/source/stage_layout_profiles.csv", "data/generated/combat_database.tres"}
 IGNORE = ("scenes/tests/", "scripts/tools/", "scripts/data/", "scripts/adventure/campaign/community_server.gd")

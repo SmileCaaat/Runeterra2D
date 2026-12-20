@@ -4,7 +4,7 @@
 [ext_resource type="Shader" uid="uid://bm3ecr2mi75oo" path="res://assets/shaders/scuttle_speed_zone.gdshader" id="2_zone_shader"]
 [ext_resource type="Texture2D" uid="uid://jb66r5vraxp0" path="res://assets/textures/speed_shrine.png" id="3_shrine_texture"]
 [ext_resource type="SpriteFrames" path="res://assets/textures/speed_shrine_intro/speed_shrine_intro_frames.tres" id="4_intro_frames"]
-[ext_resource type="AudioStream" uid="uid://cfahr3c83apf3" path="res://addons/Sound FX Starter Pack Vol. 1/Magic/Holy Missile.wav" id="5_intro_audio"]
+[ext_resource type="AudioStream" path="res://assets/audio/combat/river_blessing.wav" id="5_intro_audio"]
 [ext_resource type="Texture2D" uid="uid://7wrsqfgjsa0o" path="res://assets/fx/soft_green_mote.svg" id="6_mote_texture"]
 [ext_resource type="PackedScene" uid="uid://3vxers32xll5" path="res://assets/Starter_Vfx/scenes/loot/vfx_loot_environment_02.tscn" id="7_loot_environment"]
 

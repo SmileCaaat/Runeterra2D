@@ -74,7 +74,7 @@ func _run() -> void:
 	var intro_audio := zone.get_node("ActivationAudio") as AudioStreamPlayer3D
 	var motes := zone.get_node("GreenOrbitMotes") as GPUParticles3D
 	_assert(intro.visible and intro.animation == &"activate", "speed shrine intro plays flat on the ground before activation")
-	_assert(intro_audio.stream.resource_path.ends_with("Holy Missile.wav"), "speed shrine intro uses Holy Missile audio")
+	_assert(intro_audio.stream.resource_path == "res://assets/audio/combat/river_blessing.wav" and is_equal_approx(intro_audio.stream.get_length(), 1.75), "speed shrine intro uses the bundled river blessing cue")
 	_assert(motes.emitting and is_equal_approx(motes.speed_scale, 2.4), "green ring particles run fast during intro")
 	await create_timer(0.5).timeout
 	_assert(bool(zone.get("zone_active")), "speed zone activates after the six-frame intro")
