@@ -27,6 +27,10 @@
 
 ## 营务与随员
 
+正式成员和营职按 R 管理，预付的短约随员在 B 管理。两类人共用 4、7、10、12 人的总上限。短约随员不算升阶需要的正式成员。每份口粮基础可走 32、26、22 或 18 格，取决于当前人数。军需官能增加携粮上限和在线扎营上限。工匠节省驮车和炊具的费用。详见[名册与经营](company.md)。
+
+第二阶起可在 R、5 登记主业。跨境行商额外获得运单与异地卖货收益，巡路护卫靠出战护送积累履历，行会驿使提高准时投递的收入和信赖。以下开局测算均以自由经营为准。
+
 开局 32 银、9 份口粮、4 个货位。接信和运单各有一个位置。驿信到达自动结算，收入 18 银、3 声望及当地 1 信任。银币用完也可以接信。口粮不足会减速，可以在陆上扎营采到 12 份。卖货看货栈，买口粮仍在聚落面板。
 
 | 安排 | 花费与期限 | 作用 |
@@ -72,6 +76,6 @@
 
 ## 实现与复验
 
-[账本](../../scripts/adventure/campaign/company_books.gd) 处理报价和库存。[跨区事务](../../scripts/adventure/campaign/border_affairs.gd) 处理商路和议事。[世界模拟](../../scripts/adventure/campaign/overland_world.gd) 统一校验位置、路线和时间。[存档](../../scripts/adventure/campaign/campaign_store.gd) 采用第 4 版，能读取地名整理前后两套已知的第 3 版布局，迁移时建立空账本，保留旅团与驿信。联机双方必须同时使用协议 6。
+[账本](../../scripts/adventure/campaign/company_books.gd)处理报价和库存。[跨区事务](../../scripts/adventure/campaign/border_affairs.gd)处理商路和议事。[世界模拟](../../scripts/adventure/campaign/overland_world.gd)统一校验位置、路线和时间。[存档](../../scripts/adventure/campaign/campaign_store.gd)采用第 5 版，可从第 4 版保留私账、运单和合约，也能从两种已知第 3 版地图补建账本。联机双方必须同时使用协议 7。
 
 [经营回归](../../tests/verify_trade_and_pacts.gd) 覆盖首趟商路的六种支援与表决组合、同价抢购、重复交付、错误产地、协作与分歧、离线与重连、已损坏账本、旧档迁移、36 个方向的路径和 72 日无人世界。[账册回归](../../tests/verify_caravan_ledger.gd) 用鼠标和键盘从地图打开账册，买货、签约、交货、接力与表决。真实网络探针见 [社区服](../../tools/community/README.md)。

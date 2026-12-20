@@ -12,7 +12,7 @@
 
 每批只尝试播放最先展示者的语音。当前有语音、音轨为空、语音开关关闭或仍在间隔内，直接略过整批语音。没有排队、抢播或用第二位顶替。跳过立绘时也跳过这次语音。语音间隔从开播算起。短战斗中另一位英雄可能只保留场内特效。
 
-[演出管理器](../../scripts/presentation/awakening_cutin_manager.gd)按经过的游戏秒数计时，暂停不消耗防重复时间。[共享舞台](../../scripts/stages/combat_arena.gd)在进入和退出时调用 `reset_encounter()`。训练场和[雄都试炼](../../scripts/adventure/duel.gd)都经过这个入口。换焦点、调编队和清空统计不重置间隔。旅团账册与使团消息不占用觉醒语音通道。
+[演出管理器](../../scripts/presentation/awakening_cutin_manager.gd)按经过的游戏秒数计时，暂停不消耗防重复时间。[共享舞台](../../scripts/stages/combat_arena.gd)入场时调用 `reset_encounter()`，退出时清掉待播请求、压暗和立绘。进入[雄都战报](../../scripts/adventure/report.gd)和[接应战报](../../scripts/adventure/relief_report.gd)时，正在播放的一句语音可以说完。新战斗和手动静音仍会立即停声。F10 的[旅途之声](../../tools/journey_audio/README.md)可以单独调整觉醒音量，与语音开关分别生效。换焦点、调编队和清空统计不重置间隔。旅团账册与使团消息不占用觉醒语音通道。
 
 ## 美术与接入
 

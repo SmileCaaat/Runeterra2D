@@ -165,7 +165,7 @@ def main():
     protocol, fmt, schema = verify_versions()
     records = catalog.compile_tables()
     batches = Counter(row[1] for row in records["needs"][1:])
-    if batches != {"P0": 5, "P1": 26, "P2": 82, "已有": 22}:
+    if batches != {"P0": 5, "P1": 25, "P2": 79, "已有": 26}:
         raise ValueError(f"请更新选材交接的批次和数量 {batches}")
     print(f"HANDOFF_OK guides={count} links={links} archived={archives} crlf_restored={crlf} sites={sites} "
           f"protocol={protocol} format={fmt} schema={schema} packages={sum(batches.values())}")

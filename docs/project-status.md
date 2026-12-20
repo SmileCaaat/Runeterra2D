@@ -1,8 +1,8 @@
 # 城邦旅团现在走到哪一步
 
-**这次先试一张运单和一次跨区会谈。** 从溪谷村给阿伯马克送两箱布，在雄都修好公仓。让另一支旅团接手支援或裁决，再核对两边的货款、行会信任和商路变化。前者进城试炼或下线后，后者可以继续推进。详见[一支旅团怎样改变商路](adventure/caravan.md)。
+**这次先跑两条不同的旅团路线。** 按 R 招人，N 接应，在溪谷村从一名团长做到三人旅团，清路回村后换巡路护卫。换一个开局，用 B 把两箱布运到阿伯马克，试做跨境行商。两条路都能带你扩编至 12 人。见[旅团成长](adventure/company.md)和[跨区商路](adventure/caravan.md)。
 
-现在最有价值的是看玩家能否说明「我为什么沿这条路走、下一趟想雇谁、另一支旅团改变了什么」。首批[角色和材料](assets/production.md)先为这条路服务。后续战斗用少量新职业和野外遭遇验证阵容价值。
+这轮最值得观察的是玩家为什么让某人留营、为什么选择绕行、另一支旅团改变了什么。下一轮可让两到三人同时从不同地区出发，在同一现场处理运单、接应和会谈。先用[现有资源与候选清单](assets/production.md)验证组合，再增加一套真正不同的战斗职能。
 
 ## 找到的原始设计
 
@@ -15,7 +15,9 @@
 | 层次 | 已经连通的体验 | 当前边界 |
 | --- | --- | --- |
 | [战略地图](adventure/campaign.md) | F5 从德玛西亚出发。右键行军，M 看全境，左键读消息，J 追踪后续。市场、商队、巡骑、劫掠队和各地事件共同推进 | [11 个地区、63 个地点](adventure/gazetteer.md)及 7 条航道。地名有出处标注，地形、聚落和事件均为玩法改编 |
-| 旅团 | C 选领队、换团旗。手记可保存、继续、切换外观、开房和加入世界。P 看同行旅团 | 城徽是个人纪念物。营地补粮和驿信已接通，装备与长期成长仍未接入 |
+| [旅团](adventure/company.md) | C 选领队、换旗。R 找 15 位候选、编前后排、任职和登记主业。从 1 人到 12 人，最高派 5 人，6 个营职。P 看在线旅团 | 14 位原创伙伴有独立头像，暂借两套战斗模板。城徽是个人纪念物，未做装备和角色属性养成 |
+| 野外接应 | N 读 16 处求援。出战、分粮绕行或离开。完成后回镇结算 | 个人 HD-2D 战斗，主机只复核旅程。战场共用林地，当前含河蟹、重剑卫和符文术士 |
+| [旅途声音](../tools/journey_audio/README.md) | F10 调整六项音量。曲目随场景切换，开合手记续播，觉醒期间配乐让位 | 音量在本机保存。服务器只处理世界数据。可用[录制脚本](../tools/journey_capture/README.md)回放首日 |
 | [经营](adventure/caravan.md) | B 翻账，三选二雇随员、扩驮车、添炊具、设一处商站。六类货品有产地、进价、库存和利润 | 随员服务按路程或货量消耗，未接入战斗。运单有时限，驿信与运单各可持一张 |
 | 关系与接力 | 对 11 个地方行会分别积累信任。18 条双边商路影响收购和通行。地方响应衍生出真实使团，H 查看筹备与议事 | 36 种议事结局会改变经济和关系。尚无领土易手、玩家建国、外交条约编辑或战争模拟 |
 | 地点探索 | 抵达德玛西亚雄都按 Enter。广场可走动、找守卫试剑、领取一次宝箱和离城 | 目前只开放这座广场。其他地点在大地图处理事务 |
@@ -47,12 +49,12 @@
 2. **离开再回来。** 一人带着驿信选择送完信件并退出。另一人进城打一场试炼，离城后查看目的地的变化。重新加入，比较口粮、声望、投递结果、原领队和团旗。此轮重点是让玩家看懂回来后发生了什么。
 3. **两趟商路。** 一支队伍先雇向导，一支队伍留银扩车。在同一地区买货，分别走通商和戒备口岸。核对成交价、运单锁价、商站折扣与时间成本，试着读出自己的利润。离线时让一张运单过期，核对货还在。
 4. **多人分布。** 邀请小组分别前往不同地区，观察哪些人会等事件，哪些人总是抢到，哪些地图标注遮挡行军。再用 30 连接负载测量验证每次改动。自动测试可验证同步、消耗和唯一结算，无法替代真人判断旅途是否有趣。
-5. **回到战斗。** 用现有 2v2 比较队伍选择、控距、集火和接管价值。只有当玩家确实需要阵容选择时，再考虑正式旅团编队，按既有工作流接入下一位英雄。
+5. **编队与营职。** 让同一名伙伴上场和留营各试一次。比较有无前排、军需官、斥候和医师时的路线与战后空窗。复核伤亡换人、敌阵控距和集火，再决定下一位英雄应补哪类动作。
 
 ## 遗留项和处理顺序
 
 - **手动接管手感（留待后续）。** 当前斜侧视下，玩家反馈转向和接管显得笨重、不灵敏。先保留现有输入映射、动作门和加速规则。后续用同一段操作对照 0° 与 −25° 侧偏，分别记录按键到移动首帧、反向到转身、技能锁结束到下一次输入生效的时间，区分方向感、镜头跟随和实际输入延迟。自动回归只能验证动作能否执行，手感仍需试玩。
-- **训练场和正式试炼。** [训练编队运行逻辑](../scripts/stages/training_roster_runtime.gd)和[面板](../scripts/ui/training_roster_panel.gd)已经分开，正式试炼使用独立英雄实例。后续扩编时复用角色场景、运行时动作门和战斗统计。
+- **训练场与实际编队。** 训练场选英雄，野外编队选成员。多名伙伴可能暂时使用同一战斗模板。新英雄先过手动、AI 和团队验收，之后只换成员绑定，沿用现有动作门和统计。
 - **战场高度。** 当前战斗按单层 X/Z 平面进行。需要坡道、高台或障碍时，再一起定义寻路、视线、弹道高度和落点规则。大地图的地形高度和道路消耗只用于行军。
 - **表现与历史资料。** 瑞兹 W 和 R 已用独立的场景特效，旧节点坐标留作对照。旧贴图不参与主场景渲染。编辑器插件 [Go Build 的默认材质](../addons/go_build/go_build_material.tres)仍引用原来的地面 PNG，清盘前要先处理这条依赖。
 - **装备与长期成长。** 下方装备区保留界面位置。先看一局内有没有足够多的走位、施法和换人选择，再决定是否需要影响战斗的装备成长。旅团经营已经独立运行，当前不会把账本银币换成战斗属性。
@@ -71,6 +73,12 @@ Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/ver
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_community_session.gd
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_trade_and_pacts.gd
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_caravan_ledger.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_company_roster.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_company_career.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_company_ui.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_roadside.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_field_battle.gd
+Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_journey_sound.gd
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_stage_layout_profiles.gd
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_training_stage_visuals.gd
 Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/verify_player_takeover_runtime.gd

@@ -1,6 +1,6 @@
 # 城邦旅团文档入口
 
-接手时先读[游戏回顾与下一阶段](project-status.md)，了解最初定位、现有旅程、战斗实验和仍待验证的联机玩法。已经在大地图上的玩家可以按 B，照着[运单与使团](adventure/caravan.md)跑一趟。
+接手时先读[游戏回顾与下一阶段](project-status.md)。第一次上路可以按 R 读[招募与护送](adventure/company.md)，也可以按 B 照着[运单与使团](adventure/caravan.md)做一笔生意。
 
 当前项目名称为《符文大陆：城邦旅团》。早期资料中的「宝石之心」、Gemheart 和 Runeterra2D 都指向这段开发历史。
 
@@ -12,6 +12,8 @@
 | 如何运行，后续开发按什么规则 | [项目首页](../README.md)、[工程规则](../AGENTS.md)、[版本管理](version-control.md) |
 | 大地图、进城和往返 | [从一封驿信开始](adventure/campaign.md)、[地区与地名表](adventure/gazetteer.md) |
 | 雇员、进货、商站与跨地区议事 | [旅团经营和商路](adventure/caravan.md)、[首次试玩](../tools/community/PLAYTEST.md) |
+| 招募、人数上限、编队与 16 处求援 | [旅团成长与营职](adventure/company.md) |
+| 调音与实机录制 | [声音说明](../tools/journey_audio/README.md)、[首日录像](../tools/journey_capture/README.md) |
 | 需要准备哪些 NPC、英雄、野怪与配套资源 | [资源配对与验收](assets/production.md) |
 | 资料过期时修改哪里 | [维护清单和校验办法](maintenance.md) |
 | 多人、下线后结算与存档 | [共享世界](adventure/community.md)、[社区服运行说明](../tools/community/README.md) |

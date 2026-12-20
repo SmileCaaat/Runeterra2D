@@ -74,6 +74,12 @@ Style: attractive handcrafted brushy 2.5D gouache fantasy inventory art. Warm up
 
 [音效脚本](cues.py)仅使用 Python 标准库。在项目根目录执行 `python tools/journey_art/cues.py` 重建 [两条短音](../../assets/audio/combat/)。这会写回项目同名 WAV。重新导入后运行 `tests/verify_garen_skill_rules.gd` 并试听。播放器、触发时机与总线仍由角色场景与控制器负责。
 
+## 野外林地与名册
+
+[林地生成脚本](field.py)输出[三维营盘](../../assets/stages/road/crossroads.glb)。[地面](../../assets/stages/road/wagon_trail.gdshader)与[植被](../../assets/stages/road/woodland.gdshader)在[接应战场](../../scenes/adventure/field_battle.tscn)使用。地表与布景仅负责画面，战斗仍在统一 X/Z 平面判定。16 处求援暂共用同一场地，通过光色和敌阵区分。换景时先核实前后排站位、两侧可通行范围和四周遮挡。
+
+[同伴头像](../../assets/ui/expedition/wayfarers.png)为本项目生成的 1254 × 1254 原创图，按 4 × 4 分格，前 14 格对应 R02–R15，两格用于敌方。团长和旧日同袍直接读已有英雄头像。[绘制脚本](../../scripts/ui/adventure/company_art.gd)记录各边界和内缩。更新时遵循[工程规则](../../AGENTS.md)，不要改源图来迎合导入大小。这些头像不参与觉醒立绘裁切。
+
 ## 看哪些地方
 
-运行 `tests/verify_caravan_ledger.gd`、`tests/verify_campaign_world.gd`、`tests/verify_campaign_ui.gd`、`tests/verify_adventure_loop.gd` 和 `tests/verify_community_session.gd`。用 F5 检查 M 全境定位、拉近后建筑与文字的遮挡、Tab 势力边界、过桥和上下船，再用 C 换团旗。检查自己和其他人的旗色独立，扎营和登船后仍能认出同一支旅团。完整多端检查见[社区服说明](../../docs/adventure/community.md)。
+运行 `tests/verify_company_ui.gd`、`tests/verify_field_battle.gd`、`tests/verify_caravan_ledger.gd`、`tests/verify_campaign_world.gd`、`tests/verify_campaign_ui.gd`、`tests/verify_adventure_loop.gd` 和 `tests/verify_community_session.gd`。用 F5 检查 M 全境定位、拉近后建筑与文字的遮挡、Tab 势力边界、过桥和上下船，再用 C 换团旗。检查自己和其他人的旗色独立，扎营和登船后仍能认出同一支旅团。完整多端检查见[社区服说明](../../docs/adventure/community.md)。

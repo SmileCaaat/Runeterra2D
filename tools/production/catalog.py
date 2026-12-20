@@ -59,6 +59,50 @@ def literal(script, name):
     return ast.literal_eval(match[1])
 
 
+def expedition_tables(world, link):
+    """Keep the playable campaign keys distinct from the stable art-pack IDs."""
+    company = (CAMPAIGN / "company_charter.gd").read_text(encoding="utf-8")
+    atlas = (CAMPAIGN / "road_atlas.gd").read_text(encoding="utf-8")
+    # Normalize only known constants and coordinate pairs, then parse literals
+    # without evaluating GDScript, Python functions, or any game code.
+    constants = dict(re.findall(r"^const ([A-Z_]+) := (-?\d+)$", company, re.M))
+    company = re.sub(r'("post":)([A-Z_]+)', lambda m: m[1]+constants[m[2]], company)
+    atlas = re.sub(r"Vector2(\(-?\d+,-?\d+\))", r"\1", atlas)
+    posts = literal(company, "POSTS")
+    people = literal(company, "PEOPLE")
+    requests = literal(atlas, "SITES")
+    pay, fame, ready = (literal(atlas, key) for key in ("PAY", "RENOWN", "ESCORT_SIZE"))
+    require(len(people) == 16 and len(requests) == 16 and len(posts) == 6, "名册或求援点需要同步")
+    require((ROOT / "assets/ui/expedition/wayfarers.png").is_file(), "缺伙伴立绘")
+    site = {row[0]: (row[1], world["realms"][row[3]][0]) for row in world["sites"]}
+    slots = [["成员键", "现名", "称号", "常驻地", "地区", "签约银币", "声望门槛", "可任营职",
+              "现用模板编号", "现用头像", "以后可补的职业特征", "见闻"]]
+    roles = ("工具围裙、钳锤和打铁动作", "货单、斗秤和清点动作", "轻装、折图和观察远方",
+             "药箱、绷带和包扎动作", "信袋、蜡印和递交动作", "护臂、路旗和指挥动作")
+    for i, row in enumerate(people[1:], 1):
+        place, region = site[row["home"]]
+        key = link(dict(companion="H01 H02", garen="H01", ryze="H02")[row["kit"]])
+        tile = f"wayfarers 第 {(i-2)//4+1} 行第 {(i-2)%4+1} 列" if i > 1 else "跟随另一位已有英雄"
+        slots.append([f"R{i:02}", row["name"], row["title"], place, region, row["fee"], row["fame"],
+                      posts[row["post"]], key, tile, roles[row["post"]], row["story"]])
+    roads = [["求援键", "求援点", "回程聚落", "地区", "最低出战", "基础报酬", "声望",
+              "现有对手", "当前资源", "后续可替换项", "求援内容"]]
+    name = dict(crab="迅捷蟹", garen="重剑卫", ryze="符文术士")
+    active = dict(crab="M00", garen="H01", ryze="H02")
+    # Suggestions only. A pack assigned here is not yet a playable actor.
+    later = ("M01 M02", "U01", "U01 U02", "M04", "M03 U04", "U03 U04", "U02 U03 U04",
+             "M06", "M07", "M08 U05", "M10", "M11 M12", "M13", "M09", "M15 U05", "M02")
+    require(len(later) == len(requests), "请核对每个野外点的后续候选")
+    for i, row in enumerate(requests):
+        place, region = site[row["home"]]
+        tier = row["tier"]
+        old = " ".join(dict.fromkeys(active[key] for key in row["foes"]))
+        roads.append([f"Q{i:02}", row["name"], place, region, ready[tier], pay[tier], fame[tier],
+                      "、".join(name[key] for key in row["foes"]), link("E05 "+old), link(later[i]), row["story"]])
+    require(len({r[3] for r in roads[1:]}) == len(world["realms"]), "求援覆盖不全")
+    return slots, roads
+
+
 def compile_tables():
     """Return the manifest and coverage sheets in the same order for all readers."""
     world = json.loads((ROOT / "data/adventure/marches.json").read_text(encoding="utf-8"))
@@ -156,6 +200,7 @@ def compile_tables():
                       "HERO", shape + "。先看" + moves, extra, clue])
     require(covered == set(roles) and len(covered) == len(ai), "未覆盖全部职业模板")
     require(set(units) == {"garen", "ryze", "scuttle_crab", "training_dummy"}, "已接入单位有变更")
+    partners, outings = expedition_tables(world, link)
     ids = {r[0] for r in packs[1:]}
     require(len(ids) + 1 == len(packs), "跨表存在重复编号")
     for code, priority, group, name, location, spec, need, reuse, info in packs[1:]:
@@ -169,7 +214,7 @@ def compile_tables():
     packs[1:] = sorted(packs[1:], key=lambda row: (
         ORDER.index(row[1]), sections.index(row[0][:-2]), row[0]))
     result = dict(needs=packs, roles=heroes, guilds=regions, routes=crossings, incidents=events,
-                  sites=site_map, specs=sheets["specs"])
+                  sites=site_map, specs=sheets["specs"], partners=partners, outings=outings)
     for label, rows in result.items():
         require(all(len(row) == len(rows[0]) for row in rows), "列数变化 " + label)
     return result

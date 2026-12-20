@@ -9,6 +9,8 @@
 | 新玩法、入口或热键 | [大地图与城镇](adventure/campaign.md)、[试玩包说明](../tools/community/PLAYTEST.md)及首页 | 从新旅程进城、试炼、训练再返回，核对可用键位与手记 |
 | 旅团、经济、外交和事件 | [账册与使团](adventure/caravan.md)、[材料需求](assets/production.md)和试玩包说明 | 买货、签单、运送、同价竞争、失约、跨区接力和回信。复查离线不会代替玩家花钱 |
 | 地区、地点、道路与美术 | [地名录](adventure/gazetteer.md)、[地图与图集生成](../tools/journey_art/README.md) | 地点键、坐标、见闻、出处、烘焙结果与服务器签名一致 |
+| 名册、扩编、主业和野外接应 | [旅团规则](adventure/company.md)、[操作](adventure/campaign.md)、[角色与野外资源](assets/production.md) | 走通两条成长路线，复验召集、编队互斥、冷却、回城结算和中断 |
+| 场景声音与实机影像 | [配乐与混音](../tools/journey_audio/README.md)、[首次出发录像](../tools/journey_capture/README.md) | 复核响度和循环、同帧去重、语音尾音、正常操控、录制帧数及封装时长 |
 | 协议、存档、身份或负载 | [社区规则及实测](adventure/community.md)、[独立服命令](../tools/community/README.md)、[试玩包](../tools/community/PLAYTEST.md) | 重建客户端和主机，验证迁移、重连、并发交易和离线调度。记录操作系统、连接方式与样本数量 |
 | 人物、职业和资产 | [选材与交接](assets/production.md)、[头像来源](assets/communitydragon-sync.md)、[英雄运行时](combat/hero-runtime-template.md) | 从登记编号核对使用范围、现有文件和实际接入状态。更新配对底表时合并个人记录 |
 | 职业、战斗数值或表结构 | [战斗索引](combat/README.md)、[角色原则](combat/hero-design-rules.md)、[契约](combat/data-contracts.md)、[公式](combat/formula-reference.md)、[构建说明](../data/README.md) | 检查涉及的等级、系数、版本、引用和实际结算。重建数据库并跑完整回归 |
