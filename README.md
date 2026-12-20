@@ -51,8 +51,11 @@ Godot_v4.7-stable_win64_console.exe --headless --path . --script res://scripts/t
 
 [Windows 试玩包用法](tools/community/PLAYTEST.md)和[社区服说明](tools/community/README.md)分别面向旅团玩家与房主。要在本地生成试玩包，安装 Godot 4.7 的导出模板并按前文生成数据库后运行下列命令。输出位置请选工程外的新目录。`$godot` 是 Godot 4.7 控制台程序路径。
 
+第一条命令生成正常开局和联机用的玩家包。第二条可选，生成[满编试玩包](tools/journey_capture/GUILD.md)，在独立的本地存档目录从掘沃堡和 12 人巡境行会开局。按 R 看编队，按 N 可试「旧堡旌旗」。
+
 ```powershell
 python -B -X utf8 tools/community/build_client.py "$env:TEMP/Player-Windows" --godot "$godot"
+python -B -X utf8 tools/community/build_client.py "$env:TEMP/Guild-Windows" --godot "$godot" --guild-tour
 ```
 
 构建工具在临时目录按游戏依赖收集资源，移除编辑器插件和 MCP 自动加载项，保留运行所需的特效资源、图集元数据与舞台配置。导出后从 `Expedition.pck` 重新载入地图、名册、账册、求援战场、战报、城镇、试炼与训练场，核对新旧音频、头像与特效图集。玩家与房主请同时升级到协议 7，存档升级详见[多人运行规则](docs/adventure/community.md)。试玩版与编辑器使用独立存档和联机凭据。若要让用户继承同一旅团，后续试玩保持相同的客户端、系统账号和主机地址。

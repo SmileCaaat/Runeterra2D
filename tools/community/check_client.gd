@@ -7,10 +7,34 @@ func _initialize() -> void:
 
 
 func _verify() -> void:
-	if ProjectSettings.get_setting("application/config/custom_user_dir_name", "") != "GemheartPlaytest" \
+	var guild:=OS.get_cmdline_user_args().has("--guild-tour")
+	var directory:="GemheartGuildTour" if guild else "GemheartPlaytest"
+	if ProjectSettings.get_setting("application/config/custom_user_dir_name", "") != directory \
+			or OS.get_user_data_dir().get_file()!=directory \
+			or ProjectSettings.has_setting("autoload/GuildTour")!=guild \
+			or FileAccess.file_exists("res://opening-1.bin")!=guild \
 			or ProjectSettings.has_setting("autoload/_mcp_game_helper"):
 		_fail("Playtest data directory or autoload list is wrong")
 		return
+	if guild:
+		if change_scene_to_file(JourneyDirector.MAP)!=OK:
+			_fail("Cannot open the guild map")
+			return
+		await scene_changed
+		for i in 4:
+			await process_frame
+		var flow:=root.get_node("GameFlow") as JourneyDirector
+		var clock:=root.get_node("Campaign") as CampaignClock
+		var p:=clock.party()
+		var b:Dictionary=p.company.band
+		const R=preload("res://scripts/adventure/campaign/company_roster.gd")
+		if p.at!="halls" or b.rank!=3 or R.headcount(p)!=12 or R.filled(b.posts)!=6 \
+				or R.filled(R.ready(p,clock.world.tick))!=5 or not clock.residents.is_empty() \
+				or flow.store.prefix!=CampaignStore.LOCAL:
+			_fail("Guild preview opening or isolated save path is invalid")
+			return
+		unload_current_scene()
+		await process_frame
 	for key in ["res://data/source/stage_layout_profiles.csv",
 			"res://assets/vfx/ryze_skills/Ryze_Shield/spritesheet.json",
 			"res://assets/vfx/ryze_replicas/meshes/ryze_base_w_rune_mesh.json"]:

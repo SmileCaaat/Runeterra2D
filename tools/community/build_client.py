@@ -121,10 +121,32 @@ def run(godot, cwd, *args):
     return proc.stdout
 
 
+def prepare_guild_tour(godot, work):
+    """Build the campaign in a fresh solo simulation. Never copy a personal save."""
+    source = HERE.parent / "journey_capture"
+    result = run(godot, BASE, "--path", BASE, "--script",
+                 "res://tools/journey_capture/guild_checkpoint.gd", "--", work / "opening")
+    if "GUILD_CHECKPOINT members=12 at=halls" not in result or not (work / "opening-1.bin").is_file():
+        raise RuntimeError(result)
+    project = work / "project.godot"
+    config = project.read_text(encoding="utf-8")
+    marker = 'GameFlow="*res://scenes/adventure/game_flow.tscn"'
+    if config.count(marker) != 1 or config.count('"GemheartPlaytest"') != 1:
+        raise ValueError("Check the preview's save isolation and autoload order")
+    config = config.replace('"GemheartPlaytest"', '"GemheartGuildTour"')
+    config = config.replace(marker, marker + '\nGuildTour="res://guild_opening.gd"')
+    project.write_text(config, encoding="utf-8")
+    shutil.copyfile(source / "guild_opening.gd", work / "guild_opening.gd")
+    preset = PRESET.replace("*.json,*.csv", "*.json,*.csv,opening-1.bin")
+    (work / "export_presets.cfg").write_text(preset, encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="New or empty directory outside the project")
     parser.add_argument("--godot", type=Path, required=True)
+    parser.add_argument("--guild-tour", action="store_true",
+                        help="Start with a full guild in an isolated local preview")
     args = parser.parse_args()
     godot = args.godot.resolve(strict=True)
     output = args.directory.resolve()
@@ -136,6 +158,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="gemheart-playtest-") as scratch:
         work = Path(scratch).resolve()
         stage(work)
+        if args.guild_tour:
+            prepare_guild_tour(godot, work)
         print("Importing playtest resources...", flush=True)
         run(godot, work, "--path", work, "--import")
         run(godot, work, "--path", work, "--export-release", "Windows", output / "Expedition.exe")
@@ -143,12 +167,16 @@ def main():
             output / "Godot-NOTICES.txt")
     # The staging project no longer exists. Even a dynamic load must come
     # from the exported package and cannot silently open a development file.
-    report = run(godot, output, "--main-pack", output / "Expedition.pck", "--quit-after", "120",
-                 "--script", HERE / "check_client.gd")
-    if "PLAYTEST_OK" not in report:
+    checks = ["--", "--guild-tour"] if args.guild_tour else []
+    report = run(godot, output, "--main-pack", output / "Expedition.pck", "--quit-after", "240",
+                 "--script", HERE / "check_client.gd", *checks)
+    if "PLAYTEST_OK" not in report or (args.guild_tour and "GUILD_OPENING members=12" not in report):
         raise RuntimeError(report)
     print(report.strip())
-    shutil.copyfile(HERE / "PLAYTEST.md", output / "README.md")
+    if args.guild_tour:
+        shutil.copyfile(HERE.parent / "journey_capture/GUILD.md", output / "README.md")
+    else:
+        shutil.copyfile(HERE / "PLAYTEST.md", output / "README.md")
     shutil.copyfile(BASE / "assets/GODOT-VFX-LIBRARY/LICENSE", output / "VFX-LICENSE.txt")
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as z:
         for name in ("Expedition.exe", "Expedition.pck", "README.md",
