@@ -32,20 +32,32 @@ def read(path):
 def verify_archives():
     records = json.loads(read("docs/archive-manifest.json"))["files"]
     known = set()
+    crlf = 0
     for row in records:
         path = row["destination"].replace("\\", "/")
         if not path.startswith(ARCHIVES) or path in known or ".." in path.split("/"):
             raise ValueError(f"归档清单路径冲突 {path}")
         known.add(path)
-        if sha256((ROOT / path).read_bytes()).hexdigest() != row["sha256"].lower():
+        data = (ROOT / path).read_bytes()
+        expected = row["sha256"].lower()
+        if sha256(data).hexdigest() == expected:
+            continue
+        # Some September digests were taken on Windows before the repository
+        # enforced LF. Allow only a reversible LF -> CRLF expansion of text.
+        # Mixed endings, binaries, missing final newlines and edits still fail.
+        if b"\r" in data or b"\0" in data or path.lower().endswith(".png"):
             raise ValueError(f"归档原文变化 {path}")
+        data.decode("utf-8")
+        if sha256(data.replace(b"\n", b"\r\n")).hexdigest() != expected:
+            raise ValueError(f"归档原文变化 {path}")
+        crlf += 1
     if len(known) != 38:
         raise ValueError("九月归档清单不完整")
     for base in ARCHIVES:
         for p in (ROOT / base).rglob("*"):
             if p.is_file() and p.suffix != ".import" and p.relative_to(ROOT).as_posix() not in known:
                 raise ValueError(f"有文件未登记在归档清单 {p}")
-    return len(records)
+    return len(records), crlf
 
 
 def markdown():
@@ -147,7 +159,7 @@ def verify_versions():
 
 
 def main():
-    archives = verify_archives()
+    archives, crlf = verify_archives()
     count, links = verify_docs()
     sites = verify_places()
     protocol, fmt, schema = verify_versions()
@@ -155,7 +167,7 @@ def main():
     batches = Counter(row[1] for row in records["needs"][1:])
     if batches != {"P0": 5, "P1": 26, "P2": 82, "已有": 22}:
         raise ValueError(f"请更新选材交接的批次和数量 {batches}")
-    print(f"HANDOFF_OK guides={count} links={links} archived={archives} sites={sites} "
+    print(f"HANDOFF_OK guides={count} links={links} archived={archives} crlf_restored={crlf} sites={sites} "
           f"protocol={protocol} format={fmt} schema={schema} packages={sum(batches.values())}")
 
 

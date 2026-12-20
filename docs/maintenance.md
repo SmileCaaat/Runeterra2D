@@ -18,7 +18,7 @@
 
 ## 归档保留哪些内容
 
-[第一阶段任务书](history/gemheart-first-mvp.md)保留最初定位。[硬编码审计](combat/hardcoding-audit.md)、[字段审计](combat/champion-data-contract-audit.md)、[旧交接](../docs-design/cursor-handoff.md)、[漫画分镜](../docs-design/AwakeningCutIn%20系统设计方案（16_9%20动态漫画分镜版）.md)和[场地贴图说明](stages/training-ground-image-generation-spec.md)带有历史标记。保留旧名、旧路径和当时的结论，查当前规则时用上表。九月导入的资料与技能副本按[归档清单](archive-manifest.json)保留 38 个文件的原始摘要。维护现行文档时无需改动这些副本。
+[第一阶段任务书](history/gemheart-first-mvp.md)保留最初定位。[硬编码审计](combat/hardcoding-audit.md)、[字段审计](combat/champion-data-contract-audit.md)、[旧交接](../docs-design/cursor-handoff.md)、[漫画分镜](../docs-design/AwakeningCutIn%20系统设计方案（16_9%20动态漫画分镜版）.md)和[场地贴图说明](stages/training-ground-image-generation-spec.md)带有历史标记。保留旧名、旧路径和当时的结论，查当前规则时用上表。九月导入的资料与技能副本按[归档清单](archive-manifest.json)保留 38 个文件的原始摘要。其中 26 份原文在 Windows 上以 CRLF 记录，仓库统一以 LF 检出。校验先按磁盘字节核对。若不符，只允许在内存中把纯 LF 文本还原成 CRLF 再逐字节核对原摘要。输出的 `crlf_restored` 是需要还原换行的文件数，原件不变。维护现行文档时无需改动这些副本。
 
 ## 交接前自检
 
