@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>符文大陆 · 旅团英雄名册</title>
+<style>
+:root{--paper:#faf8f0;--ink:#173643;--bright:#16625d;--mute:#536d70;--hair:#dcded3;--gold:#d6a552;--bronze:#91522a;--x:clamp(18px,3vw,58px)}
+*{box-sizing:border-box} body{margin:0;background:#f1f1e9;color:var(--ink);font:14px/1.6 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}a{text-underline-offset:4px;color:#18605b}a:hover{color:#884a24}
+button{border:0;background:none;padding:0}button:focus-visible,a:focus-visible,tr:focus-visible{outline:3px solid #db9423;outline-offset:-3px}b,h1,h2,h3,h4,p{margin:0}button,select{transition:background-color .12s ease}
+header{color:white;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(107deg,#103141 0%,#114b53 60%,#26665d);border-bottom:3px solid #d6b475}
+.mast{display:flex;max-width:1900px;margin:auto;gap:20px;align-items:center;padding:22px var(--x) 23px}
+.mountain{position:absolute;z-index:-1;height:100%;width:min(60%,1100px);right:0;bottom:0;opacity:.6}
+.mark{width:65px;height:65px;color:#f3cb7c;flex:none} h1{font:700 clamp(24px,2.1vw,36px)/1.35 "Songti SC","SimSun",serif;letter-spacing:.07em} .stamp{font-size:12px;color:#c7e2da;letter-spacing:.08em;margin-top:4px}.stamp span{color:#f6d596}
+.summary{display:flex;gap:clamp(14px,2.6vw,48px);margin-left:auto}.tally{font-size:12px;text-align:center;color:#d6e8e2;letter-spacing:.06em}.tally strong{display:block;color:#ffefc2;font:600 26px/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+main{max-width:1900px;margin:auto;padding:0 var(--x) 16px}.bar,.tools,.filters,.switch,.foot,.navRight,.row,.res{display:flex;align-items:center}
+.bar{gap:21px;justify-content:space-between;min-height:69px}.switch{gap:6px;flex-wrap:wrap}.switch button{padding:7px 15px;border-radius:5px;font-weight:600;font-size:14px}.switch button span{padding-left:5px;font-variant-numeric:tabular-nums;font-size:12px;opacity:.83}.switch button.on{color:#fff;background:#185e5b}.switch button:hover:not(.on),.tiny:hover,.linklike:hover{background:#e1e5d9}
+.navRight{gap:15px}.navRight>button{white-space:nowrap;font-weight:600;font-size:13px}
+.outline{padding:7px 14px;border:1px solid #98ae9f;border-radius:6px;background:#fbfcf8;color:#145b53}.outline:hover{background:#dfeee4}
+.layout{display:grid;grid-template-columns:minmax(530px,1.33fr) minmax(398px,1fr);align-items:start;gap:20px}
+.list,.detail{background:#fffefa;border:1px solid #d1d6c9;border-radius:10px;box-shadow:0 3px 8px #203e4210;overflow:hidden;min-width:0}
+.tools{gap:10px}.control{padding:16px 17px 15px}.tools .box{flex:1;display:flex;align-items:center;position:relative}
+input,select{border:1px solid #c2cec5;background:#fffefa;border-radius:5px;height:38px;padding:0 9px;width:100%;font-size:13px;min-width:0}
+input{padding-left:35px}input:focus,select:focus{border-color:#24766e;outline:2px solid #2b918a25}
+.box svg{position:absolute;left:12px;color:var(--mute)}.tiny{padding:6px 9px;font-size:13px;color:#456364;border-radius:4px;white-space:nowrap}
+.filters{margin-top:11px;display:grid;gap:7px;grid-template-columns:repeat(4,minmax(0,1fr))}.filters select{font-size:13px;height:34px;padding:0 5px}.slot{position:relative}.slot span{font-size:11px;color:var(--mute);display:block;margin-bottom:3px}
+.meta{padding:0 18px 10px;color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}.meta strong{color:#145654;font-size:14px}.meta select{height:auto;border:0;font-size:12px;background:transparent;width:auto}
+.scroller{overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#aec0b5 #edf0ea;scrollbar-width:thin;max-height:max(340px,calc(100dvh - 398px))}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;text-align:left;font-size:13px}
+th{top:0;position:sticky;z-index:2;background:#edf1eb;color:#496460;font-weight:600;font-size:12px;border-bottom:1px solid #d5ddd2;border-top:1px solid #d5ddd2;height:35px}
+td,th{padding:7px 5px 7px 9px;overflow-wrap:anywhere}td{border-bottom:1px solid #e7e8e0;height:59px}td:first-child,th:first-child{padding-left:17px}td:last-child,th:last-child{padding-left:0;text-align:center}
+td b{font-size:14px}td small{display:block;color:var(--mute);font-size:11.5px;margin-top:1px}.active td{background:#dff1ea}.active td:first-child{box-shadow:inset 4px 0 #16766a}tbody tr{cursor:pointer}tbody tr:not(.active):hover td{background:#f7f4e5}
+.star{width:30px;height:34px;color:#738382;font:21px/1 Georgia}.star[aria-pressed=true],.star:hover{color:#af690c}
+.empty{padding:32px;text-align:center;color:var(--mute)}.label{font-size:12px;padding:3px 7px;border-radius:4px;color:#355865;background:#e6eef0;display:inline-block}.done{background:#d9ede0;color:#185642}.preview{background:#fbeccc;color:#8c531a}.planned{background:#eeefeb;color:#566764}
+.detail{position:sticky;top:10px}.crest{background:#f8f1e2;position:relative;isolation:isolate;padding:20px 23px 19px;border-bottom:1px solid #e4d9bb}
+.crest:after{content:"";pointer-events:none;position:absolute;right:14px;bottom:-6px;z-index:-1;width:130px;height:100%;background:repeating-radial-gradient(ellipse at center,transparent 0 13px,#ba945627 14px 15px, transparent 16px 23px);mask-image:linear-gradient(110deg,transparent 0%,#000 80%)}
+.eyebrow{font-size:12px;letter-spacing:.09em;color:#936138;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.row{gap:10px}.spread{justify-content:space-between}.crest h2{font:700 clamp(26px,2vw,34px)/1.34 "Songti SC","SimSun",serif;overflow-wrap:anywhere;letter-spacing:.03em;margin:5px 0}.crest small{font-size:13px;letter-spacing:.02em;color:#536562}.crest .outline{font-size:13px;flex:none;border-color:#c1ae82;background:#fffaf0;color:#70431c}
+.res{gap:7px;flex-wrap:wrap;margin-top:13px}.res a{border:1px solid #c5c6ac;border-radius:5px;padding:4px 10px;font-size:12px;text-decoration:none;background:#fffaf0;color:#335957}.res a:hover{background:#fff;border-color:#4f7e75}
+.tabs{display:flex;padding:0 19px;gap:18px;border-bottom:1px solid var(--hair)}
+.tabs button{display:block;font-size:14px;padding:12px 4px 10px;color:var(--mute);font-weight:600;border-bottom:3px solid transparent}.tabs .on{border-bottom-color:#177569;color:#155650}
+.content{padding:16px 23px 19px}.info{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding-bottom:16px;border-bottom:1px solid var(--hair)}
+.info div{font-weight:600;font-size:14px}.info span{font-weight:400;display:block;font-size:12px;color:var(--mute)}
+.block{margin-top:13px}.block:first-child{margin-top:0}.block h4{color:#17635b;font-size:13px;letter-spacing:.04em;margin-bottom:2px}
+.block p{line-height:1.62;font-size:14px;overflow-wrap:anywhere}
+.callout{margin-top:15px;border:1px solid #cbded3;background:#f0f6ee;padding:10px 12px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.callout b{color:#155b54}.linklike{color:#15625a;text-align:left;font-weight:600;padding:4px 0}
+.warning{padding:9px 12px;border-left:3px solid #bd874a;background:#fff4df;color:#75461f;line-height:1.6;font-size:12px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin:7px 0 10px}.stat{border-bottom:1px dotted #cbd3ca;padding:5px 0;display:flex;justify-content:space-between;gap:5px;align-items:center;font-variant-numeric:tabular-nums;font-size:13px}.stat b{font-size:14px}.stat em{color:var(--bright);font-size:12px;font-style:normal}.spell{display:grid;grid-template-columns:38px 1fr auto;align-items:center;border-bottom:1px solid #ebeee6;padding:5px 0;font-size:13px;gap:6px}.spell span:first-child{font-weight:700;color:#1a655c}.spell span:last-child{text-align:right;color:#4b6064;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.path{font-weight:600;line-height:1.9;color:#894b24;font-size:13px}.tags{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}.tags button{background:#e8f2ea;border-radius:4px;color:#175850;font-size:12px;padding:5px 8px}.tags .on{background:#186158;color:white}.tags button:hover{box-shadow:0 0 0 1px #55978d}
+small.sub,.note,.foot{font-size:12px;color:#546866}.note{margin-top:12px;line-height:1.65}.foot{gap:10px;justify-content:space-between;padding-top:13px;flex-wrap:wrap}
+dialog{width:min(690px,93vw);color:var(--ink);background:#fffef9;padding:24px;border:1px solid #a7b8af;border-radius:10px}
+dialog::backdrop{background:#0a243c70}dialog p{margin:12px 0}dialog a{display:inline-block;margin:4px 14px 4px 0}
+[hidden]{display:none!important}
+@media(max-width:1120px){:root{--x:14px}.layout{gap:12px;grid-template-columns:minmax(500px,1.3fr) minmax(355px,1fr)}
+.control{padding:12px}.crest,.content{padding:15px}.filters{gap:4px}.navRight{gap:6px}.switch button{padding:7px 9px}td,th{padding-left:5px}td:first-child,th:first-child{padding-left:9px}.mast{padding-top:17px;padding-bottom:17px}.summary{gap:15px}.tabs{gap:10px;padding:0 10px}.tabs button{font-size:13px}}
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.list{display:flex;flex-direction:column}.scroller{max-height:37dvh}.detail{position:relative;top:0}.summary{display:none}.bar{padding:13px 0;align-items:flex-start;gap:9px;flex-wrap:wrap}.switch{gap:3px}.navRight{margin-left:auto}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.foot{padding-bottom:13px}}
+@media(max-width:560px){.mast{gap:10px}.mark{width:41px;height:41px}.stamp{font-size:10px}h1{font-size:22px}.bar{padding:7px 0}.switch button{padding:6px 7px;font-size:12px}.navRight>button{font-size:12px}.navRight .outline{padding:5px 9px}.slot span{display:none}td small{font-size:10px}.meta{padding:0 10px 7px}.meta select{max-width:110px}.content{font-size:13px}th:nth-child(4),td:nth-child(4),col:nth-child(4){display:none}colgroup col:nth-child(1){width:31%!important}colgroup col:nth-child(5){width:24%!important}td b{font-size:13px}.label{font-size:11px;padding:2px 4px}.stats{grid-template-columns:1fr}.res a{padding:4px 7px}.spell{grid-template-columns:30px 1fr minmax(55px,43%)}.navRight{gap:12px}}
+</style>
+</head>
+<body>
+<header>
+<svg class="mountain" aria-hidden="true" viewBox="0 0 930 152" preserveAspectRatio="none" fill="none">
+<circle cx="364" cy="61" r="39" fill="#eac577" opacity=".57"/><circle cx="364" cy="61" r="48" stroke="#f1d698" opacity=".55"/>
+<path fill="#75a899" opacity=".49" d="M0 152L90 115L120 129L195 78L220 87L249 50L281 74L310 60L341 82L389 48L419 65L461 27L513 72L539 51L564 69L597 36L631 80L660 67L702 101L753 51L775 60L812 30L907 85L930 69V152Z"/>
+<path fill="#235b61" d="M63 152L178 101L207 127L250 95L281 107L328 75L348 93L406 66L463 106L560 81L599 96L655 43L687 85L758 61L826 89L870 54L897 68L930 24V152Z"/>
+<path d="M112 144L211 128L250 96L281 108L328 76L348 94L406 67L463 107L560 82" stroke="#e5ce94" opacity=".7"/>
+<path fill="#0d3e49" d="M80 152L208 126L254 140L354 109L388 117L472 96L548 124L626 101L735 136L874 96L930 118V152Z"/>
+<g fill="#f0c878"><path d="M398 106V75l23 6-21 6v19Zm110-83 3 6 6 2-6 2-3 6-2-6-6-2 6-2Zm-204-9 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/></g>
+<path d="M229 150Q335 120 300 113T395 95" stroke="#deb875" stroke-width="2" stroke-dasharray="4 5"/>
+</svg>
+<div class="mast">
+<svg class="mark" viewBox="0 0 76 76" aria-hidden="true" fill="none" stroke="currentColor">
+<path d="M38 2 70 21V55L38 74 6 55V21Z"/><circle cx="38" cy="38" r="24"/><path d="M38 9V20M38 56V67M9 38H20M56 38H67M20 20L56 56M56 20L20 56"/>
+<path d="M38 12 45 32 58 38 45 44 38 64 31 44 18 38 31 32Z" fill="#fbdf9c"/><path d="M38 12V38L31 32ZM38 64V38L45 44ZM58 38H38L45 32ZM18 38H38L31 44Z" fill="#b98541"/><circle cx="38" cy="38" r="4" fill="#124a50"/>
+</svg>
+<div><h1>符文大陆 · 旅团英雄名册</h1><div class="stamp">城邦旅团　/　设计与资源登记　 <span id="version"></span></div></div>
+<div class="summary" id="summary"></div></div></header>
+<main>
+<div class="bar"><nav class="switch" id="switch" aria-label="接入批次"></nav>
+<div class="navRight"><button class="tiny" id="help">口径与来源</button><button class="outline" id="export">导出筛选结果 ↓</button></div></div>
+<div class="layout">
+<section class="list" aria-label="查找英雄">
+<div class="control">
+<div class="tools"><div class="box">
+<svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input type="search" id="query" autocomplete="off" aria-label="搜索英雄" placeholder="姓名、称号、编号、地点或机制">
+</div><button class="tiny" id="clear">重置</button></div>
+<div class="filters">
+<label class="slot"><span>相遇地</span><select id="realm" aria-label="地图相遇地"></select></label>
+<label class="slot"><span>参与方式</span><select id="kind" aria-label="参与方式"></select></label>
+<label class="slot"><span>营职</span><select id="post" aria-label="营职"></select></label>
+<label class="slot"><span>战斗分支</span><select id="branch" aria-label="战斗分支"></select></label>
+</div></div>
+<div class="meta"><div id="count" aria-live="polite"></div>
+<select id="sort" aria-label="排序"><option value="">按接入顺序</option><option value="id">按英雄编号</option><option value="cn">按中文姓名</option><option value="region">按宇宙归属</option><option value="route">按事件线</option></select></div>
+<div class="scroller" id="scroll">
+<table aria-label="英雄规划列表"><colgroup><col style="width:25%"><col style="width:23%"><col style="width:22%"><col style="width:17%"><col style="width:13%"></colgroup>
+<thead><tr><th>英雄 / 编号</th><th>在何处相遇</th><th>参与 / 营职</th><th>战斗分支</th><th>备选</th></tr></thead>
+<tbody id="list"></tbody></table>
+<div class="empty" id="empty" hidden></div></div></section>
+<aside class="detail" id="detail" aria-label="英雄档案"></aside>
+</div>
+<div class="foot"><span id="keep">标星保存在当前浏览器。换电脑前，请在「我的备选」导出表格。</span><span id="date"></span></div>
+</main>
+<dialog id="info"><div class="row spread"><h2>名册口径与资料出处</h2><button class="outline" id="close">关闭</button></div>
+<p>端游在册英雄每人一档。皮肤、形态、召唤物、手游独占英雄和训练用单位不另算。用数字编号交接，文件名使用大小写准确的英雄键。交接码用于兼容工程选材簿。</p>
+<p><b>官方资料</b>　姓名、称号、英文名和初始属性取自拳头端游数据，姓名和编号另与国服核对。宇宙归属按官方关联地区，可能与出生地和当前行踪不同。</p>
+<p><b>项目设计</b>　地图地点、营职、主线、战斗分支和接入顺序均为旅团项目提案。当前可进行完整战斗的是盖伦和瑞兹。金克丝有独立工程预览，仍需核验模型与状态机。</p>
+<p>头像、竖图及原画均为默认外观的官方在线参考，打开链接才会访问外部网站。立绘构图按 308 × 560 核对。Wiki 仅作检索入口。数据快照不能直接覆盖实战数据库，外部文章可能随版本变化。</p>
+<p><b>操作</b>　多个关键词用空格分隔。标星可跨筛选保留，导出内容始终以当前筛选为准。主线中的姓名可直接打开队友、盟友或对手的档案。</p>
+<div id="sources"></div></dialog>
+<script type="application/json" id="data">__ROSTER_JSON__</script>
+<script>
+"use strict";
+const $=s=>document.getElementById(s);
+const db=JSON.parse($("data").textContent), heroes=db.rows, routeMap=new Map(db.routes.map(t=>[t.key,t]));
+const byId=new Map(heroes.map(v=>[v.id,v])), ids=["realm","kind","post","branch"], coll=new Intl.Collator("zh-Hans-CN",{numeric:true});
+const esc=x=>String(x).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const ext=(s,url)=>'<a target="_blank" rel="noreferrer noopener" href="'+esc(url)+'">'+esc(s)+'</a>';
+const scalar=(val,delta)=>esc(val)+(delta===undefined?"":' <em>+'+esc(delta)+'</em>');
+const norm=v=>v.toLowerCase().replace(/[\s·.'’&_-]/gu,"");
+const searchable=new Map(heroes.map(h=>[h.id,norm([...Object.values(h).filter(v=>typeof v==="string"),...h.skills.map(x=>x.name)].join(" / "))]));
+let favorites=new Set(),batch="all",current=heroes.find(h=>h.cn==="希维尔").id,detailTab="plan",visible=[];
+const STORAGE="gemheart.champion-shortlist.v1";
+const localOnly=()=>{$("keep").textContent="浏览器未允许本地保存。请在关闭前导出备选。"};
+try{favorites=new Set(JSON.parse(localStorage.getItem(STORAGE)||"[]").filter(id=>byId.has(id)))}catch(e){localOnly()}
+const groups=[
+  ["all","全名册",()=>true],
+  ["first","首批",h=>h.stage==="首批"],
+  ["next","补齐分支",h=>h.stage==="补齐分支"],
+  ["live","已接入",h=>h.asset==="已接入"],
+  ["star","我的备选",h=>favorites.has(h.id)]
+];
+const item=(text,v)=>'<option value="'+esc(v)+'">'+esc(text)+'</option>';
+function options(id,name,list){$(id).innerHTML=item(name,"")+list.map(s=>item(s,s)).join("")}
+options("realm","全部地区",[...new Set(heroes.map(h=>h.realm))].sort(coll.compare));
+options("kind","全部方式",db.kinds);
+options("post","全部营职",[...db.posts,"不占营职"]);
+options("branch","全部分支",[...new Set(heroes.map(h=>h.branch))].sort(coll.compare));
+$("summary").innerHTML=[[heroes.length,"在册英雄"],[heroes.filter(h=>h.post!=="不占营职").length,"可同行"],[db.routes.length,"事件线"],[heroes.filter(h=>h.asset==="已接入").length,"已接入"]].map(([n,c])=>'<div class="tally"><strong>'+n+'</strong>'+c+'</div>').join("");
+$("version").textContent="端游 "+db.version;
+$("date").textContent="资料核对 "+db.date+"　 ·　 图片与官网需联网打开";
+$("sources").innerHTML=Object.entries(db.sources).map(([s,a])=>ext(s,a)).join("");
+$("help").onclick=()=>$("info").showModal();
+$("close").onclick=()=>$("info").close();
+const flag=h=>favorites.has(h.id);
+function mark(id){
+ if(favorites.has(id))favorites.delete(id);else favorites.add(id);
+ try{localStorage.setItem(STORAGE,JSON.stringify([...favorites]))}catch(e){localOnly()}
+ draw(false)
+}
+function reset(to="all"){ids.forEach(s=>$(s).value="");$("query").value="";$("sort").value="";batch=to}
+function choose(id,focus=false){
+ if(!byId.has(id))return;
+ if(!visible.some(h=>h.id===id)){reset();current=id;draw(false)}else{
+ current=id;document.querySelectorAll("#list tr").forEach(r=>{const on=r.dataset.id===id;r.classList.toggle("active",on);r.setAttribute("aria-current",on?"true":"false")});show()
+ }
+ const row=$("line"+id);
+ if(focus&&row){$("scroll").scrollTop=Math.max(0,row.offsetTop-$("line"+visible[0].id).offsetTop-60)}
+ if(innerWidth<901)$("detail").scrollIntoView({block:"start"});
+}
+function draw(restart=true){
+ $("switch").innerHTML=groups.map(([id,name,accept])=>'<button type="button" aria-pressed="'+(batch===id)+'" class="'+(batch===id?'on':'')+'" data-tab="'+id+'">'+name+'<span>'+heroes.filter(accept).length+'</span></button>').join("");
+ const accept=groups.find(a=>a[0]===batch)[2], terms=$("query").value.trim().split(/\s+/).map(norm).filter(Boolean);
+ visible=heroes.filter(h=>accept(h)&&ids.every(k=>!$(k).value||$(k).value===h[k])&&terms.every(s=>searchable.get(h.id).includes(s)));
+ const sort=$("sort").value;
+ if(sort)visible.sort((a,b)=>coll.compare(a[sort],b[sort]));
+ if(!visible.some(h=>h.id===current))current=visible[0]?.id||"";
+ const active=visible.filter(h=>h.asset==="已接入").length;
+ $("count").innerHTML='找到 <strong>'+visible.length+'</strong> 位　·　已接入 '+active+' 位';
+ $("list").innerHTML=visible.map(h=>'<tr tabindex="0" id="line'+h.id+'" data-id="'+h.id+'" class="'+(h.id===current?"active":"")+'" aria-current="'+(h.id===current)+'">'+
+ '<td><b>'+esc(h.cn)+'</b><small>#'+h.id+' · '+h.code+'</small></td><td>'+esc(h.site)+'<small>'+esc(h.realm)+'</small></td>'+
+ '<td>'+h.kind+'<small>'+(h.post==="不占营职"?"不占营职":h.post)+'</small></td>'+
+ '<td>'+esc(h.branch)+'<small>'+h.lane+'</small></td>'+
+ '<td><button class="star" data-star="'+h.id+'" aria-label="备选 '+esc(h.cn)+'" aria-pressed="'+flag(h)+'">'+(flag(h)?"★":"☆")+'</button></td></tr>').join("");
+ $("empty").hidden=!!visible.length;
+ $("empty").textContent=batch==="star"&&!favorites.size?"点英雄旁的星标，就能把人选放到这里。":"没有符合条件的英雄。请调整筛选或重置。";
+ $("export").disabled=!visible.length;
+ if(restart)$("scroll").scrollTop=0;
+ show()
+}
+
+const block=(k,v)=>'<div class="block"><h4>'+esc(k)+'</h4><p>'+esc(v)+'</p></div>';
+const info=(k,v)=>'<div><span>'+esc(k)+'</span>'+esc(v)+'</div>';
+const warn=t=>'<p class="warning">'+esc(t)+'</p>';
+const note=t=>'<p class="note">'+esc(t)+'</p>';
+const msg=(k,s)=>'<div class="callout"><b>'+esc(k)+'</b>　'+esc(s)+'</div>';
+const stat=(key,text)=>'<div class="stat"><span>'+esc(key)+'</span><b>'+text+'</b></div>';
+function plan(h){
+ return '<div class="info">'+info("宇宙归属",h.region)+info("项目相遇地",h.realm+" · "+h.site)+info("参与 / 营职",h.kind+" · "+h.post)+info("建议分支 / 站位",h.branch+" · "+h.lane)+'</div>'+
+ block("如何相遇",h.meet)+block("旅途中的选择",h.effect)+block("自走时的判断",h.combat)+
+ msg("状态机核对",h.adapter)+
+ '<div class="row spread" style="margin-top:10px"><button data-view="story" class="linklike">事件线 · '+esc(h.story)+' →</button><small class="sub">旅团提案</small></div>';
+}
+function stats(h){
+ const s=h.stats;
+ const adjust=h.alias==="Ryze"?"瑞兹当前项目采用历史 P/Q/W/E、现行 R 与项目觉醒 T 的组合，护甲成长仍为 4.2。":"盖伦项目保留已核过的攻击成长与觉醒 T。";
+ let text='<div class="row spread"><h3>端游初始值</h3>'+ext("官方数据 ↗",h.links.data)+'</div><small class="sub">绿色为成长字段，数值保留端游单位。资源类型 · '+esc(h.resource)+'</small>';
+ text+='<div class="stats">'+stat("生命",scalar(s.hp,s.hpperlevel))+stat("资源",scalar(s.mp,s.mpperlevel))+stat("护甲",scalar(s.armor,s.armorperlevel))+
+ stat("魔抗",scalar(s.spellblock,s.spellblockperlevel))+stat("攻击力",scalar(s.attackdamage))+stat("攻速",scalar(s.attackspeed,s.attackspeedperlevel+"%"))+
+ stat("移速",scalar(s.movespeed))+stat("普攻距离",scalar(s.attackrange))+stat("回血 / 5 秒",scalar(s.hpregen,s.hpregenperlevel))+stat("回能 / 5 秒",scalar(s.mpregen,s.mpregenperlevel))+'</div>';
+ text+='<div class="row spread"><h4>原版技能</h4><small class="sub">原始冷却秒数 / 技能等级</small></div>';
+ text+=h.skills.map(x=>'<div class="spell"><span>'+x.key+'</span><b>'+esc(x.name)+'</b><span>'+esc(x.cd||"—")+'</span></div>').join("");
+ text+=warn("此版本全员攻击成长字段为 0，待复核。换形、充能、召唤物和特殊资源须逐项确认，冷却为 0 也可能是占位值。");
+ if(h.asset==="已接入")text+=note(adjust);
+ text+=note("攻击距离与移速的项目换算基准为 × 0.01。实战由 CombatDatabase 管理，以上数据仅供查验。");
+ return text
+}
+function story(h){
+ const t=routeMap.get(h.route);
+ return '<p class="eyebrow">旅团事件提案　/　'+h.route+'</p><h2>'+esc(t.name)+'</h2><p class="path">'+esc(t.path)+'</p>'+
+ block("起因",t.start)+block("多团协作",t.team)+block("选择与后果",t.choice)+msg("离线处理",t.offline)+
+ '<p class="note">关联英雄 · 点击切换档案</p><div class="tags">'+t.ids.map(id=>'<button data-go="'+id+'" class="'+(h.id===id?"on":"")+'">'+esc(byId.get(id).cn)+'</button>').join("")+'</div>';
+}
+function assets(h){
+ const title=h.asset==="独立预览"?"独立素材库有预览。核对皮肤、骨架和状态机，保留原件。":h.asset==="待提供"?"等待对应英雄的原始模型和已有状态机。收到前不创建替代人物。":"当前工程已有实战角色。沿用现有骨架、动画事件和战斗配置。";
+ return '<div class="info">'+info("英雄编号 / 交接码",h.id+" · "+h.code)+info("英雄键",h.alias)+info("接入顺序",h.stage)+info("决策模板",h.brain)+'</div>'+
+ block("资源状态",title)+block("优先核查",h.adapter)+
+ block("模型与动画","保留原始状态名和参数，核对脚底、朝向、骨架、挂点、动作事件、可打断窗口，以及死亡和重置出口。")+
+ block("头像与立绘","默认外观仅作在线参考。核对收到的版本，头像按正方形检查，觉醒画面按 308 × 560 等比取景。")+
+ msg("验收顺序",h.post==="不占营职"?"先验证事件条件和结束清理。需要实战的角色再验证手动动作、单体 AI 和组队回归。":"数据溯源 → 模型与状态机 → 技能控制器 → 手动实测 → 单体 AI → 编队。");
+}
+const tabs=[["plan","旅途与战斗",plan],["stats","官方数值",stats],["story","事件线",story],["assets","模型接入",assets]];
+function show(){
+ const h=byId.get(current);
+ if(!h){$("detail").innerHTML='<div class="empty">请从名册中选择一位英雄</div>';return}
+ const refs=[["icon","头像"],["portrait","竖图"],["splash","原画"],["page","英雄页"],["wiki","Wiki"]];
+ $("detail").innerHTML='<div class="crest"><div class="row spread"><span class="eyebrow">#'+h.id+'　/　'+h.code+'　/　'+h.stage+'</span><span class="label '+(h.asset==="已接入"?"done":h.asset==="独立预览"?"preview":"planned")+'">'+h.asset+'</span></div>'+
+ '<div class="row spread"><div><h2>'+esc(h.cn)+'</h2><small>'+esc(h.title)+'　·　'+esc(h.en)+'</small></div><button class="outline" data-star="'+h.id+'" aria-pressed="'+flag(h)+'">'+(flag(h)?"★ 已备选":"☆ 加入备选")+'</button></div>'+
+ '<div class="res" aria-label="在线资料">'+refs.map(([k,n])=>ext(n+" ↗",h.links[k])).join("")+'</div></div>'+
+ '<div class="tabs">'+tabs.map(([k,n])=>'<button data-view="'+k+'" class="'+(k===detailTab?"on":"")+'" aria-pressed="'+(k===detailTab)+'">'+n+'</button>').join("")+'</div>'+
+ '<div class="content">'+tabs.find(t=>t[0]===detailTab)[2](h)+'</div>';
+}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button,tr[data-id]");
+ if(!t)return;
+ const d=t.dataset;
+ if(d.tab){reset(d.tab);draw();return}
+ if(d.star){mark(d.star);return}
+ if(d.view){detailTab=d.view;show();return}
+ if(d.go){choose(d.go,true);return}
+ if(d.id)choose(d.id)
+});
+$("list").addEventListener("keydown",e=>{
+ if(e.target.tagName!=="TR")return;
+ if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(e.target.dataset.id)}
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+ e.preventDefault();const next=e.key==="ArrowDown"?e.target.nextElementSibling:e.target.previousElementSibling;
+ if(next){next.focus();choose(next.dataset.id)}
+ }
+});
+$("query").oninput=()=>draw();
+for(const k of [...ids,"sort"])$(k).onchange=()=>draw();
+$("clear").onclick=()=>{reset();draw()};
+$("export").onclick=()=>{
+ const fields=[["id","英雄编号"],["alias","英雄键"],["cn","英雄"],["title","称号"],["code","交接码"],["asset","资产"],["stage","阶段"],["post","营职"],["kind","参与方式"],["site","相遇地"],["branch","战斗分支"],["story","事件线"],["adapter","状态机核对"],["icon","头像链接"],["portrait","竖图链接"],["splash","原画链接"],["data","官方数据"]];
+ const records=[fields.map(a=>a[1]),...visible.map(h=>fields.map(([key])=>h[key]??h.links[key]))];
+ const payload=records.map(row=>row.map(cell=>'"'+String(cell).replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const url=URL.createObjectURL(new Blob(["\uFEFF"+payload],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="旅团选材_"+visible.length+"人.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),6000)
+};
+draw();
+</script>
+</body></html>

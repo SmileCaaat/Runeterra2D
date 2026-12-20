@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from urllib.parse import unquote
 
-from production import catalog
+from production import catalog, champion_plan
 
 ROOT = catalog.ROOT
 INDEX = ROOT / "docs/maintenance.md"
@@ -163,12 +163,14 @@ def main():
     count, links = verify_docs()
     sites = verify_places()
     protocol, fmt, schema = verify_versions()
+    plan = champion_plan.compile_plan()
     records = catalog.compile_tables()
     batches = Counter(row[1] for row in records["needs"][1:])
     if batches != {"P0": 5, "P1": 25, "P2": 79, "已有": 26}:
         raise ValueError(f"请更新选材交接的批次和数量 {batches}")
     print(f"HANDOFF_OK guides={count} links={links} archived={archives} crlf_restored={crlf} sites={sites} "
-          f"protocol={protocol} format={fmt} schema={schema} packages={sum(batches.values())}")
+          f"protocol={protocol} format={fmt} schema={schema} packages={sum(batches.values())} "
+          f"champions={len(plan['rows'])} arcs={len(plan['routes'])}")
 
 
 if __name__ == "__main__":
