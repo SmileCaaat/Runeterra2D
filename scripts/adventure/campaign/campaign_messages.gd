@@ -15,8 +15,10 @@ const PLACES := 6
 const PRIVATE := 7
 const MOTION := 8
 const QUIT := 9
-const PROTOCOL := 6
-const COMMANDS := ["move","stop","camp","visit","leave","buy","resolve","contract","plan","flag"] + Books.ORDERS
+const Band := preload("res://scripts/adventure/campaign/company_roster.gd")
+const Field := preload("res://scripts/adventure/campaign/roadside.gd")
+const PROTOCOL := 7
+const COMMANDS := ["move","stop","camp","visit","leave","buy","resolve","contract","plan","flag"] + Books.ORDERS + Band.ORDERS + Field.ORDERS
 const STATES := ["idle","march","camp"]
 const ROW := 18
 const PACKET_ROWS := 60
@@ -31,7 +33,7 @@ func _init() -> void:
 	for item: Array in OverlandWorld.GEO.geography.sites:
 		_indices[item[0]]=sites.size()
 		sites.append(item[0])
-	signature = hash([PROTOCOL,OverlandWorld.GEO.geography.sites,OverlandWorld.GEO.costs,TradeCharter.fingerprint(),COMMANDS]) & 0xffffffff
+	signature = hash([PROTOCOL,OverlandWorld.GEO.geography.sites,OverlandWorld.GEO.costs,TradeCharter.fingerprint(),Band.C.fingerprint(),Field.A.fingerprint(),COMMANDS]) & 0xffffffff
 
 
 ## Commands sent over the network have the same indices as the local actions.

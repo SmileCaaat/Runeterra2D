@@ -22,7 +22,7 @@ func _draw() -> void:
 	AtlasArt.illustration(self,box)
 	draw_rect(box,Color("996136"),false,2.)
 	AtlasArt.company_flag(self,Vector2(352,259),24.,p.flag)
-	say("同行随员   %d / %d" % [B.headcount(p),C.CREW_LIMIT],317,435,25,P.INK,278,true)
+	say("短约随员   %d / %d" % [B.headcount(p),C.CREW_LIMIT],317,435,25,P.INK,278,true)
 	right("预付酬劳  ·  每段 %d 格" % int(C.LEG_LENGTH),884,433,280,18)
 	rule(317,454)
 	for i in C.STAFF.size():
@@ -41,7 +41,7 @@ func _draw() -> void:
 	var lodge: String="尚未落脚" if co.lodge=="" else w.sites[co.lodge].name
 	var equipment: Array=[
 		["货运驮车","每次加装 3 个货位，最多 10 箱。","载货 %d / %d" % [co.crates.size(),B.capacity(p)]],
-		["随行炊具","在线扎营每次采集 2 份口粮，最多 12 份。","已置办" if co.tent else "普通营火"],
+		["随行炊具","在线扎营每次采集 2 份口粮，最多 %d 份。" % B.R.camp_limit(p),"已置办" if co.tent else "普通营火"],
 		["常驻商站","本区进货每箱省 1 银。迁移会撤掉旧商站。",lodge],
 	]
 	for i in 3:
@@ -53,7 +53,7 @@ func _draw() -> void:
 		if i<2:
 			rule(1034,y+151)
 	rule(1034,712)
-	var note:="离线保留随员合约。提前解约不返还预付的费用。"
+	var note:="短约也占旅团名额，按 R 查看名册。离线保留合约，提前解约不退款。"
 	if town.id!=p.at:
 		note="先到聚落才能招人和置办营具。下线后随员歇脚，不消耗合约。"
 	paragraph(note,Rect2(1036,729,550,62),19,P.TEAL)

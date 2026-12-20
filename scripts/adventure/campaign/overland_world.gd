@@ -5,6 +5,8 @@ const Books := preload("res://scripts/adventure/campaign/company_books.gd")
 
 ## Host-owned world state. No SceneTree, UI, hero instances or real-time timers.
 ## One fixed step advances all parties, including when a visitor is in a duel.
+const Band := preload("res://scripts/adventure/campaign/company_roster.gd")
+const Field := preload("res://scripts/adventure/campaign/roadside.gd")
 const GEO := OverlandRoutes.TERRAIN
 const STEP := 0.1
 const DAY := 2400
@@ -73,6 +75,12 @@ func start(authority: bool) -> bool:
 		_provinces[r].append(raw[0])
 	if not TradeCharter.valid(GEO.geography.realms):
 		push_error("Trade houses or border links do not match the map")
+		return false
+	if not Band.C.valid(sites):
+		push_error("Invalid roster home, post or formation template")
+		return false
+	if not Field.A.valid_sites(self):
+		push_error("Invalid roadside destination, enemy group or location")
 		return false
 	council=BorderAffairs.create(self)
 	if not authority:
@@ -146,6 +154,12 @@ func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice
 		return true
 	if p.inside:
 		return false
+	if order in Field.ORDERS:
+		return Field.execute(self,p,order,site,choice,stamp)
+	if not p.company.band.job.is_empty() and order not in ["flag","plan"]:
+		return _reject(p,"接应中，请先送抵聚落或放弃接应。")
+	if order in Band.ORDERS:
+		return Band.execute(self,p,order,site,choice,stamp)
 	if order in Books.ORDERS:
 		return Books.execute(self,p,order,site,choice,stamp)
 	match order:
@@ -194,8 +208,9 @@ func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice
 				return false
 			var town: Dictionary = sites[site]
 			var price := grain_price(town)
-			if p.gold < price or town.stock < 2 or p.food > 18:
-				return _reject(p,"检查粮价、当地余粮和行囊空位。最多携带 20 份口粮。")
+			var supply: int=Band.ration_limit(p)
+			if p.gold < price or town.stock < 2 or p.food+2>supply:
+				return _reject(p,"检查粮价、当地余粮和行囊空位。最多携带 %d 份口粮。" % supply)
 			p.gold -= price
 			p.food += 2
 			town.stock -= 2
@@ -268,13 +283,16 @@ func _dispatch(p: Dictionary) -> void:
 func advance() -> void:
 	tick += 1
 	for p: Dictionary in parties.values():
+		if p.id>0 and not p.company.band.job.is_empty() and tick>=p.company.band.job.start+Field.A.TIMEOUT:
+			Field.abandon(self,p,"接应过期")
 		if p.mode == "march":
 			_step_party(p)
 		elif p.id < 0 and p.mode == "idle" and p.wait <= tick:
 			_dispatch(p)
 		elif p.mode == "camp" and p.wait <= tick:
 			var gathered:=2 if p.company.tent else 1
-			p.food = mini(12,p.food+gathered) if p.food<12 else p.food
+			var cap: int=Band.camp_limit(p)
+			p.food = mini(cap,p.food+gathered) if p.food<cap else p.food
 			p.wait = tick+FORAGE
 		if p.id>0 and not p.company.writ.is_empty():
 			BorderAffairs.expire(self,p)
@@ -353,15 +371,20 @@ func _arrive(p: Dictionary) -> void:
 		return
 	var town: Dictionary = sites[p.at]
 	if p.id>0:
+		var escort: bool=not p.company.band.job.is_empty()
+		if escort:
+			Field.arrive(self,p,town)
 		if p.contract == p.at:
 			p.gold += 18
 			p.fame += 3
 			town.safety = mini(100,town.safety+2)
 			_announce(p.at,p.name+"送来驿报，治安回升。")
 			p.contract = ""
-			Books.favor(p,town.realm,1)
-			Books.note(self,p,"信件送抵%s，声望 +3" % town.name,18)
-		else:
+			var thanks:=1+Band.skill(p,Band.C.ENVOY)
+			Books.favor(p,town.realm,thanks)
+			Band.credit(p,p.company.band.posts[Band.C.ENVOY])
+			Books.note(self,p,"信件送抵%s，声望 +3，信赖 +%d" % [town.name,thanks],18)
+		elif not escort:
 			_notice(p,"抵达%s" % town.name)
 		return
 	if p.has("cargo"):
@@ -535,6 +558,7 @@ func sign_out(id: int) -> bool:
 		return false
 	var p: Dictionary = parties[id]
 	p.inside = false
+	Field.abandon(self,p,"离线中止接应")
 	if p.plan_id==OFFLINE_MAIL and not p.contract.is_empty():
 		if not _march(p,sites[p.contract].pos,p.contract):
 			push_error("Cannot dispatch an accepted courier contract")
@@ -657,7 +681,7 @@ func _relabel(previous: Dictionary) -> void:
 
 ## Apply a compatible record to a fresh, empty world. Restored client slots
 ## are detached once so a restarted host never has phantom online players.
-func restore(data: Dictionary, legacy := false) -> bool:
+func restore(data: Dictionary, legacy := false, pre_roster := false) -> bool:
 	if not nav.bake():
 		return false
 	if not data.has_all(["tick","party","absent","values","events","news","next","serial"]):
@@ -711,7 +735,11 @@ func restore(data: Dictionary, legacy := false) -> bool:
 						return false
 					p.company=Books.open()
 					p.strides=Vector2.ZERO
-				if not Books.valid(self,p,data.tick):
+				elif pre_roster:
+					if not p.get("company") is Dictionary or p.company.has("band"):
+						return false
+					p.company.band=Band.create()
+				if not Books.valid(self,p,data.tick) or not Field.valid(p,data.tick):
 					return false
 				if p.plan_id not in [OFFLINE_REST,OFFLINE_TRAVEL,OFFLINE_MAIL] or (p.contract!="" and not sites.has(p.contract)):
 					return false
@@ -750,6 +778,8 @@ func restore(data: Dictionary, legacy := false) -> bool:
 		if not _wakeups.has(due):
 			_wakeups[due]=[]
 		_wakeups[due].append(p.id)
+	if parties.has(1) and parties[1].company.band.job.get("phase","")=="field":
+		Field.abandon(self,parties[1],"离开战场")
 	for id: int in parties.keys():
 		if id>1:
 			sign_out(id)

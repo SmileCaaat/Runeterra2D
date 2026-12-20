@@ -4,6 +4,7 @@ extends RefCounted
 ## Only the authority mutates inventory. Views use the same quotes as the
 ## host, including exact public scarcity and private costs. No combat stats.
 const C := preload("res://scripts/adventure/campaign/trade_charter.gd")
+const R := preload("res://scripts/adventure/campaign/company_roster.gd")
 const ORDERS := ["load","unload","retain","release","improve","charter","fulfill","pledge","settle"]
 const WAGON := 0
 const TENT := 1
@@ -17,7 +18,7 @@ static func open() -> Dictionary:
 	trust.resize(C.HOUSES.size())
 	return {"version":0,"crates":[],"staff":PackedByteArray([0,0,0]),"cart":0,"tent":false,
 		"lodge":"","trust":trust,"signed":trust.duplicate(),"writ":{},"next_writ":0,"ledger":[],
-		"profit":0,"delivered":0}
+		"profit":0,"delivered":0,"band":R.create()}
 
 
 ## Only completed 16-cell stretches consume prepaid service. The partial
@@ -219,6 +220,8 @@ static func quote(w: OverlandWorld, p: Dictionary, action: String, site: String,
 				q.label="雇用"+C.STAFF[choice][0]
 				if co.staff[choice]>0:
 					q.blocked="正在同行"
+				elif R.headcount(p)>=R.tier(p).size:
+					q.blocked="旅团已满，请先扩编"
 				elif headcount(p)>=C.CREW_LIMIT:
 					q.blocked="随行席位已满"
 			else:
@@ -248,6 +251,8 @@ static func quote(w: OverlandWorld, p: Dictionary, action: String, site: String,
 						q.blocked="需信赖 %d" % C.TREATY_AT
 				_:
 					return {}
+			if choice!=LODGE and q.silver<0:
+				q.silver+=R.C.SAVINGS[R.skill(p,R.C.FORGE)]
 		"charter","fulfill","pledge","settle":
 			if not BorderAffairs.describe(w,p,town,q):
 				return {}
@@ -255,7 +260,9 @@ static func quote(w: OverlandWorld, p: Dictionary, action: String, site: String,
 			return {}
 	if q.blocked=="" and p.gold+q.silver<0:
 		q.blocked="银币不足"
-	if p.get("inside",true) or p.mode=="march" or p.at!=site:
+	if not co.band.job.is_empty():
+		q.blocked="请先完成野外接应"
+	elif p.get("inside",true) or p.mode=="march" or p.at!=site:
 		q.blocked="抵达后办理"
 	q.stamp=hash([action,site,choice,co.version,q.silver,q.key])&0x7fffffff
 	return q
@@ -298,6 +305,8 @@ static func execute(w: OverlandWorld, p: Dictionary, action: String, site: Strin
 				WAGON: co.cart+=1
 				TENT: co.tent=true
 				LODGE: co.lodge=site
+			if choice!=LODGE:
+				R.credit(p,co.band.posts[R.C.FORGE])
 			note(w,p,q.label+(" · "+town.name if choice==LODGE else ""),q.silver)
 		_:
 			BorderAffairs.commit(w,p,town,q)
@@ -339,4 +348,4 @@ static func valid(w: OverlandWorld, p: Dictionary, tick: int) -> bool:
 	for row: Variant in co.ledger:
 		if not row is Array or row.size()!=3 or not row[0] is int or row[0]<0 or row[0]>tick or not row[1] is String or not row[2] is int:
 			return false
-	return co.writ is Dictionary and BorderAffairs.valid_writ(w,co.writ)
+	return co.writ is Dictionary and BorderAffairs.valid_writ(w,co.writ) and R.valid(p,tick)

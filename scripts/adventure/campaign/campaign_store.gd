@@ -5,7 +5,8 @@ extends RefCounted
 ## checkpoint. No node references, login tokens, object decoding or timers.
 const LOCAL := "user://journey"
 const SERVER := "user://community"
-const FORMAT := 4
+const FORMAT := 5
+const PRE_ROSTER := 3124670349
 const LIMIT := 8*1024*1024
 const PREFIX := "TRIP"
 ## The early preview hashed translated labels into the save signature.
@@ -22,6 +23,7 @@ var prefix: String
 var reason := ""
 var _signature: int
 var _legacy_layout: int
+var _book_layout: int
 
 
 func _init(base := LOCAL) -> void:
@@ -31,6 +33,7 @@ func _init(base := LOCAL) -> void:
 	for s: Array in terrain.geography.sites:
 		shape.append([s[0],s[2],s[3],s[4],s[5]])
 	_legacy_layout=hash([3,shape,terrain.extent,terrain.costs,terrain.lanes])
+	_book_layout=hash([4,shape,terrain.extent,terrain.costs,terrain.lanes])
 	_signature=hash([FORMAT,shape,terrain.extent,terrain.costs,terrain.lanes])
 
 
@@ -63,7 +66,8 @@ func _decode(slot: int) -> Dictionary:
 		return {}
 	# Only known pre-ledger layouts can start empty accounts. A broken v4
 	# company must never silently lose inventory, contracts or standing.
-	stored.legacy=stored.schema!=_signature
+	stored.pre_roster=stored.schema==PRE_ROSTER and _book_layout==PRE_ROSTER
+	stored.legacy=stored.schema!=_signature and not stored.pre_roster
 	if stored.legacy:
 		if stored.schema not in [PRE_GAZETTEER,ORIGINAL_LAYOUT] or _legacy_layout!=ORIGINAL_LAYOUT:
 			return {}
@@ -116,7 +120,7 @@ func read(dedicated := false) -> Dictionary:
 		reason="记录版本不符或文件损坏。" if exists() else "尚无旅程记录。"
 		return {}
 	var simulation:=OverlandWorld.new()
-	if not simulation.start(false) or not simulation.restore(record.world,record.legacy) or simulation.parties.has(1)==dedicated:
+	if not simulation.start(false) or not simulation.restore(record.world,record.legacy,record.pre_roster) or simulation.parties.has(1)==dedicated:
 		reason="世界数据或模式不匹配。"
 		return {}
 	if simulation.absent.size()!=record.residents.size():

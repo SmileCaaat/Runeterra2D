@@ -371,7 +371,7 @@ func _draw() -> void:
 	elif p.at!="":
 		destination = "已抵达"+world.sites[p.at].name
 	elif p.mode=="camp":
-		destination = "扎营休整　·　储粮已足" if p.food>=12 else "扎营休整　·　就地采集口粮"
+		destination = "扎营休整　·　储粮已足" if p.food>=CompanyBooks.R.camp_limit(p) else "扎营休整　·　就地采集口粮"
 	elif world.tick<210 and _camera.distance<130:
 		destination = "沿河谷向东北，前往德玛西亚雄都"
 	if _duration>0:
