@@ -1,0 +1,452 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/adventure/marches.tscn" id="relief"]
+[ext_resource type="Script" path="res://scripts/adventure/world_map.gd" id="game"]
+[ext_resource type="Script" path="res://scripts/adventure/campaign/traffic.gd" id="traffic"]
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_desk.gd" id="desk"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_symbols.gd" id="symbols"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_miniature.gd" id="mini"]
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/logbook.tscn" id="book"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/companions.tscn" id="players"]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/flagbook.tscn" id="silk"]
+
+[node name="WorldMap" type="Node3D"]
+script = ExtResource("game")
+
+[node name="Marches" parent="." instance=ExtResource("relief")]
+
+[node name="Traffic" type="Node3D" parent="."]
+script = ExtResource("traffic")
+
+[node name="Desk" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 4
+theme = ExtResource("theme")
+script = ExtResource("desk")
+
+[node name="Symbols" type="Control" parent="Desk"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+show_behind_parent = true
+script = ExtResource("symbols")
+
+[node name="Miniature" type="Control" parent="Desk"]
+layout_mode = 0
+offset_left = 1632.0
+offset_top = 874.0
+offset_right = 1898.0
+offset_bottom = 1059.0
+mouse_default_cursor_shape = 2
+script = ExtResource("mini")
+
+[node name="Atlas" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 1286.0
+offset_top = 26.0
+offset_right = 1431.0
+offset_bottom = 80.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "全境   M"
+style = 0
+picture = 6
+
+[node name="Politics" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 1436.0
+offset_top = 26.0
+offset_right = 1570.0
+offset_bottom = 80.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "势力  Tab"
+style = 0
+
+[node name="Chronicle" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 1577.0
+offset_top = 26.0
+offset_right = 1728.0
+offset_bottom = 80.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "纪事  J"
+style = 0
+picture = 7
+
+[node name="Menu" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 1735.0
+offset_top = 26.0
+offset_right = 1886.0
+offset_bottom = 80.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "手记  Esc"
+style = 0
+picture = 4
+
+[node name="Company" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 935.0
+offset_right = 343.0
+offset_bottom = 1054.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "查看旅团"
+style = 4
+tooltip_text = "旅团与领队　C"
+
+[node name="Camp" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 345.0
+offset_top = 942.0
+offset_right = 502.0
+offset_bottom = 993.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "扎营"
+style = 0
+tooltip_text = "扎营或拔营　空格"
+picture = 5
+
+[node name="Locate" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 346.0
+offset_top = 995.0
+offset_right = 502.0
+offset_bottom = 1043.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "定位   F"
+style = 0
+
+[node name="Notice" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 1421.0
+offset_top = 125.0
+offset_right = 1877.0
+offset_bottom = 187.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Inspect" type="Control" parent="Desk"]
+layout_mode = 0
+offset_left = 29.0
+offset_top = 128.0
+offset_right = 525.0
+offset_bottom = 887.0
+visible = false
+
+[node name="Close" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 433.0
+offset_top = 13.0
+offset_right = 480.0
+offset_bottom = 60.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "×"
+style = 3
+
+[node name="Faction" type="Label" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 26.0
+offset_right = 465.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.047,0.344,0.388, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+
+[node name="Place" type="Label" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 62.0
+offset_right = 465.0
+offset_bottom = 120.0
+theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(0.106,0.2,0.246, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+theme_type_variation = &"Title"
+
+[node name="Position" type="Label" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 122.0
+offset_right = 465.0
+offset_bottom = 164.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.106,0.2,0.246, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+
+[node name="Title" type="Label" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 183.0
+offset_right = 465.0
+offset_bottom = 230.0
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.636,0.198,0.109, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+
+[node name="Story" type="Label" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 235.0
+offset_right = 465.0
+offset_bottom = 366.0
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.106,0.2,0.246, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+autowrap_mode = 2
+theme_override_constants/line_spacing = 4
+
+[node name="Action" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 667.0
+offset_right = 468.0
+offset_bottom = 726.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 5
+
+[node name="OptionA" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 392.0
+offset_right = 468.0
+offset_bottom = 457.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 1
+
+[node name="OptionB" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 468.0
+offset_right = 468.0
+offset_bottom = 533.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 1
+
+[node name="Market" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 581.0
+offset_right = 242.0
+offset_bottom = 635.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 1
+
+[node name="Contract" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 254.0
+offset_top = 581.0
+offset_right = 468.0
+offset_bottom = 635.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 1
+
+[node name="Flag" type="Button" parent="Desk/Inspect"]
+visible = false
+layout_mode = 0
+offset_left = 28.0
+offset_top = 575.0
+offset_right = 237.0
+offset_bottom = 631.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "绣制团旗"
+style = 1
+
+[node name="Journal" type="Control" parent="Desk"]
+layout_mode = 0
+offset_left = 1406.0
+offset_top = 117.0
+offset_right = 1890.0
+offset_bottom = 846.0
+visible = false
+
+[node name="Close" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 420.0
+offset_top = 18.0
+offset_right = 467.0
+offset_bottom = 67.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "×"
+style = 3
+
+[node name="Heading" type="Label" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 103.0
+offset_top = 17.0
+offset_right = 415.0
+offset_bottom = 78.0
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.106,0.2,0.246, 1)
+text = "世界纪事"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_type_variation = &"Title"
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+
+[node name="Dispatch0" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 90.0
+offset_right = 458.0
+offset_bottom = 155.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch1" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 157.0
+offset_right = 458.0
+offset_bottom = 222.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch2" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 224.0
+offset_right = 458.0
+offset_bottom = 289.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch3" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 291.0
+offset_right = 458.0
+offset_bottom = 356.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch4" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 358.0
+offset_right = 458.0
+offset_bottom = 423.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch5" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 425.0
+offset_right = 458.0
+offset_bottom = 490.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch6" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 492.0
+offset_right = 458.0
+offset_bottom = 557.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch7" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 559.0
+offset_right = 458.0
+offset_bottom = 624.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Dispatch8" type="Button" parent="Desk/Journal"]
+layout_mode = 0
+offset_left = 25.0
+offset_top = 626.0
+offset_right = 458.0
+offset_bottom = 691.0
+focus_mode = 0
+script = ExtResource("button")
+caption = ""
+style = 2
+
+[node name="Online" type="Button" parent="Desk"]
+visible = false
+layout_mode = 0
+offset_left = 1631.0
+offset_top = 804.0
+offset_right = 1899.0
+offset_bottom = 856.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "同行   P"
+style = 5
+tooltip_text = "同行旅团　P"
+
+[node name="Companions" parent="Desk" instance=ExtResource("players")]
+
+[node name="Flagbook" parent="Desk" instance=ExtResource("silk")]
+
+[node name="Logbook" parent="Desk" instance=ExtResource("book")]

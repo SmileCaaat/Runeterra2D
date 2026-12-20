@@ -1,0 +1,532 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/adventure/duel_hud.gd" id="duel"]
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/backdrop.gd" id="shade"]
+
+[node name="BattleHUD" type="CanvasLayer"]
+layer = 20
+script = ExtResource("duel")
+
+[node name="Overlay" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 4
+theme = ExtResource("theme")
+
+[node name="Shade" type="Control" parent="Overlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("shade")
+compass = false
+top = 0.29
+bottom = 0.53
+
+[node name="Friendly" type="Control" parent="Overlay"]
+layout_mode = 0
+offset_left = 256.0
+offset_top = 33.0
+offset_right = 870.0
+offset_bottom = 116.0
+mouse_filter = 2
+
+[node name="Frame" type="ColorRect" parent="Overlay/Friendly"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 84.0
+offset_bottom = 84.0
+mouse_filter = 2
+color = Color(0.85,0.58,0.26,1)
+
+[node name="Portrait" type="TextureRect" parent="Overlay/Friendly"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 81.0
+offset_bottom = 81.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Overlay/Friendly"]
+layout_mode = 0
+theme_override_colors/font_color = Color(0.13, 0.216, 0.275, 1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+offset_left = 109.0
+offset_top = 0.0
+offset_right = 616.0
+offset_bottom = 47.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_type_variation = &"Title"
+
+[node name="Health" type="Label" parent="Overlay/Friendly"]
+layout_mode = 0
+theme_override_colors/font_color = Color(0.45, 0.32, 0.22, 1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+offset_left = 109.0
+offset_top = 5.0
+offset_right = 616.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Bezel" type="ColorRect" parent="Overlay/Friendly"]
+layout_mode = 0
+offset_left = 91.0
+offset_top = 53.0
+offset_right = 614.0
+offset_bottom = 76.0
+mouse_filter = 2
+color = Color(0.42, 0.26, 0.17, 1)
+
+[node name="Track" type="ColorRect" parent="Overlay/Friendly"]
+layout_mode = 0
+offset_left = 93.0
+offset_top = 55.0
+offset_right = 612.0
+offset_bottom = 74.0
+mouse_filter = 2
+color = Color(0.056,0.08,0.114,1)
+
+[node name="Fill" type="ColorRect" parent="Overlay/Friendly/Track"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.144, 0.759, 0.607,1)
+
+[node name="Enemy" type="Control" parent="Overlay"]
+layout_mode = 0
+offset_left = 1050.0
+offset_top = 33.0
+offset_right = 1664.0
+offset_bottom = 116.0
+mouse_filter = 2
+
+[node name="Frame" type="ColorRect" parent="Overlay/Enemy"]
+layout_mode = 0
+offset_left = 530.0
+offset_top = 0.0
+offset_right = 614.0
+offset_bottom = 84.0
+mouse_filter = 2
+color = Color(0.85,0.58,0.26,1)
+
+[node name="Portrait" type="TextureRect" parent="Overlay/Enemy"]
+layout_mode = 0
+offset_left = 533.0
+offset_top = 3.0
+offset_right = 611.0
+offset_bottom = 81.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Name" type="Label" parent="Overlay/Enemy"]
+layout_mode = 0
+theme_override_colors/font_color = Color(0.13, 0.216, 0.275, 1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 507.0
+offset_bottom = 47.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_type_variation = &"Title"
+
+[node name="Health" type="Label" parent="Overlay/Enemy"]
+layout_mode = 0
+theme_override_colors/font_color = Color(0.45, 0.32, 0.22, 1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+offset_left = 0.0
+offset_top = 5.0
+offset_right = 507.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Bezel" type="ColorRect" parent="Overlay/Enemy"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 53.0
+offset_right = 523.0
+offset_bottom = 76.0
+mouse_filter = 2
+color = Color(0.42, 0.26, 0.17, 1)
+
+[node name="Track" type="ColorRect" parent="Overlay/Enemy"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 55.0
+offset_right = 521.0
+offset_bottom = 74.0
+mouse_filter = 2
+color = Color(0.056,0.08,0.114,1)
+
+[node name="Fill" type="ColorRect" parent="Overlay/Enemy/Track"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.922, 0.335, 0.16,1)
+
+[node name="Round" type="Label" parent="Overlay"]
+layout_mode = 0
+theme_override_colors/font_color = Color(1,0.86,0.51,1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+offset_left = 864.0
+offset_top = 33.0
+offset_right = 1056.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 25
+text = "城门试炼"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_type_variation = &"Title"
+
+[node name="Timer" type="Label" parent="Overlay"]
+layout_mode = 0
+theme_override_colors/font_color = Color(1,0.966,0.87,1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+offset_left = 866.0
+offset_top = 67.0
+offset_right = 1054.0
+offset_bottom = 122.0
+theme_override_font_sizes/font_size = 29
+text = "00:00"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Skills" type="Control" parent="Overlay"]
+layout_mode = 0
+offset_left = 697.0
+offset_top = 933.0
+offset_right = 1223.0
+offset_bottom = 1058.0
+mouse_filter = 2
+
+[node name="q" type="Control" parent="Overlay/Skills"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 86.0
+offset_bottom = 118.0
+
+[node name="Edge" type="ColorRect" parent="Overlay/Skills/q"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 86.0
+offset_bottom = 86.0
+mouse_filter = 2
+color = Color(0.805,0.664,0.38,1)
+
+[node name="Icon" type="TextureRect" parent="Overlay/Skills/q"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Mask" type="ColorRect" parent="Overlay/Skills/q"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+mouse_filter = 2
+color = Color(0.028,0.043,0.09,0.72)
+
+[node name="Time" type="Label" parent="Overlay/Skills/q"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 84.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Key" type="Label" parent="Overlay/Skills/q"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 85.0
+offset_right = 86.0
+offset_bottom = 123.0
+theme_override_font_sizes/font_size = 21
+text = "Q"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="w" type="Control" parent="Overlay/Skills"]
+layout_mode = 0
+offset_left = 110.0
+offset_top = 0.0
+offset_right = 196.0
+offset_bottom = 118.0
+
+[node name="Edge" type="ColorRect" parent="Overlay/Skills/w"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 86.0
+offset_bottom = 86.0
+mouse_filter = 2
+color = Color(0.805,0.664,0.38,1)
+
+[node name="Icon" type="TextureRect" parent="Overlay/Skills/w"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Mask" type="ColorRect" parent="Overlay/Skills/w"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+mouse_filter = 2
+color = Color(0.028,0.043,0.09,0.72)
+
+[node name="Time" type="Label" parent="Overlay/Skills/w"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 84.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Key" type="Label" parent="Overlay/Skills/w"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 85.0
+offset_right = 86.0
+offset_bottom = 123.0
+theme_override_font_sizes/font_size = 21
+text = "W"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="e" type="Control" parent="Overlay/Skills"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 0.0
+offset_right = 306.0
+offset_bottom = 118.0
+
+[node name="Edge" type="ColorRect" parent="Overlay/Skills/e"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 86.0
+offset_bottom = 86.0
+mouse_filter = 2
+color = Color(0.805,0.664,0.38,1)
+
+[node name="Icon" type="TextureRect" parent="Overlay/Skills/e"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Mask" type="ColorRect" parent="Overlay/Skills/e"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+mouse_filter = 2
+color = Color(0.028,0.043,0.09,0.72)
+
+[node name="Time" type="Label" parent="Overlay/Skills/e"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 84.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Key" type="Label" parent="Overlay/Skills/e"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 85.0
+offset_right = 86.0
+offset_bottom = 123.0
+theme_override_font_sizes/font_size = 21
+text = "E"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="r" type="Control" parent="Overlay/Skills"]
+layout_mode = 0
+offset_left = 330.0
+offset_top = 0.0
+offset_right = 416.0
+offset_bottom = 118.0
+
+[node name="Edge" type="ColorRect" parent="Overlay/Skills/r"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 86.0
+offset_bottom = 86.0
+mouse_filter = 2
+color = Color(0.805,0.664,0.38,1)
+
+[node name="Icon" type="TextureRect" parent="Overlay/Skills/r"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Mask" type="ColorRect" parent="Overlay/Skills/r"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+mouse_filter = 2
+color = Color(0.028,0.043,0.09,0.72)
+
+[node name="Time" type="Label" parent="Overlay/Skills/r"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 84.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Key" type="Label" parent="Overlay/Skills/r"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 85.0
+offset_right = 86.0
+offset_bottom = 123.0
+theme_override_font_sizes/font_size = 21
+text = "R"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="t" type="Control" parent="Overlay/Skills"]
+layout_mode = 0
+offset_left = 440.0
+offset_top = 0.0
+offset_right = 526.0
+offset_bottom = 118.0
+
+[node name="Edge" type="ColorRect" parent="Overlay/Skills/t"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 86.0
+offset_bottom = 86.0
+mouse_filter = 2
+color = Color(0.805,0.664,0.38,1)
+
+[node name="Icon" type="TextureRect" parent="Overlay/Skills/t"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Mask" type="ColorRect" parent="Overlay/Skills/t"]
+layout_mode = 0
+offset_left = 3.0
+offset_top = 3.0
+offset_right = 83.0
+offset_bottom = 83.0
+mouse_filter = 2
+color = Color(0.028,0.043,0.09,0.72)
+
+[node name="Time" type="Label" parent="Overlay/Skills/t"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 0.0
+offset_right = 84.0
+offset_bottom = 86.0
+theme_override_font_sizes/font_size = 30
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Key" type="Label" parent="Overlay/Skills/t"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 85.0
+offset_right = 86.0
+offset_bottom = 123.0
+theme_override_font_sizes/font_size = 21
+text = "T"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Authority" type="Button" parent="Overlay"]
+layout_mode = 0
+offset_left = 67.0
+offset_top = 973.0
+offset_right = 295.0
+offset_bottom = 1034.0
+focus_mode = 0
+script = ExtResource("button")
+style = 5
+caption = "自动  ·  手动接管"
+
+[node name="Help" type="Label" parent="Overlay"]
+layout_mode = 0
+offset_left = 1265.0
+offset_top = 975.0
+offset_right = 1845.0
+offset_bottom = 1041.0
+theme_override_font_sizes/font_size = 22
+text = "方向键移动　 X 普攻　 反引号切换控制"
+horizontal_alignment = 2
+vertical_alignment = 1

@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/combat_arena.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://scenes/units/garen.tscn" id="knight"]
+[ext_resource type="PackedScene" path="res://scenes/units/ryze.tscn" id="mage"]
+[ext_resource type="Script" path="res://scripts/adventure/duel.gd" id="trial"]
+[ext_resource type="Script" path="res://scripts/combat/battle_control_coordinator.gd" id="input"]
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/duel_hud.tscn" id="hud"]
+
+[node name="GateTrial" instance=ExtResource("arena")]
+script = ExtResource("trial")
+stage_display_name = "城门试炼"
+
+[node name="Garen" parent="Characters" instance=ExtResource("knight")]
+position = Vector3(-3, 0, 1.2)
+
+[node name="Ryze" parent="Characters" instance=ExtResource("mage")]
+position = Vector3(3, 0, -1.2)
+team = "enemy"
+enabled = true
+
+[node name="BattleHUD" parent="." instance=ExtResource("hud")]
+
+[node name="BattleControlCoordinator" type="Node" parent="."]
+script = ExtResource("input")
+process_mode = 4

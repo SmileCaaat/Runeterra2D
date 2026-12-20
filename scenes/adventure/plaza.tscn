@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/stages/journey/city.glb" id="land"]
+[ext_resource type="Shader" path="res://assets/stages/journey/paint.gdshader" id="paint"]
+[ext_resource type="Shader" path="res://assets/stages/journey/water.gdshader" id="waves"]
+
+[sub_resource type="ShaderMaterial" id="Stone"]
+shader = ExtResource("paint")
+shader_parameter/warmth = 0.7
+resource_local_to_scene = true
+
+[sub_resource type="ShaderMaterial" id="Inn"]
+resource_local_to_scene = true
+shader = ExtResource("paint")
+shader_parameter/warmth = 0.7
+
+[sub_resource type="ShaderMaterial" id="Oak"]
+resource_local_to_scene = true
+shader = ExtResource("paint")
+shader_parameter/warmth = 0.7
+
+[sub_resource type="ShaderMaterial" id="Fountain"]
+resource_local_to_scene = true
+shader = ExtResource("paint")
+shader_parameter/warmth = 0.7
+
+[sub_resource type="ShaderMaterial" id="Market"]
+resource_local_to_scene = true
+shader = ExtResource("paint")
+shader_parameter/warmth = 0.7
+
+[sub_resource type="ShaderMaterial" id="Water"]
+shader = ExtResource("waves")
+
+[sub_resource type="PlaneMesh" id="Sea"]
+material = SubResource("Water")
+size = Vector2(150, 150)
+
+[sub_resource type="Environment" id="Sky"]
+background_mode = 1
+background_color = Color(0.423, 0.73, 0.88, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.73, 0.82, 1, 1)
+ambient_light_energy = 0.53
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.42, 0.69, 0.85, 1)
+fog_density = 0.96
+fog_depth_curve = 1.37
+fog_depth_begin = 22.5
+fog_depth_end = 59.0
+
+[node name="Plaza" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Sky")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.96, -0.884, 0)
+light_color = Color(1, 0.907, 0.76, 1)
+light_energy = 0.81
+shadow_enabled = true
+shadow_bias = 0.136
+shadow_normal_bias = 1.15
+directional_shadow_mode = 1
+directional_shadow_max_distance = 48.0
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.246, 0)
+mesh = SubResource("Sea")
+cast_shadow = 0
+
+[node name="Landscape" parent="." instance=ExtResource("land")]
+
+[node name="Quay" parent="Landscape" index="0"]
+cast_shadow = 0
+material_override = SubResource("Stone")
+
+[node name="Inn" parent="Landscape" index="1"]
+material_override = SubResource("Inn")
+
+[node name="Oak" parent="Landscape" index="2"]
+material_override = SubResource("Oak")
+
+[node name="Fountain" parent="Landscape" index="3"]
+material_override = SubResource("Fountain")
+
+[node name="Market" parent="Landscape" index="4"]
+material_override = SubResource("Market")
+
+[node name="Ramparts" parent="Landscape" index="5"]
+material_override = SubResource("Stone")
+
+[node name="Harbor" parent="Landscape" index="6"]
+material_override = SubResource("Stone")
+
+[node name="Treasure" parent="Landscape" index="7"]
+position = Vector3(9, 0.375, -2.96)
+material_override = SubResource("Stone")
+
+[node name="Lid" parent="Landscape" index="8"]
+position = Vector3(9, 0.74, -3.402)
+material_override = SubResource("Stone")
+
+[editable path="Landscape"]

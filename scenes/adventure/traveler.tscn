@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure/traveler.gd" id="visual"]
+[ext_resource type="Script" path="res://scripts/characters/garen_model_animator.gd" id="g_animator"]
+[ext_resource type="PackedScene" path="res://assets/characters/rogue_admiral_garen_3d/rogue_admiral_garen.glb" id="g_model"]
+[ext_resource type="Script" path="res://scripts/characters/actor_model_animator.gd" id="r_animator"]
+[ext_resource type="PackedScene" path="res://assets/characters/rune_mage_ryze_3d/rune_mage_ryze.glb" id="r_model"]
+[ext_resource type="Texture2D" path="res://assets/fx/soft_ground_shadow.svg" id="shadow"]
+
+[node name="Traveler" type="Node3D"]
+script = ExtResource("visual")
+
+[node name="Garen" type="Node3D" parent="."]
+script = ExtResource("g_animator")
+
+[node name="Model" parent="Garen" instance=ExtResource("g_model")]
+
+[node name="Ryze" type="Node3D" parent="."]
+visible = false
+script = ExtResource("r_animator")
+animation_map = {&"idle": &"Idle1", &"run": &"Run_Normal", &"taunt": &"Taunt"}
+looping_states = [&"idle", &"run"]
+
+[node name="Model" parent="Ryze" instance=ExtResource("r_model")]
+
+[node name="Shadow" type="Sprite3D" parent="."]
+position = Vector3(0, 0.035, 0)
+rotation = Vector3(-1.570796, 0, 0)
+cast_shadow = 0
+pixel_size = 0.006
+texture = ExtResource("shadow")

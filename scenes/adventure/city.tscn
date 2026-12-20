@@ -1,0 +1,318 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/adventure/plaza.tscn" id="land"]
+[ext_resource type="PackedScene" path="res://scenes/adventure/traveler.tscn" id="rig"]
+
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/backdrop.gd" id="shade"]
+[ext_resource type="Script" path="res://scripts/adventure/city.gd" id="town"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/city_waymarks.gd" id="waymarks"]
+
+[sub_resource type="CylinderShape3D" id="Party"]
+radius = 0.39
+height = 1.75
+
+[sub_resource type="BoxShape3D" id="West"]
+size = Vector3(0.58, 3, 19)
+
+[sub_resource type="BoxShape3D" id="East"]
+size = Vector3(0.58, 3, 19)
+
+[sub_resource type="BoxShape3D" id="North"]
+size = Vector3(31, 3, 0.61)
+
+[sub_resource type="BoxShape3D" id="South"]
+size = Vector3(31, 3, 0.62)
+
+[sub_resource type="BoxShape3D" id="Inn"]
+size = Vector3(4.31, 3, 3.86)
+
+[sub_resource type="BoxShape3D" id="Awning"]
+size = Vector3(3.84, 3, 0.587)
+
+[sub_resource type="CylinderShape3D" id="Oak"]
+height = 3.0
+radius = 1.473
+
+[sub_resource type="CylinderShape3D" id="Fountain"]
+height = 3.0
+radius = 1.5
+
+[sub_resource type="BoxShape3D" id="Market"]
+size = Vector3(4.985, 3, 1.994)
+
+[sub_resource type="BoxShape3D" id="Treasure"]
+size = Vector3(1.73, 3, 0.957)
+
+[sub_resource type="BoxShape3D" id="Goods"]
+size = Vector3(2.935, 3, 1.556)
+
+[sub_resource type="CylinderShape3D" id="Vase"]
+height = 3.0
+radius = 0.389
+
+[sub_resource type="BoxShape3D" id="CratesLN"]
+size = Vector3(2.066, 3, 1.117)
+
+[sub_resource type="BoxShape3D" id="CratesLS"]
+size = Vector3(2.066, 3, 1.117)
+
+[sub_resource type="BoxShape3D" id="CratesRN"]
+size = Vector3(2.066, 3, 1.117)
+
+[sub_resource type="BoxShape3D" id="CratesRS"]
+size = Vector3(2.066, 3, 1.117)
+
+[sub_resource type="StandardMaterial3D" id="SunDust"]
+shading_mode = 0
+albedo_color = Color(1.0, 0.87, 0.45, 0.79)
+transparency = 1
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="Mote"]
+material = SubResource("SunDust")
+size = Vector2(0.044, 0.044)
+
+[sub_resource type="ParticleProcessMaterial" id="Wind"]
+emission_shape = 3
+emission_box_extents = Vector3(16, 2.6, 8)
+direction = Vector3(1, 0.45, 0.15)
+spread = 42.0
+initial_velocity_min = 0.12
+initial_velocity_max = 0.57
+gravity = Vector3(0, 0.01, 0)
+scale_min = 0.4
+scale_max = 1.7
+
+[node name="SunspireCity" type="Node3D"]
+script = ExtResource("town")
+
+[node name="Plaza" parent="." instance=ExtResource("land")]
+
+[node name="Rig" type="Node3D" parent="."]
+position = Vector3(-3.8, 0, 0.45)
+
+[node name="Camera" type="Camera3D" parent="Rig"]
+position = Vector3(0, 10.46, 21.562)
+rotation = Vector3(-0.436332, 0, 0)
+fov = 29.5
+near = 1.0
+far = 100.0
+current = true
+
+[node name="Entrance" type="Marker3D" parent="."]
+position = Vector3(-7.45, 0, 1.16)
+
+[node name="Exit" type="Marker3D" parent="."]
+position = Vector3(-12.61, 0, 4.48)
+
+[node name="Chest" type="Marker3D" parent="."]
+position = Vector3(9, 0, -2.96)
+
+[node name="Guard" parent="." instance=ExtResource("rig")]
+position = Vector3(3.8, 0, 1.16)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(-7.45, 0, 1.16)
+motion_mode = 1
+
+[node name="Traveler" parent="Player" instance=ExtResource("rig")]
+
+[node name="Body" type="CollisionShape3D" parent="Player"]
+position = Vector3(0, 0.875, 0)
+shape = SubResource("Party")
+
+[node name="Solids" type="StaticBody3D" parent="."]
+collision_mask = 0
+
+[node name="West" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-14.72, 1.5, 0)
+shape = SubResource("West")
+
+[node name="East" type="CollisionShape3D" parent="Solids"]
+position = Vector3(14.72, 1.5, 0)
+shape = SubResource("East")
+
+[node name="North" type="CollisionShape3D" parent="Solids"]
+position = Vector3(0, 1.5, -7.55)
+shape = SubResource("North")
+
+[node name="South" type="CollisionShape3D" parent="Solids"]
+position = Vector3(0, 1.5, 7.99)
+shape = SubResource("South")
+
+[node name="Inn" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-6.68, 1.5, -3.2)
+shape = SubResource("Inn")
+
+[node name="Awning" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-6.68, 1.5, -0.996)
+shape = SubResource("Awning")
+
+[node name="Oak" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-0.89, 1.5, -3.52)
+shape = SubResource("Oak")
+
+[node name="Fountain" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-11.94, 1.5, -0.52)
+shape = SubResource("Fountain")
+
+[node name="Market" type="CollisionShape3D" parent="Solids"]
+position = Vector3(9.78, 1.5, 4.42)
+shape = SubResource("Market")
+
+[node name="Treasure" type="CollisionShape3D" parent="Solids"]
+position = Vector3(9, 1.5, -2.96)
+shape = SubResource("Treasure")
+
+[node name="Goods" type="CollisionShape3D" parent="Solids"]
+position = Vector3(11.74, 1.5, -3.162)
+shape = SubResource("Goods")
+
+[node name="Vase" type="CollisionShape3D" parent="Solids"]
+position = Vector3(7.266, 1.5, -4.291)
+shape = SubResource("Vase")
+
+[node name="CratesLN" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-13.12, 1.5, -6.71)
+shape = SubResource("CratesLN")
+
+[node name="CratesLS" type="CollisionShape3D" parent="Solids"]
+position = Vector3(-13.12, 1.5, 6.436)
+shape = SubResource("CratesLS")
+
+[node name="CratesRN" type="CollisionShape3D" parent="Solids"]
+position = Vector3(13.12, 1.5, -6.71)
+shape = SubResource("CratesRN")
+
+[node name="CratesRS" type="CollisionShape3D" parent="Solids"]
+position = Vector3(13.12, 1.5, 6.436)
+shape = SubResource("CratesRS")
+
+[node name="Motes" type="GPUParticles3D" parent="."]
+position = Vector3(0, 2.2, 0)
+amount = 85
+lifetime = 7.0
+preprocess = 6.5
+visibility_aabb = AABB(-20, -4, -11, 40, 10, 22)
+cast_shadow = 0
+process_material = SubResource("Wind")
+draw_pass_1 = SubResource("Mote")
+
+[node name="HUD" type="Control" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 4
+theme = ExtResource("theme")
+
+[node name="Shade" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("shade")
+top = 0.2
+bottom = 0.69
+
+[node name="Chapter" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 156.0
+offset_top = 37.0
+offset_right = 968.0
+offset_bottom = 74.0
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.09, 0.39, 0.45, 1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+text = "城门试炼     ·     喷泉广场"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Region" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 153.0
+offset_top = 59.0
+offset_right = 818.0
+offset_bottom = 142.0
+theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(0.129, 0.216, 0.275, 1)
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+text = "德玛西亚雄都"
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_type_variation = &"Title"
+
+[node name="Waymarks" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("waymarks")
+
+[node name="ExitAction" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 1652.0
+offset_top = 39.0
+offset_right = 1878.0
+offset_bottom = 108.0
+focus_mode = 0
+script = ExtResource("button")
+style = 8
+font_size = 22
+caption = "前往出口   Esc"
+
+[node name="Destination" type="Button" parent="HUD"]
+layout_mode = 0
+offset_left = 1572.0
+offset_top = 959.0
+offset_right = 1878.0
+offset_bottom = 1027.0
+focus_mode = 0
+script = ExtResource("button")
+style = 5
+font_size = 26
+caption = "前往守卫"
+
+[node name="Keys" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 68.0
+offset_top = 943.0
+offset_right = 808.0
+offset_bottom = 991.0
+theme_override_font_sizes/font_size = 24
+text = "WASD / 方向键 移动"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="WalkHint" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 68.0
+offset_top = 990.0
+offset_right = 808.0
+offset_bottom = 1033.0
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.843, 0.884, 0.909, 1)
+text = "左键点击地面或目标寻路"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Objective" type="Label" parent="HUD"]
+layout_mode = 0
+offset_left = 502.0
+offset_top = 956.0
+offset_right = 1420.0
+offset_bottom = 1019.0
+theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.04,0.1,0.145,0.76)
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1

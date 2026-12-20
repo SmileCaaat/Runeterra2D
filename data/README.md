@@ -4,6 +4,8 @@ This directory is the source of truth for the prototype combat system. It combin
 
 Project design policy, formula provenance and per-hero fidelity records live in [`docs/combat/`](../docs/combat/README.md). Read those rules before adding a referenced hero or changing formula semantics.
 
+The strategic map and its place names live in [adventure/marches.json](adventure/marches.json). Its [bake](../tools/journey_art/README.md) and [shared simulation](../docs/adventure/community.md) have a separate lifecycle. No combat attributes originate from the campaign.
+
 ## Workflow
 
 1. Edit UTF-8 CSV files in `data/source/`.
@@ -31,6 +33,8 @@ Never edit `data/generated/combat_database.tres` by hand. Runtime timers, cooldo
 
 ## Source tables
 
+The [builder](../scripts/data/combat_data_builder.gd) reads 20 tables. The stage catalog loads the remaining layout table separately. See the [table index](../docs/combat/data-contracts.md).
+
 - `combat_rules.csv`: global constants, progression coefficients and policy enums. Formula code lives in typed scripts; arbitrary code is never evaluated from a cell.
 - `stats.csv`: canonical stat IDs, units, valid ranges and default modifier operation.
 - `units.csv`: hero, monster, summon and training-dummy identity, reusable `instance_template_id`（当前为 `hero` 或 `monster`）, role, resource type, skill, AI and optional `portrait_profile_id` references (required for heroes).
@@ -49,8 +53,9 @@ Never edit `data/generated/combat_database.tres` by hand. Runtime timers, cooldo
 - `hero_classes.csv`: broad hero combat taxonomies; does not contain live balance values.
 - `hero_subclasses.csv`: branch identity and its reusable AI archetype binding.
 - `ai_archetypes.csv`: reusable distance, pressure, defense, execute and AOE decision thresholds.
-- `ai_profiles.csv`: per-unit AI binding/overrides, arena bounds, optional legacy sequence and deterministic test seed.
-- `awakening_cutin_profiles.csv`: skill-bound awakening portrait/voice/theme; framing defaults come from `AwakeningCutInLook` (shared 1–4 person look). New heroes mainly need `portrait_path` (+ voice/colors).
+- `ai_profiles.csv` defines per-unit AI settings, arena bounds and deterministic test seeds. Rebuild the combat database after changing this file.
+- `stage_layout_profiles.csv` is read by the stage catalog. Keep `open_training` in sync with the ground mesh and collision in the main scene. Its 64 × 28 m footprint includes the margin around the hero center bounds. See [stage coordinates and checks](../docs/stages/stage-art-contract.md).
+- `awakening_cutin_profiles.csv` supplies per-skill art, crop, theme, timing, optional voice and gain. The skill icon comes from `skills.icon_profile_id`. Preserve the 308 × 560 panel ratio and test 1–4 portraits. See [presentation and voice controls](../docs/combat/awakening-presentation.md).
 
 ## ID and cell conventions
 

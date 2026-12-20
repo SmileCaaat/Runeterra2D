@@ -9,6 +9,8 @@
 [ext_resource type="Script" uid="uid://c51jyi7nie7nv" path="res://scripts/stages/training_stage_controller.gd" id="23_training_stage"]
 [ext_resource type="PackedScene" path="res://scenes/ui/battle_hud.tscn" id="32_battle_hud"]
 [ext_resource type="Script" uid="uid://bqr315oa831xj" path="res://scripts/combat/battle_control_coordinator.gd" id="35_control"]
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/journey_button.gd" id="button"]
 [ext_resource type="Script" path="res://scripts/stages/training_roster_runtime.gd" id="roster"]
 
 [node name="TrainingGround" unique_id=894535074 instance=ExtResource("arena")]
@@ -43,3 +45,17 @@ script = ExtResource("roster")
 script = ExtResource("35_control")
 
 [node name="BattleHUD" parent="." unique_id=936934129 instance=ExtResource("32_battle_hud")]
+
+[node name="Return" type="CanvasLayer" parent="."]
+layer = 21
+
+[node name="Back" type="Button" parent="Return"]
+offset_left = 24.0
+offset_top = 21.0
+offset_right = 234.0
+offset_bottom = 72.0
+focus_mode = 0
+theme = ExtResource("theme")
+script = ExtResource("button")
+kind = 1
+caption = "返回地图  Esc"

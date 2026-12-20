@@ -1,0 +1,223 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/adventure/flagbook.gd" id="book"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+
+[node name="Flagbook" type="Control"]
+visible = false
+layout_mode = 0
+offset_left = 538.0
+offset_top = 215.0
+offset_right = 994.0
+offset_bottom = 827.0
+script = ExtResource("book")
+
+[node name="Close" type="Button" parent="."]
+layout_mode = 0
+offset_left = 394.0
+offset_top = 13.0
+offset_right = 441.0
+offset_bottom = 60.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "×"
+style = 3
+
+[node name="Cloth" type="GridContainer" parent="."]
+layout_mode = 0
+offset_left = 39.0
+offset_top = 196.0
+offset_right = 417.0
+offset_bottom = 316.0
+columns = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="Pick0" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick1" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick2" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick3" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick4" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick5" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick6" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick7" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick8" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick9" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick10" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick11" type="Button" parent="Cloth"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Marks" type="GridContainer" parent="."]
+layout_mode = 0
+offset_left = 39.0
+offset_top = 370.0
+offset_right = 417.0
+offset_bottom = 490.0
+columns = 6
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+
+[node name="Pick0" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick1" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick2" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick3" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick4" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick5" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick6" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick7" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick8" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick9" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick10" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Pick11" type="Button" parent="Marks"]
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 2
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Apply" type="Button" parent="."]
+layout_mode = 0
+offset_left = 37.0
+offset_top = 518.0
+offset_right = 419.0
+offset_bottom = 578.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "挂上新团旗"
+style = 5

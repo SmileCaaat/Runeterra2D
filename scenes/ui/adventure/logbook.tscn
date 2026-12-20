@@ -1,0 +1,253 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/adventure/logbook.gd" id="book"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+[ext_resource type="Theme" path="res://scenes/ui/adventure/theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="AddressBox"]
+bg_color = Color(0.998,0.973,0.849,1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.67,0.45,0.19,1)
+content_margin_left = 15.0
+content_margin_right = 15.0
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_left = 7
+corner_radius_bottom_right = 7
+
+[node name="Logbook" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+visible = false
+theme = ExtResource("theme")
+script = ExtResource("book")
+
+[node name="Company" type="Label" parent="."]
+layout_mode = 0
+offset_left = 382.0
+offset_top = 466.0
+offset_right = 882.0
+offset_bottom = 520.0
+theme_override_font_sizes/font_size = 35
+theme_override_colors/font_color = Color(0.113, 0.208, 0.286, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+autowrap_mode = 2
+theme_override_constants/line_spacing = 5
+theme_type_variation = &"Title"
+
+[node name="Where" type="Label" parent="."]
+layout_mode = 0
+offset_left = 382.0
+offset_top = 521.0
+offset_right = 895.0
+offset_bottom = 566.0
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.075, 0.39, 0.466, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+autowrap_mode = 2
+theme_override_constants/line_spacing = 5
+
+[node name="Info" type="Label" parent="."]
+layout_mode = 0
+offset_left = 382.0
+offset_top = 567.0
+offset_right = 894.0
+offset_bottom = 654.0
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.113, 0.208, 0.286, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+autowrap_mode = 2
+theme_override_constants/line_spacing = 5
+
+[node name="Save" type="Button" parent="."]
+layout_mode = 0
+offset_left = 383.0
+offset_top = 691.0
+offset_right = 629.0
+offset_bottom = 748.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "保存旅程"
+style = 5
+
+[node name="Load" type="Button" parent="."]
+layout_mode = 0
+offset_left = 647.0
+offset_top = 691.0
+offset_right = 896.0
+offset_bottom = 748.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "继续旅程"
+style = 1
+
+[node name="Style" type="Button" parent="."]
+layout_mode = 0
+offset_left = 383.0
+offset_top = 764.0
+offset_right = 629.0
+offset_bottom = 817.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "换成青帆旅团"
+style = 1
+
+[node name="Training" type="Button" parent="."]
+layout_mode = 0
+offset_left = 647.0
+offset_top = 764.0
+offset_right = 896.0
+offset_bottom = 817.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "前往训练场   T"
+style = 1
+
+[node name="Feedback" type="Label" parent="."]
+layout_mode = 0
+offset_left = 380.0
+offset_top = 815.0
+offset_right = 898.0
+offset_bottom = 887.0
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.663, 0.22, 0.105, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+autowrap_mode = 2
+theme_override_constants/line_spacing = 5
+
+[node name="Close" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1516.0
+offset_top = 193.0
+offset_right = 1563.0
+offset_bottom = 240.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "×"
+style = 3
+
+[node name="Address" type="LineEdit" parent="."]
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 305.0
+offset_right = 1537.0
+offset_bottom = 363.0
+theme_override_styles/normal = SubResource("AddressBox")
+theme_override_styles/read_only = SubResource("AddressBox")
+theme_override_styles/focus = SubResource("AddressBox")
+theme_override_colors/font_color = Color(0.075,0.3,0.32,1)
+theme_override_colors/font_uneditable_color = Color(0.16,0.3,0.31,1)
+theme_override_colors/caret_color = Color(0.55,0.18,0.087,1)
+max_length = 32
+text = "127.0.0.1:32271"
+
+[node name="Host" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 380.0
+offset_right = 1272.0
+offset_bottom = 433.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "创建联机世界"
+style = 1
+
+[node name="Join" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1289.0
+offset_top = 380.0
+offset_right = 1537.0
+offset_bottom = 433.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "加入世界"
+style = 5
+
+[node name="Offline" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 380.0
+offset_right = 1537.0
+offset_bottom = 433.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "返回本地旅程"
+style = 5
+
+[node name="Plan0" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 573.0
+offset_right = 1191.0
+offset_bottom = 631.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "就地休整"
+style = 1
+
+[node name="Plan1" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1199.0
+offset_top = 573.0
+offset_right = 1364.0
+offset_bottom = 631.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "走完路线"
+style = 1
+
+[node name="Plan2" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1372.0
+offset_top = 573.0
+offset_right = 1537.0
+offset_bottom = 631.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "送完信件"
+style = 1
+
+[node name="PlanNote" type="Label" parent="."]
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 638.0
+offset_right = 1537.0
+offset_bottom = 728.0
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.113, 0.208, 0.286, 1)
+text = ""
+horizontal_alignment = 0
+vertical_alignment = 1
+theme_override_colors/font_shadow_color = Color(0,0,0,0)
+autowrap_mode = 2
+theme_override_constants/line_spacing = 5
+
+[node name="Return" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1026.0
+offset_top = 799.0
+offset_right = 1537.0
+offset_bottom = 857.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "收起手记"
+style = 5

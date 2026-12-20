@@ -1,0 +1,110 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure/campaign/atlas_camera.gd" id="lens"]
+[ext_resource type="ArrayMesh" path="res://assets/stages/marches/continent.res" id="land"]
+[ext_resource type="MultiMesh" path="res://assets/stages/marches/pine.res" id="pine"]
+[ext_resource type="MultiMesh" path="res://assets/stages/marches/oak.res" id="oak"]
+[ext_resource type="MultiMesh" path="res://assets/stages/marches/rock.res" id="rock"]
+[ext_resource type="Shader" path="res://assets/stages/marches/continent.gdshader" id="ground"]
+[ext_resource type="Shader" path="res://assets/stages/marches/woodland.gdshader" id="trees"]
+[ext_resource type="Shader" path="res://assets/stages/marches/sea.gdshader" id="ocean"]
+
+[ext_resource type="PackedScene" path="res://assets/stages/marches/settlements.glb" id="cities"]
+[ext_resource type="Shader" path="res://assets/stages/marches/masonry.gdshader" id="walls"]
+
+[sub_resource type="ShaderMaterial" id="Stone"]
+resource_local_to_scene = true
+shader = ExtResource("walls")
+
+[sub_resource type="Environment" id="Air"]
+background_mode = 1
+background_color = Color(0.259,0.406,0.455,1)
+ambient_light_source = 2
+ambient_light_color = Color(0.773,0.856,1,1)
+ambient_light_sky_contribution = 0.0
+ambient_light_energy = 0.54
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.517,0.663,0.684,1)
+fog_depth_begin = 55.2
+fog_depth_end = 102.6
+fog_density = 0.875
+fog_depth_curve = 1.41
+resource_local_to_scene = true
+
+[sub_resource type="ShaderMaterial" id="Terra"]
+resource_local_to_scene = true
+shader = ExtResource("ground")
+
+[sub_resource type="ShaderMaterial" id="Wood"]
+resource_local_to_scene = true
+shader = ExtResource("trees")
+
+[sub_resource type="ShaderMaterial" id="Sea"]
+resource_local_to_scene = true
+shader = ExtResource("ocean")
+
+[sub_resource type="PlaneMesh" id="Sheet"]
+size = Vector2(1700, 1700)
+
+[node name="Marches" type="Node3D"]
+script = ExtResource("lens")
+
+[node name="Atmosphere" type="WorldEnvironment" parent="."]
+environment = SubResource("Air")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.7854, -1.179, 0)
+light_color = Color(1, 0.922, 0.777, 1)
+light_energy = 0.85
+shadow_enabled = true
+shadow_bias = 0.153
+shadow_normal_bias = 1.42
+directional_shadow_mode = 1
+directional_shadow_max_distance = 95.0
+
+[node name="Water" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.025, 0)
+cast_shadow = 0
+mesh = SubResource("Sheet")
+material_override = SubResource("Sea")
+
+[node name="Land" type="MeshInstance3D" parent="."]
+mesh = ExtResource("land")
+material_override = SubResource("Terra")
+
+[node name="Pines" type="MultiMeshInstance3D" parent="."]
+multimesh = ExtResource("pine")
+material_override = SubResource("Wood")
+
+[node name="Woods" type="MultiMeshInstance3D" parent="."]
+multimesh = ExtResource("oak")
+material_override = SubResource("Wood")
+
+[node name="Rocks" type="MultiMeshInstance3D" parent="."]
+multimesh = ExtResource("rock")
+material_override = SubResource("Wood")
+
+[node name="Coast" type="MeshInstance3D" parent="."]
+mesh = ExtResource("land")
+material_override = SubResource("Sea")
+cast_shadow = 0
+position = Vector3(0, 0.039, 0)
+
+[node name="Sites" parent="." instance=ExtResource("cities")]
+
+[node name="Settlements" parent="Sites" index="0"]
+material_override = SubResource("Stone")
+
+[node name="Bridges" parent="Sites" index="1"]
+material_override = SubResource("Stone")
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(-118, 45.18, 11.31)
+rotation = Vector3(-0.855, 0, 0)
+fov = 40.0
+near = 1.0
+far = 1100.0
+current = true
+
+[editable path="Sites"]

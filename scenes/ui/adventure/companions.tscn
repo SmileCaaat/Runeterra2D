@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/adventure/companions.gd" id="list"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/atlas_button.gd" id="button"]
+
+[node name="Companions" type="Control"]
+visible = false
+offset_left = 1327.0
+offset_top = 112.0
+offset_right = 1890.0
+offset_bottom = 863.0
+script = ExtResource("list")
+
+[node name="Row0" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 118.0
+offset_right = 531.0
+offset_bottom = 172.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row1" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 173.0
+offset_right = 531.0
+offset_bottom = 227.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row2" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 228.0
+offset_right = 531.0
+offset_bottom = 282.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row3" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 283.0
+offset_right = 531.0
+offset_bottom = 337.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row4" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 338.0
+offset_right = 531.0
+offset_bottom = 392.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row5" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 393.0
+offset_right = 531.0
+offset_bottom = 447.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row6" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 448.0
+offset_right = 531.0
+offset_bottom = 502.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row7" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 503.0
+offset_right = 531.0
+offset_bottom = 557.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row8" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 558.0
+offset_right = 531.0
+offset_bottom = 612.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Row9" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 613.0
+offset_right = 531.0
+offset_bottom = 667.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+
+[node name="Previous" type="Button" parent="."]
+layout_mode = 0
+offset_left = 32.0
+offset_top = 674.0
+offset_right = 207.0
+offset_bottom = 723.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+style = 1
+caption = "上一页"
+
+[node name="Next" type="Button" parent="."]
+layout_mode = 0
+offset_left = 356.0
+offset_top = 674.0
+offset_right = 531.0
+offset_bottom = 723.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+style = 1
+caption = "下一页"
+
+[node name="Close" type="Button" parent="."]
+layout_mode = 0
+offset_left = 491.0
+offset_top = 19.0
+offset_right = 543.0
+offset_bottom = 71.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+style = 3
+caption = "×"

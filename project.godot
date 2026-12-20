@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="RUN2D"
-run/main_scene="uid://bu24a6k8rjjgo"
+run/main_scene="res://scenes/adventure/world_map.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
@@ -25,6 +25,8 @@ EnvVFX="*uid://qomyut16hnoi"
 DisplayAspectLock="*res://scripts/systems/display_aspect_lock.gd"
 CombatStats="*res://scripts/combat/combat_stats.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+Campaign="*res://scripts/adventure/campaign/campaign_clock.gd"
+GameFlow="*res://scenes/adventure/game_flow.tscn"
 
 [display]
 
