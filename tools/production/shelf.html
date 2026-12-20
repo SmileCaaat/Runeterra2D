@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; img-src 'self' file: blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>旅团选材簿 · 城邦旅团</title>
+<style>
+:root{--ink:#213849;--teal:#126368;--rust:#a04227;--sand:#cda66e;--paper:#fffaf0;--muted:#685843}
+*{box-sizing:border-box}
+body{color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif;margin:0;background:#f5e7cb}
+main{width:min(1440px,94%);margin:auto}
+button,input,select{font:inherit;color:inherit}
+input,select,button{min-height:42px;padding:6px 14px;border:1px solid #c5ae8d;border-radius:7px;background:var(--paper)}
+button,select,summary{cursor:pointer}
+button:hover,select:hover{border-color:var(--teal);box-shadow:0 2px 4px #65442226}
+button:disabled{opacity:.68;cursor:progress}
+:focus-visible{outline:3px solid #d87428;outline-offset:3px}
+a{color:var(--teal);text-underline-offset:4px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:"STZhongsong","Songti SC","SimSun",serif;font-weight:bold}
+header{background:linear-gradient(90deg,#17384a 0%,#17384af2 23%,#17384a7a 46%,transparent 76%),url("图版/daybreak.png") center 51%/cover;border-bottom:4px solid #d9a663;color:#fff9e3}
+header main{padding:26px 0 28px}
+header small{color:#ffdb96;font-size:13px;letter-spacing:.3em;font-weight:bold}
+h1{font-size:clamp(38px,4.5vw,60px);letter-spacing:.06em;line-height:1.3;margin:5px 0 10px}
+header p{max-width:36em;text-shadow:0 1px 4px #102739}
+.ribbon{display:flex;align-items:center;gap:12px;margin:20px auto;flex-wrap:wrap}
+.ribbon p{flex:1 0 min(100%,400px);font-size:14px;color:var(--muted)}
+strong{color:var(--rust)}
+.primary,button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white;font-weight:600}
+.primary{padding:9px 18px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:15px 0;border-top:1px solid var(--sand)}
+#tabs{display:flex;flex-wrap:wrap;gap:6px;flex:1 0 auto}
+#tabs button{font-size:14px}
+#terms{min-width:180px;width:250px}
+#notice{color:var(--rust);font-size:14px;margin:0 0 8px}
+#stage{display:grid;grid-template-columns:minmax(315px,34%) minmax(0,1fr);background:var(--paper);border:1px solid #d5b686;box-shadow:0 6px 18px #88511716}
+aside{background:#fdf2dc;border-right:1px solid #dac09c}
+#count{padding:14px 18px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:10px}
+#list{max-height:max(510px,64vh);overflow:auto}
+#list button{display:grid;gap:12px;grid-template-columns:53px minmax(0,1fr) auto;width:100%;background:none;border:0 solid #e7d1ad;border-top-width:1px;border-left:4px solid transparent;border-radius:0;padding:12px 16px 12px 12px;text-align:left;align-items:center}
+#list button:hover{background:#fce6bc;box-shadow:none}
+#list button:focus-visible{outline-offset:-3px}
+#list button[aria-current=true]{background:#f7dfad;border-left-color:var(--rust)}
+.id{font:700 15px/1.2 Consolas,monospace;color:#854328;letter-spacing:.03em}
+.name{font-weight:bold;font-size:16px;display:block;overflow-wrap:anywhere}
+.meta{display:block;color:#715942;font-size:12px}
+.n{font-size:12px;color:#6e614f}
+.present{font-weight:bold;color:var(--teal)}
+article{padding:clamp(18px,2.5vw,40px);overflow-wrap:anywhere}
+.intro{display:flex;align-items:center;gap:24px}
+.emblem{width:116px;flex:none;aspect-ratio:1;background-image:url("图版/caravan_goods.png");background-size:400% 300%;background-repeat:no-repeat}
+.kicker{font-size:14px;color:var(--rust);letter-spacing:.06em;font-weight:600}
+h2{font-size:clamp(24px,2vw,35px);line-height:1.4;margin:6px 0}
+.where{color:var(--muted)}
+.task{font-size:17px;padding:19px 0 15px}
+dl{margin:0}
+section{border-top:1px dashed #cdad7b;padding:18px 0;display:grid;gap:9px}
+.line{display:grid;grid-template-columns:5em minmax(0,1fr);gap:18px}
+.line dt{color:var(--teal);font-weight:600}
+dd{margin:0}
+.link{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;background:#e1efe6;color:#145358;padding:11px 14px;border-radius:5px;font-size:14px}
+h3{font-size:22px}
+#samples{display:grid;gap:14px;margin-top:15px}
+.sample{border-top:1px solid #d9bb88;padding-top:13px}
+.sample small{display:block;color:var(--muted);font-size:13px}
+.compare{display:flex;flex-wrap:wrap;align-items:flex-start;gap:18px;margin:8px 0}
+figure{margin:0;max-width:100%}
+figcaption{margin:4px 0 0;color:#755236;font-size:13px}
+img{display:block;max-width:100%;object-fit:cover;object-position:50% 33%;background:#f0debc;border:1px solid #d1b98a}
+img.raw{width:auto;max-height:230px;object-fit:contain}
+img.portrait{width:160px;aspect-ratio:4/5}
+img.head{width:64px;aspect-ratio:1}
+img.awake{width:115.5px;aspect-ratio:308/560}
+audio{max-width:100%;display:block;margin-top:9px}
+summary{color:var(--teal)}
+.empty{padding:22px;color:var(--muted)}
+footer{padding:16px 0 28px;color:#715942;font-size:13px}
+@media(max-width:1050px){#tabs{flex-basis:100%}#terms{flex:1 1 auto}.emblem{width:86px}.intro{gap:12px}.line{gap:8px}}
+@media(max-width:760px){header{background-image:linear-gradient(90deg,#17384aed,#17384a88),url("图版/daybreak.png")}header main{padding:20px 0}header p{font-size:14px;text-wrap:pretty}#stage{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #dac09c}#list{max-height:220px}#tabs{flex:1 1 100%}#tabs button{flex:1 1 auto;padding:6px 9px}#terms{width:100%}.intro{flex-direction:row-reverse;justify-content:space-between}.emblem{width:69px}.line{display:block}.line dt{font-size:13px}#list button{padding:8px;gap:6px}article{padding:16px}.task{font-size:16px}#count{padding:9px 14px}.ribbon{margin:14px auto}nav{padding:12px 0}}
+</style>
+<header><main><small>城邦旅团　◆　美术与声音</small><h1>旅团选材簿</h1>
+<p>溪谷村至阿伯马克，先找三位随员和两位管事。<br>每人一张 4∶5 半身像，带职业信物，图中不放字。</p></main></header>
+<main>
+<div class="ribbon">
+<input id="pick" type="file" webkitdirectory multiple hidden>
+<button class="primary" id="read">读取样本目录</button><button id="clear" hidden>清空预览</button>
+<p id="info" role="status">把样本放进编号文件夹，选择整个目录或其中一批。只在本机预览，刷新即清空。进度、出处和可用范围记在工作簿 F–J 列。</p>
+</div>
+<nav aria-label="筛选资源">
+<div id="tabs"></div>
+<input type="search" id="terms" placeholder="找编号、职业、地区或道具" aria-label="搜索所有批次">
+<select id="group" aria-label="组别"><option value="">全组别</option></select>
+<select id="state" aria-label="样本状态"><option value="">全部状态</option><option value="found">有文件</option><option value="missing">未见文件</option></select>
+</nav>
+<div id="notice"></div>
+<div id="stage">
+<aside><div id="count"></div><div id="list"></div></aside>
+<article id="detail" aria-live="polite"></article>
+</div>
+<footer>画面中的图案是旅团物品索引。样本仅供对照，文件数量不能证明内容齐全或已获授权。编号与工作簿一致，已有资源请先查工程路径。</footer>
+</main>
+<script>
+"use strict";
+const manifest = /*CARAVAN_DATA*/;
+const $ = id => document.getElementById(id);
+const {rows, specs} = manifest;
+const buttons = new Map(), samples = new Map(), previews = [];
+let batch = "P0", selected = "N01";
+const titles = {"P0":"首批","P1":"下一批","P2":"后续","已有":"已复用","全部":"全部"};
+// Keep user-supplied file and animation names as text, never HTML.
+function put(parent, tag, value = "", cls = "") {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (value !== "") el.textContent = value;
+    parent.append(el);
+    return el;
+}
+function amount(code) {return samples.get(code)?.length || 0}
+function dropPreviews() {
+    for (const url of previews) URL.revokeObjectURL(url);
+    previews.length = 0;
+}
+function urlFor(file) {
+    const url = URL.createObjectURL(file);
+    previews.push(url);
+    return url;
+}
+function entry(dl, key, value) {
+    const line = put(dl, "div", "", "line");
+    put(line, "dt", key);
+    put(line, "dd", value);
+}
+function sampleImage(parent, src, title, cls) {
+    const figure = put(parent, "figure");
+    const img = put(figure, "img", "", cls);
+    img.alt = title;
+    img.src = src;
+    put(figure, "figcaption", title);
+    return img;
+}
+function imageSample(parent, file, spec, notes) {
+    const items = put(parent, "div", "", "compare");
+    const url = urlFor(file);
+    const raw = sampleImage(items, url, "原图比例", "raw");
+    raw.onload = () => {
+        const w = raw.naturalWidth, h = raw.naturalHeight;
+        notes.textContent += " · " + w + " × " + h;
+        if (spec === "FACE") {
+            if (w*5 !== h*4) notes.textContent += " · 请检查 4∶5 取景";
+            if (w < 768 || h < 960) notes.textContent += " · 定稿时建议补大图";
+            sampleImage(items, url, "半身 4∶5", "portrait");
+        }
+        if (spec === "HERO" && h > w) sampleImage(items, url, "觉醒 308∶560", "awake");
+        if (["FACE","CROWD","HERO","SPOT","UI"].includes(spec)) sampleImage(items, url, "头像 64 px", "head");
+    };
+    raw.onerror = () => {items.remove(); notes.textContent += " · 浏览器无法预览此图"};
+}
+async function glbSample(parent, file, notes) {
+    // Inspect only the glTF JSON header. Never load buffers, textures or URIs.
+    try {
+        const head = new DataView(await file.slice(0,20).arrayBuffer());
+        if (head.getUint32(0,true)!==0x46546c67 || head.getUint32(4,true)!==2 ||
+            head.getUint32(8,true)!==file.size || head.getUint32(16,true)!==0x4e4f534a) throw Error();
+        const length = head.getUint32(12,true);
+        if (!length || length > file.size-20) throw Error();
+        if (length > 16*1024*1024) {notes.textContent += " · 元数据较大，请用建模工具查看";return}
+        const data = JSON.parse(await file.slice(20,20+length).text());
+        const clips = (data.animations || []).map((a,i)=>a.name || "动作 " + (i+1));
+        notes.textContent += " · " + (data.meshes?.length || 0) + " 个网格 · " +
+            (data.skins?.length || 0) + " 套蒙皮 · " + clips.length + " 段动画";
+        if (clips.length) {
+            const group = put(parent,"details");
+            put(group,"summary","查看原始动作名");
+            put(group,"p",clips.join("　·　"));
+        }
+    } catch {notes.textContent += " · 无法读取 GLB 2.0 文件头"}
+}
+function showFile(area, {file, name}, spec) {
+    const panel = put(area,"div","","sample");
+    put(panel,"b",name);
+    const notes = put(panel,"small",file.size < 1048576 ? Math.ceil(file.size/1024) + " KiB" : (file.size/1048576).toFixed(2) + " MiB");
+    if (!file.size) {notes.textContent += " · 空文件";return}
+    if (/\.(png|webp|jpe?g|avif)$/i.test(file.name)) {
+        if (file.size > 32*1024*1024) {notes.textContent += " · 大图请在本机单独查看";return}
+        imageSample(panel,file,spec,notes);
+    } else if (/\.glb$/i.test(file.name)) {
+        glbSample(panel,file,notes);
+    } else if (/\.(wav|ogg|mp3|m4a|flac)$/i.test(file.name)) {
+        const audio = put(panel,"audio");
+        audio.controls = true;audio.preload = "metadata";
+        audio.onloadedmetadata = () => {if (isFinite(audio.duration)) notes.textContent += " · " + audio.duration.toFixed(2) + " 秒"};
+        audio.onerror = () => {notes.textContent += " · 浏览器无法播放此音频"};
+        audio.src = urlFor(file);
+    }
+}
+function detail(item) {
+    dropPreviews();
+    const block = $("detail");
+    block.replaceChildren();
+    if (!item) {
+        put(block,"h2","没有符合条件的项目");
+        put(block,"p","清空关键词或更换批次、组别和样本状态。","task");
+        const reset = put(block,"button","查看全部");
+        reset.onclick = () => pickBatch("全部");
+        return;
+    }
+    const intro = put(block,"div","","intro");
+    const icon = put(intro,"div","","emblem");
+    const slot = ({N01:6,N02:7,N03:8,G01:0,G11:4})[item.code] ??
+        ({CROWD:9,SET:11,FOE:1,BEAST:5,MAP:9,SPOT:8,VOICE:7,SFX:4,LOOP:4,FX:2,HERO:1})[item.spec] ?? 6;
+    icon.style.backgroundPosition = (slot%4)*100/3 + "% " + Math.floor(slot/4)*50 + "%";
+    const head = put(intro,"div");
+    put(head,"p",[item.code,item.group,item.batch].join("　·　"),"kicker");
+    put(head,"h2",item.name.replace("，"," · "));
+    put(head,"p",item.where,"where");
+    put(block,"p",item.brief,"task");
+    const [,minimum,complete,check] = specs[item.spec];
+    const section = put(block,"section");
+    const dl = put(section,"dl");
+    dl.style.display = "grid";dl.style.gap = "10px";
+    if (item.path) entry(dl,"先看小样",minimum);
+    entry(dl,"可以复用",item.reuse);
+    if (item.path) {
+        entry(dl,"当前情况",item.status);
+        entry(dl,"定稿再补",complete);
+    }
+    entry(dl,"验收要点",check);
+    const link = put(block,"div","","link");
+    if (!item.path) {
+        put(link,"b","工程路径");put(link,"span",item.status);
+        return;
+    }
+    put(link,"b","样本位置");
+    const dir = put(link,"a",item.path.replaceAll("/","  ›  "));
+    dir.href = "./"+item.path.split("/").map(encodeURIComponent).join("/")+"/";
+    dir.target = "_blank";dir.rel = "noopener";
+    const candidates = samples.get(item.code) || [];
+    if (!candidates.length) return;
+    const list = put(block,"div");list.id = "samples";
+    put(list,"h3","本次样本 · " + candidates.length);
+    let n = 0;
+    function more(){
+        let end = Math.min(n+6,candidates.length);
+        while (n<end) showFile(list, candidates[n++], item.spec);
+        if (n < candidates.length) {
+            const next = put(list, "button","继续查看其他样本");
+            next.onclick = () => {next.remove();more()};
+        }
+    }
+    more();
+}
+function redraw(keepScroll=false) {
+    for (const [key,btn] of buttons) btn.setAttribute("aria-pressed",String(batch === key));
+    const terms = $("terms").value.trim().toLowerCase().split(/\s+/);
+    const state = $("state").value, group = $("group").value;
+    const visible = rows.filter(row =>
+        (batch==="全部" || batch===row.batch) && (!group || group===row.group) &&
+        (!state || (row.path && (state==="found") === samples.has(row.code))) &&
+        terms.every(term=>Object.values(row).join(" ").toLowerCase().includes(term)));
+    const active = visible.find(item=>item.code===selected) || visible[0];
+    selected = active?.code;
+    const count = $("count"), list = $("list");
+    const top = list.scrollTop;
+    count.replaceChildren();list.replaceChildren();
+    put(count,"b","共 " + visible.length + " 项");
+    put(count,"span",visible.filter(v=>amount(v.code)).length+" 项有文件");
+    let current;
+    for (const item of visible) {
+        const button = put(list,"button");
+        if (item === active) {button.setAttribute("aria-current","true");current=button}
+        const code = item.code;
+        put(button,"span",code,"id");
+        const title = put(button,"span");
+        put(title,"span",item.name.replace("，"," · "),"name");
+        put(title,"span",item.where,"meta");
+        const files = amount(code);
+        put(button,"span",!item.path?"已有":(files?files+" 份":"—"),files?"n present":"n");
+        button.onclick=()=>{
+            list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+            button.setAttribute("aria-current","true");
+            selected=code;
+            detail(item);
+        };
+    }
+    list.scrollTop = keepScroll ? top : 0;
+    if (current && !keepScroll) {
+        const delta=current.getBoundingClientRect().top-list.getBoundingClientRect().top;
+        if (delta+current.offsetHeight>list.clientHeight) list.scrollTop=delta;
+    }
+    detail(active);
+}
+function pickBatch(value) {
+    batch=value;
+    $("terms").value="";$("group").value="";$("state").value="";
+    selected=null;redraw();
+}
+for (const [batchName,title] of Object.entries(titles)) {
+    const total=rows.filter(row=>row.batch===batchName || batchName==="全部").length;
+    const label=batchName.startsWith("P") ? batchName+" "+title : title;
+    const btn=put($("tabs"),"button",label+" · "+total);
+    buttons.set(batchName,btn);
+    btn.onclick=()=>pickBatch(batchName);
+}
+for (const key of new Set(rows.map(row=>row.group))) put($("group"),"option",key).value=key;
+$("terms").oninput=()=>{batch="全部";redraw()};
+for (const field of ["group","state"]) $(field).oninput=()=>redraw();
+const guidance=$("info").textContent;
+$("read").onclick=()=>$("pick").click();
+$("clear").onclick=()=>{
+    samples.clear();$("info").textContent=guidance;$("clear").hidden=true;
+    $("notice").textContent="";$("state").value="";redraw(true);
+};
+$("pick").onchange=()=>{
+    const input=$("pick");
+    if (!input.files.length) return;
+    samples.clear();
+    const codes=new Set(rows.filter(r=>r.path).map(r=>r.code));
+    let unknown=0, found=0;
+    for (const file of input.files) {
+        const parts=(file.webkitRelativePath||file.name).split("/");
+        if (parts.some(p=>p.startsWith(".") || p==="__MACOSX") ||
+            /^(desktop\.ini|thumbs\.db|旅团选材簿\.html|放样本前读我\.txt)$/i.test(file.name)) continue;
+        const index=parts.slice(0,-1).findIndex(p=>codes.has(p.split(" ")[0]));
+        if (index<0) {if (!parts.includes("图版")) unknown++;continue}
+        const code=parts[index].split(" ")[0];
+        if (!samples.has(code)) samples.set(code,[]);
+        samples.get(code).push({file, name:parts.slice(index+1).join(" / ")});
+        found++;
+    }
+    input.value="";
+    $("clear").hidden=false;
+    $("info").textContent="本次目录中 "+samples.size+" 个编号，共 "+found+" 个文件。仅保留到刷新或下次读取。";
+    $("notice").textContent=unknown ? unknown+" 个文件不在编号文件夹中，请检查目录层级。" : "";
+    if (found) {batch="全部";$("group").value="";$("state").value="found";$("terms").value="";selected=null}
+    else {$("state").value=""}
+    redraw();
+};
+window.addEventListener("pagehide",event=>{if (!event.persisted) dropPreviews()});
+redraw();
+</script>
+</html>
