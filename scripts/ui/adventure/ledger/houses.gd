@@ -59,7 +59,7 @@ func display() -> void:
 	_tie=w.council.ties[book.edge]
 	_delivery=not _active.is_empty() and _active.dest==p.at
 	if _active.is_empty():
-		_offer=A.offer(w,town,book.edge)
+		_offer=A.offer(w,p,town,book.edge)
 		order($Accept,"charter",book.edge)
 	else:
 		_offer=_active

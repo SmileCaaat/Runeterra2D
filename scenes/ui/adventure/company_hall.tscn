@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/ui/adventure/company/line.gd" id="line"]
 [ext_resource type="Script" path="res://scripts/ui/adventure/company/camp.gd" id="camp"]
 [ext_resource type="Script" path="res://scripts/ui/adventure/company/field.gd" id="field"]
+[ext_resource type="Script" path="res://scripts/ui/adventure/company/work.gd" id="work"]
 
 [sub_resource type="StyleBoxEmpty" id="plain"]
 
@@ -24,55 +25,68 @@ script = ExtResource("hall")
 
 [node name="Tab0" type="Button" parent="."]
 layout_mode = 0
-offset_left = 570.0
+offset_left = 535.0
 offset_top = 96.0
-offset_right = 747.0
+offset_right = 690.0
 offset_bottom = 165.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("press")
 style = 7
-font_size = 24
-caption = "1   招募"
+font_size = 23
+caption = "1  招募"
 
 [node name="Tab1" type="Button" parent="."]
 layout_mode = 0
-offset_left = 762.0
+offset_left = 694.0
 offset_top = 96.0
-offset_right = 939.0
+offset_right = 849.0
 offset_bottom = 165.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("press")
 style = 7
-font_size = 24
-caption = "2   编队"
+font_size = 23
+caption = "2  编队"
 
 [node name="Tab2" type="Button" parent="."]
 layout_mode = 0
-offset_left = 954.0
+offset_left = 853.0
 offset_top = 96.0
-offset_right = 1131.0
+offset_right = 1008.0
 offset_bottom = 165.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("press")
 style = 7
-font_size = 24
-caption = "3   营务"
+font_size = 23
+caption = "3  营地"
 
 [node name="Tab3" type="Button" parent="."]
 layout_mode = 0
-offset_left = 1146.0
+offset_left = 1012.0
 offset_top = 96.0
-offset_right = 1323.0
+offset_right = 1167.0
 offset_bottom = 165.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("press")
 style = 7
-font_size = 24
-caption = "4   求援"
+font_size = 23
+caption = "4  求援"
+
+[node name="Tab4" type="Button" parent="."]
+layout_mode = 0
+offset_left = 1171.0
+offset_top = 96.0
+offset_right = 1326.0
+offset_bottom = 165.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 7
+font_size = 23
+caption = "5  经营"
 
 [node name="Close" type="Button" parent="."]
 layout_mode = 0
@@ -564,3 +578,90 @@ script = ExtResource("press")
 style = 1
 font_size = 21
 caption = "转到地图"
+
+[node name="Work" type="Control" parent="."]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1920.0
+offset_bottom = 1080.0
+mouse_filter = 2
+script = ExtResource("work")
+
+[node name="Select0" type="Button" parent="Work"]
+layout_mode = 0
+offset_left = 242.0
+offset_top = 701.0
+offset_right = 631.0
+offset_bottom = 764.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 22
+caption = ""
+
+[node name="Guide0" type="Button" parent="Work"]
+layout_mode = 0
+offset_left = 242.0
+offset_top = 774.0
+offset_right = 631.0
+offset_bottom = 823.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 0
+font_size = 19
+caption = ""
+
+[node name="Select1" type="Button" parent="Work"]
+layout_mode = 0
+offset_left = 759.0
+offset_top = 701.0
+offset_right = 1148.0
+offset_bottom = 764.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 22
+caption = ""
+
+[node name="Guide1" type="Button" parent="Work"]
+layout_mode = 0
+offset_left = 759.0
+offset_top = 774.0
+offset_right = 1148.0
+offset_bottom = 823.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 0
+font_size = 19
+caption = ""
+
+[node name="Select2" type="Button" parent="Work"]
+layout_mode = 0
+offset_left = 1276.0
+offset_top = 701.0
+offset_right = 1665.0
+offset_bottom = 764.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 5
+font_size = 22
+caption = ""
+
+[node name="Guide2" type="Button" parent="Work"]
+layout_mode = 0
+offset_left = 1276.0
+offset_top = 774.0
+offset_right = 1665.0
+offset_bottom = 823.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("press")
+style = 0
+font_size = 19
+caption = ""

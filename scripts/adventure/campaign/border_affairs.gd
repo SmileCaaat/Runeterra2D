@@ -284,11 +284,11 @@ static func _shift(w: OverlandWorld, edge: int, delta: int, site: String, reason
 ## A voluntary freight job. Deliver two crates purchased in the issuing region,
 ## not merely matching goods sourced elsewhere. The host locks the payout on
 ## acceptance. A wary neighbour still accepts peace shipments with lower trust.
-static func offer(w: OverlandWorld, town: Dictionary, edge: int) -> Dictionary:
+static func offer(w: OverlandWorld, p: Dictionary, town: Dictionary, edge: int) -> Dictionary:
 	var other:=C.other(edge,town.realm)
 	var goods: int=C.HOUSES[town.realm][3]
 	var band:=C.tier(w.council.ties[edge])
-	var price: int=C.BASE[goods]*C.LOTS+16+(4 if band>0 else 0)
+	var price: int=C.BASE[goods]*C.LOTS+16+(4 if band>0 else 0)+Books.R.bonus(p,Books.R.C.TRADE)
 	return {"edge":edge,"from":town.id,"dest":w.seat(other),"goods":goods,"reward":price,
 		"required":0 if band<0 else 3,"until":w.tick+C.WRIT_TICKS}
 
@@ -300,7 +300,7 @@ static func _describe_writ(w: OverlandWorld, p: Dictionary, town: Dictionary, q:
 	var co: Dictionary=p.company
 	var active: Dictionary=co.writ
 	if q.action=="charter":
-		var proposal:=offer(w,town,edge)
+		var proposal:=offer(w,p,town,edge)
 		q.writ=proposal
 		q.key=[proposal.required,proposal.reward,co.next_writ]
 		q.label="签下运单"
@@ -339,6 +339,7 @@ static func _commit_writ(w: OverlandWorld, p: Dictionary, town: Dictionary, q: D
 	town.stock=mini(20,town.stock+2)
 	town.safety=mini(100,town.safety+2)
 	co.delivered+=1
+	Books.R.complete(p,Books.R.C.TRADE)
 	co.writ={}
 	co.next_writ=w.tick+C.INVOICE_DELAY
 	p.fame+=4
@@ -357,7 +358,7 @@ static func expire(w: OverlandWorld, p: Dictionary) -> void:
 		Books.note(w,p,"运单到期，货物仍在车上。")
 
 
-static func valid_writ(w: OverlandWorld, active: Dictionary) -> bool:
+static func valid_writ(w: OverlandWorld, p: Dictionary, active: Dictionary) -> bool:
 	if active.is_empty():
 		return true
 	if not active.has_all(["edge","from","dest","goods","reward","until","required"]) or not w.sites.has(active.from) or not w.sites.has(active.dest):
@@ -365,7 +366,7 @@ static func valid_writ(w: OverlandWorld, active: Dictionary) -> bool:
 	var origin: int=w.sites[active.from].realm
 	var target: int=w.sites[active.dest].realm
 	var item: int=C.HOUSES[origin][3]
-	var fee: int=C.BASE[item]*C.LOTS+16
+	var fee: int=C.BASE[item]*C.LOTS+16+Books.R.bonus(p,Books.R.C.TRADE)
 	return active.edge is int and active.edge>=0 and C.index(origin,target)==active.edge and w.seat(target)==active.dest and active.goods==item and active.reward in [fee,fee+4] and active.until is int and active.until>0 and active.required in [0,3]
 
 

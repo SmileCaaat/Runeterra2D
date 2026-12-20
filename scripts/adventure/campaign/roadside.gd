@@ -29,9 +29,11 @@ static func terms(p: Dictionary, index: int, aid: bool, danger: bool) -> Diction
 	var fee:=1+int(tier>=3)
 	var base: int=A.PAY[tier]+(5 if danger else 0)
 	var pay: int=(ceili(base*.6) if aid else base)+C.BOUNTY[R.skill(p,C.GUARD)]
+	if not aid:
+		pay+=R.bonus(p,C.PATROL)
 	var renown: int=maxi(1,A.RENOWN[tier]-int(aid))
 	return {"food":fee+(3+tier if aid else 0),"pay":pay,"fame":renown,
-		"trust":1+R.skill(p,C.ENVOY),"aid":aid,"danger":danger}
+		"trust":1+R.skill(p,C.ENVOY),"safety":4+(0 if aid else R.bonus(p,C.PATROL,true)),"aid":aid,"danger":danger}
 
 
 ## The town ID and index must agree. The network never accepts a payout,
@@ -160,7 +162,9 @@ static func arrive(w: OverlandWorld, p: Dictionary, town: Dictionary) -> void:
 	p.fame+=q.fame
 	b.rescued+=1
 	CompanyBooks.favor(p,town.realm,q.trust)
-	town.safety=mini(100,town.safety+4)
+	town.safety=mini(100,town.safety+q.safety)
+	if not job.aid:
+		R.complete(p,C.PATROL)
 	town.stock=mini(20,town.stock+1)
 	_close(w,p,true)
 	for id: int in job.line:

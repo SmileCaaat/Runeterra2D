@@ -285,11 +285,13 @@ func _show_panel(w: OverlandWorld, p: Dictionary) -> void:
 	$Inspect/Action.disabled = false
 	$Inspect/Trade.caption="旅团营务  B" if me else ("使团来信  B" if BorderAffairs.at(w,_selection)>=0 else "查看货栈  B")
 	if me:
-		$Inspect/Faction.text = "自由旅团   /   "+R.tier(p).title
+		var career: int=p.company.band.vocation
+		var working: String=R.C.JOBS[career].name if career>=0 else "自由旅团"
+		$Inspect/Faction.text = working+"  /  "+R.tier(p).title
 		$Inspect/Place.text = p.name
 		$Inspect/Position.text = "%s　　声望 %d　　城徽 %d" % [STATE[p.mode],p.fame,_flow.trip.seals]
 		$Inspect/Title.text = "领队与行装"
-		$Inspect/Story.text = "团长参加野外接应与雄都试炼。按 R 招募、编队与安排营职。\n离线安排　"+OverlandWorld.OFFLINE_PLANS[p.plan_id]
+		$Inspect/Story.text = "团长出战并带队。按 R 招募、编队与选择主业。每份粮走 %d 格。"%R.ration_span(p)+"\n离线安排　"+OverlandWorld.OFFLINE_PLANS[p.plan_id]
 		for i in 2:
 			var slot := $Inspect/OptionA if i==0 else $Inspect/OptionB
 			var id := Expedition.LEADERS[i]
@@ -302,7 +304,7 @@ func _show_panel(w: OverlandWorld, p: Dictionary) -> void:
 	$Inspect/Place.text = s.name
 	$Inspect/Position.text = "治安 %d　余粮 %d　粮价 %d 银币" % [s.safety,s.stock,w.grain_price(s)]
 	$Inspect/Market.caption = "购入两份口粮"
-	$Inspect/Contract.caption = "接下送信委托" if p.contract.is_empty() else "查看送信目的地"
+	$Inspect/Contract.caption = "送信   %d 银" % (R.C.LETTER_PAY+R.bonus(p,R.C.MAIL)) if p.contract.is_empty() else "查看送信目的地"
 	if active:
 		var event: Dictionary = w.events[s.id]
 		_revision = event.id

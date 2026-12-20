@@ -148,8 +148,9 @@ static func prices(w: OverlandWorld, p: Dictionary, town: Dictionary, goods: int
 	var band:=C.tier(w.council.ties[edge]) if edge>=0 else 0
 	var compact:=2 if band>0 else (-3 if band<0 else 0)
 	var bonus:=2 if foreign and p.company.staff[2]>0 else 0
-	return {"units":supply,"buy":maxi(2,mid+2-esteem-lodge),"sell":maxi(1,mid-2+compact+bonus),
-		"compact":compact,"broker":bonus,"local":local,"risk":risk,"demand":scarcity,"discount":esteem+lodge}
+	var merchant:=R.bonus(p,R.C.TRADE,true) if foreign else 0
+	return {"units":supply,"buy":maxi(2,mid+2-esteem-lodge),"sell":maxi(1,mid-2+compact+bonus+merchant),
+		"compact":compact,"broker":bonus,"merchant":merchant,"local":local,"risk":risk,"demand":scarcity,"discount":esteem+lodge}
 
 
 ## Preview one crate at the best regional seat, not an automatic target.
@@ -348,4 +349,4 @@ static func valid(w: OverlandWorld, p: Dictionary, tick: int) -> bool:
 	for row: Variant in co.ledger:
 		if not row is Array or row.size()!=3 or not row[0] is int or row[0]<0 or row[0]>tick or not row[1] is String or not row[2] is int:
 			return false
-	return co.writ is Dictionary and BorderAffairs.valid_writ(w,co.writ) and R.valid(p,tick)
+	return R.valid(p,tick) and co.writ is Dictionary and BorderAffairs.valid_writ(w,p,co.writ)

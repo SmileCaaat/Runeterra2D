@@ -82,14 +82,34 @@ const RECOVERY := [360,240,180,120]
 const BOUNTY := [0,3,5,7]
 
 
+## Standing occupations unlock with the second charter. An active specialty
+## earns credit only on a real hand-off, and changing specialties does not
+## transfer that record to another job.
+const TRADE := 0
+const PATROL := 1
+const MAIL := 2
+const JOBS := [
+	{"name":"跨境行商","action":"交付跨区运单","goal":"运单","benefit":"每张运单多收 %d 银","extra":"异地卖货每箱多收 %d 银","cash":[6,10,14],"effect":[1,2,3],"place":"cape"},
+	{"name":"巡路护卫","action":"出战并护送回镇","goal":"护送","benefit":"出战接应多得 %d 银","extra":"送抵后，治安额外提高 %d","cash":[5,8,12],"effect":[2,4,6],"place":"red"},
+	{"name":"行会驿使","action":"按时送达驿信","goal":"驿信","benefit":"每封驿信多得 %d 银","extra":"送抵后，信赖额外提高 %d","cash":[3,5,7],"effect":[1,2,3],"place":"pearl"},
+]
+const EXPERIENCE := [0,2,5]
+const DISTINCTION := ["初来乍到","小有名气","声名远扬"]
+const LETTER_PAY := 18
+const RATION_SPAN := [32,26,22,18]
+
+
 static func fingerprint() -> int:
-	return hash([RANKS,POSTS,POSITIONS,PEOPLE,SERVICE,SAVINGS,PACK,CAMP,DISTANCE,RECOVERY,BOUNTY])
+	return hash([RANKS,POSTS,POSITIONS,PEOPLE,SERVICE,SAVINGS,PACK,CAMP,DISTANCE,RECOVERY,BOUNTY,JOBS,EXPERIENCE,LETTER_PAY,RATION_SPAN])
 
 
 ## Verify authored references before loading an account on either host type.
 static func valid(sites: Dictionary) -> bool:
 	if PEOPLE.size()*POSITIONS.size()>256 or RANKS.back().size>PEOPLE.size():
 		return false
+	for trade: Dictionary in JOBS:
+		if not sites.has(trade.place) or trade.effect.size()!=EXPERIENCE.size() or trade.cash.size()!=EXPERIENCE.size():
+			return false
 	var found:={}
 	for i in range(1,PEOPLE.size()):
 		var row: Dictionary=PEOPLE[i]

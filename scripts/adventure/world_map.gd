@@ -41,10 +41,20 @@ func _ready() -> void:
 	_hall.submitted.connect(_company_order)
 	_hall.locate.connect(_direct)
 	_hall.pin_requested.connect(_find_pin)
+	_hall.work_requested.connect(_show_work)
 	_hall.books_requested.connect(func() -> void: _request("ledger"))
 	$Desk/Muster.pressed.connect(_muster)
 	$Desk/Roads.pressed.connect(_open_field)
 	$Desk/Inspect/Find.pressed.connect(_recruit_here)
+
+
+func _show_work(kind: int) -> void:
+	var p:=_clock.party()
+	if kind==F.C.TRADE:
+		_request("ledger",p.at,2)
+	else:
+		var station: String=p.contract if p.contract!="" else _ledger.nearby()
+		_direct(station,false)
 
 
 func _muster() -> void:

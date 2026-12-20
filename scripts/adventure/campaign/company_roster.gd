@@ -4,7 +4,7 @@ extends RefCounted
 ## scenes, party faces and the local choice of protagonist stay on the client.
 const C := preload("res://scripts/adventure/campaign/company_charter.gd")
 const Roads := preload("res://scripts/adventure/campaign/road_atlas.gd")
-const ORDERS := ["recruit","dismiss","appoint","reserve","deploy","rally","promote"]
+const ORDERS := ["recruit","dismiss","appoint","reserve","deploy","rally","promote","vocation"]
 
 
 ## Keep service and readiness by permanent ID even after parting ways. Paying
@@ -15,6 +15,8 @@ static func create() -> Dictionary:
 	joined[C.CAPTAIN]=1
 	var record:=PackedInt32Array()
 	record.resize(C.PEOPLE.size())
+	var history:=PackedInt32Array()
+	history.resize(C.JOBS.size())
 	var line:=PackedInt32Array()
 	line.resize(C.POSITIONS.size())
 	line.fill(C.VACANT)
@@ -23,6 +25,7 @@ static func create() -> Dictionary:
 	posts.resize(C.POSTS.size())
 	posts.fill(C.VACANT)
 	return {"rank":0,"joined":joined,"service":record,"rest":record.duplicate(),"posts":posts,
+		"vocation":C.VACANT,"review":0,"history":history,
 		"line":line,"job":{},"rescued":0,"cooldowns":Roads.cooldowns()}
 
 
@@ -40,6 +43,38 @@ static func headcount(p: Dictionary) -> int:
 	for left: int in p.company.staff:
 		total+=int(left>0)
 	return total
+
+
+## Officers and short-term staff both eat. Express partial consumption in
+## the original 32-cell units so changing headcount preserves progress.
+static func ration_span(p: Dictionary) -> int:
+	var count:=headcount(p)
+	for i in C.RANKS.size():
+		if count<=C.RANKS[i].size:
+			return C.RATION_SPAN[i]
+	push_error("Cannot provision a roster larger than its largest charter")
+	return 0
+
+
+static func standing(p: Dictionary, job: int) -> int:
+	var count: int=p.company.band.history[job]
+	return int(count>=C.EXPERIENCE[1])+int(count>=C.EXPERIENCE[2])
+
+
+## Apply the pre-completion grade to the current delivery. Any new grade
+## earned by the settlement only affects future quotes.
+static func bonus(p: Dictionary, job: int, extra:=false) -> int:
+	if p.company.band.vocation!=job:
+		return 0
+	var row: Dictionary=C.JOBS[job]
+	var level:=standing(p,job)
+	return row.effect[level] if extra else row.cash[level]
+
+
+static func complete(p: Dictionary, job: int) -> void:
+	var b: Dictionary=p.company.band
+	if b.vocation==job:
+		b.history[job]=mini(b.history[job]+1,C.LIMIT)
 
 
 static func filled(seats: PackedInt32Array) -> int:
@@ -129,7 +164,21 @@ static func quote(w: OverlandWorld, p: Dictionary, action: String, site: String,
 	var b: Dictionary=p.company.band
 	var rank:=tier(p)
 	var q:={"action":action,"site":site,"choice":choice,"label":"","blocked":"","silver":0,"other":-1}
-	if action=="promote":
+	if action=="vocation":
+		if choice>=C.JOBS.size():
+			return {}
+		q.label="转为"+C.JOBS[choice].name
+		if b.vocation==choice:
+			q.blocked="正在经营"
+		elif b.rank<1:
+			q.blocked="需升至驿路旅团"
+		elif b.review>w.tick:
+			q.blocked="%d 秒后可改行" % ceili((b.review-w.tick)*w.STEP)
+		elif not p.company.writ.is_empty() or p.contract!="":
+			q.blocked="先完成运单或驿信"
+		elif p.at!=site or site=="":
+			q.blocked="抵达聚落后登记"
+	elif action=="promote":
 		if choice!=b.rank+1 or choice>=C.RANKS.size():
 			return {}
 		var following: Dictionary=C.RANKS[choice]
@@ -216,11 +265,14 @@ static func execute(w: OverlandWorld, p: Dictionary, action: String, site: Strin
 		return w._reject(p,"名册已发生变化，请重新确认。")
 	if q.blocked!="":
 		return w._reject(p,q.blocked)
-	if action in ["recruit","dismiss","promote"] and not w._present(p,site):
+	if action in ["recruit","dismiss","promote","vocation"] and not w._present(p,site):
 		return false
 	var b: Dictionary=p.company.band
 	var note: String=q.label
 	match action:
+		"vocation":
+			b.vocation=choice
+			b.review=w.tick+w.DAY
 		"promote":
 			b.rank=choice
 		"rally":
@@ -262,6 +314,17 @@ static func valid(p: Dictionary, tick: int) -> bool:
 		return false
 	if not b.job is Dictionary or not b.rescued is int or b.rescued<0:
 		return false
+	if not b.vocation is int or b.vocation<C.VACANT or b.vocation>=C.JOBS.size():
+		return false
+	if not b.review is int or b.review<0 or b.review>tick+OverlandWorld.DAY:
+		return false
+	if (b.vocation!=C.VACANT and b.rank<1) or (b.vocation==C.VACANT)!=(b.review==0):
+		return false
+	if not b.history is PackedInt32Array or b.history.size()!=C.JOBS.size():
+		return false
+	for amount: int in b.history:
+		if amount<0 or amount>C.LIMIT or (b.vocation==C.VACANT and amount!=0):
+			return false
 	for key: String in ["service","rest","line","posts"]:
 		if not b[key] is PackedInt32Array:
 			return false

@@ -94,10 +94,12 @@ func _draw() -> void:
 	if _prices.compact!=0:
 		factors.append("商路 %+d" % _prices.compact)
 	if _prices.broker!=0:
-		factors.append("行商 +2")
+		factors.append("随员 +2")
+	if _prices.merchant!=0:
+		factors.append("主业 +%d"%_prices.merchant)
 	if _prices.risk!=0:
 		factors.append("风险 +%d" % _prices.risk)
-	say("行情随货量、余粮和治安浮动。" if factors.is_empty() else "已计入   "+"   ·   ".join(factors),1035,555,18,P.MUTED)
+	say("行情随货量、余粮和治安浮动。" if factors.is_empty() else "已计入   "+" · ".join(factors),1035,555,17,P.MUTED,567)
 	if _estimate.site!="":
 		var buyer: Dictionary=w.sites[_estimate.site]
 		P.seal(self,buyer.realm,1060,615,20.)

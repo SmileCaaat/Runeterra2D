@@ -352,9 +352,13 @@ func _step_party(p: Dictionary, seconds := STEP) -> void:
 	if not offset.is_zero_approx():
 		p.dir = offset.normalized()
 	if p.id>0:
-		p.hunger += Books.march(self,p,traveled)
-		if p.hunger>=32.0:
-			p.hunger -= 32.0
+		var span:=Band.ration_span(p)
+		if span<=0:
+			return
+		var base:=float(Band.C.RATION_SPAN[0])
+		p.hunger += Books.march(self,p,traveled)*base/float(span)
+		if p.hunger>=base:
+			p.hunger -= base
 			p.food = maxi(0,p.food-1)
 	if p.step>=p.path.size():
 		_arrive(p)
@@ -375,15 +379,17 @@ func _arrive(p: Dictionary) -> void:
 		if escort:
 			Field.arrive(self,p,town)
 		if p.contract == p.at:
-			p.gold += 18
+			var pay:=Band.C.LETTER_PAY+Band.bonus(p,Band.C.MAIL)
+			p.gold += pay
 			p.fame += 3
 			town.safety = mini(100,town.safety+2)
 			_announce(p.at,p.name+"送来驿报，治安回升。")
 			p.contract = ""
-			var thanks:=1+Band.skill(p,Band.C.ENVOY)
+			var thanks:=1+Band.skill(p,Band.C.ENVOY)+Band.bonus(p,Band.C.MAIL,true)
+			Band.complete(p,Band.C.MAIL)
 			Books.favor(p,town.realm,thanks)
 			Band.credit(p,p.company.band.posts[Band.C.ENVOY])
-			Books.note(self,p,"信件送抵%s，声望 +3，信赖 +%d" % [town.name,thanks],18)
+			Books.note(self,p,"信件送抵%s，声望 +3，信赖 +%d" % [town.name,thanks],pay)
 		elif not escort:
 			_notice(p,"抵达%s" % town.name)
 		return

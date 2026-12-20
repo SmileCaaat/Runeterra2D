@@ -6,6 +6,7 @@ signal submitted(offer: Dictionary)
 signal locate(site: String, travel: bool)
 signal pin_requested(index: int)
 signal books_requested
+signal work_requested(job: int)
 
 const R:=preload("res://scripts/adventure/campaign/company_roster.gd")
 const C:=R.C
@@ -15,10 +16,11 @@ const RECRUIT:=0
 const LINE:=1
 const CAMP:=2
 const FIELD:=3
+const WORK:=4
 const WINDOW:=6
 @onready var clock: CampaignClock=get_node("/root/Campaign")
 @onready var flow: JourneyDirector=get_node("/root/GameFlow")
-@onready var _leaves: Array[Control]=[$Recruit,$Line,$Camp,$Field]
+@onready var _leaves: Array[Control]=[$Recruit,$Line,$Camp,$Field,$Work]
 var tab:=0
 var picked:= -1
 var first:=0
@@ -38,7 +40,7 @@ var _wait:=0.0
 
 
 func _ready() -> void:
-	for i in 4:
+	for i in 5:
 		get_node("Tab%d"%i).pressed.connect(turn.bind(i))
 	$Close.pressed.connect(hide)
 	visibility_changed.connect(_visibility)
@@ -69,11 +71,11 @@ func open(page: int, key:= -1, place:="") -> void:
 ## reading the register must not reorder the row under a held pointer.
 func turn(page: int, key:= -1, place:="") -> void:
 	tab=page
-	for i in 4:
+	for i in 5:
 		get_node("Tab%d"%i).style=5 if tab==i else 7
 		get_node("Tab%d"%i).queue_redraw()
 		_leaves[i].visible=i==tab
-	$Index.visible=tab!=CAMP
+	$Index.visible=tab not in [CAMP,WORK]
 	rows.clear()
 	var b: Dictionary=p.company.band
 	match tab:
@@ -213,7 +215,7 @@ func _input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_ESCAPE,KEY_R:
 				hide()
-			KEY_1,KEY_2,KEY_3,KEY_4:
+			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
 				turn(event.keycode-KEY_1)
 			KEY_N:
 				if tab==FIELD:
@@ -300,16 +302,18 @@ func _draw() -> void:
 		var x:=1364.+119*i
 		AtlasArt.icon(self,i,Vector2(x,128),41.)
 		AtlasArt.write(self,str([p.gold,p.food,p.fame][i]),Vector2(x+27,137),24,Art.WHITE,77)
-	draw_line(Vector2(659,215),Vector2(659,899),Color("b7884a8f"),2.,true)
+	if tab!=WORK:
+		draw_line(Vector2(659,215),Vector2(659,899),Color("b7884a8f"),2.,true)
 	draw_line(Vector2(181,918),Vector2(1738,918),AtlasArt.RULE,1.5)
 	var guide: String=[
 		"前往当地签约。取得当地信赖后，也可在商站邀请。正式伙伴长期同行。",
 		"先在左侧选人，再点击阵位。两位在阵成员可以直接换位。",
 		"营职与出战互斥。点击营职可查看在任伙伴，或寻找合适人选。",
-		"抵达现场后选择接应方式。各旅团可分别行动，治安改善由大家共享。"
+		"抵达现场后选择接应方式。各旅团可分别行动，治安改善由大家共享。",
+		"第二阶可在聚落登记主业。每个游戏日可更换一次，历次资历保留。其他委托仍可参加。"
 	][tab]
 	var notice:=_message if _message!="" else guide
 	if not _pending.is_empty():
 		notice="等待主机确认…"
 	AtlasArt.write(self,notice,Vector2(195,956),20,AtlasArt.ALERT if _confirm>=0 else AtlasArt.TEAL,1145)
-	AtlasArt.write(self,"Q  E   翻页      1 – 4   切换      Esc   关闭",Vector2(1294,956),18,AtlasArt.MUTED,432,HORIZONTAL_ALIGNMENT_RIGHT)
+	AtlasArt.write(self,"Q  E   翻页      1 – 5   切换      Esc   关闭",Vector2(1294,956),18,AtlasArt.MUTED,432,HORIZONTAL_ALIGNMENT_RIGHT)
