@@ -1,6 +1,6 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://d4ee6oko8e4m8"]
 
-[ext_resource type="Shader" uid="uid://bvlsrmg17s7i1" path="res://assets/BinbunVFX_Vol2/FlameFX/shader/fire_overlay.gdshader" id="1_0oc08"]
+[ext_resource type="Shader" uid="uid://bwvdgrxpk60b" path="res://assets/BinbunVFX_Vol2/FlameFX/shader/fire_overlay.gdshader" id="1_0oc08"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_jjdut"]
 noise_type = 2
