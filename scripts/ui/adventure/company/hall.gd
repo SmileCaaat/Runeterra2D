@@ -215,6 +215,9 @@ func _input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_ESCAPE,KEY_R:
 				hide()
+			KEY_N:
+				if tab!=FIELD:
+					turn(FIELD)
 			KEY_1,KEY_2,KEY_3,KEY_4,KEY_5:
 				turn(event.keycode-KEY_1)
 			KEY_N:

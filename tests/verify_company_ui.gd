@@ -171,6 +171,12 @@ func _run() -> void:
 		_expect(b.job.is_empty() and b.rescued==1 and p.at=="wheat" and b.service[2]==1,"physically earned return")
 	await _key(KEY_R)
 	_expect(hall.visible and hall.tab==1,"reopen last party")
+	await _key(KEY_N)
+	_expect(hall.visible and hall.tab==3 and hall.rows.size()>1,"field shortcut from the roster")
+	await _key(KEY_DOWN)
+	var selected_pin: int=hall.picked
+	await _key(KEY_N)
+	_expect(hall.tab==3 and hall.picked==selected_pin and p.mode=="idle","opening the same page keeps the selection and does not move")
 	await _key(KEY_3)
 	await _tap("Hall/Camp/Books")
 	_expect(not hall.visible and _desk.get_node("Ledger").visible,"access short contracts")
