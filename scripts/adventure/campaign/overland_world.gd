@@ -1,6 +1,8 @@
 class_name OverlandWorld
 extends RefCounted
 
+const Books := preload("res://scripts/adventure/campaign/company_books.gd")
+
 ## Host-owned world state. No SceneTree, UI, hero instances or real-time timers.
 ## One fixed step advances all parties, including when a visitor is in a duel.
 const GEO := OverlandRoutes.TERRAIN
@@ -95,7 +97,7 @@ func add_traveler(id: int, title: String) -> void:
 	var start_pos: Array = GEO.geography.start
 	var p := _party(id,"player",title,Vector2(start_pos[0],start_pos[1]))
 	p.flag=initial_flag(id)
-	p.company=CompanyBooks.open()
+	p.company=Books.open()
 	p.strides=Vector2.ZERO
 	p.merge({"gold":32, "food":9, "fame":0, "hunger":0.0, "inside":false, "contract":"", "contract_until":0, "last":"", "updated":0, "return_log":"", "plan_id":OFFLINE_TRAVEL})
 	parties[id] = p
@@ -144,8 +146,8 @@ func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice
 		return true
 	if p.inside:
 		return false
-	if order in CompanyBooks.ORDERS:
-		return CompanyBooks.execute(self,p,order,site,choice,stamp)
+	if order in Books.ORDERS:
+		return Books.execute(self,p,order,site,choice,stamp)
 	match order:
 		"flag":
 			if choice<0 or choice>=FLAG_COUNT:
@@ -197,7 +199,7 @@ func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice
 			p.gold -= price
 			p.food += 2
 			town.stock -= 2
-			CompanyBooks.note(self,p,"在%s买入两份口粮" % town.name,-price)
+			Books.note(self,p,"在%s买入两份口粮" % town.name,-price)
 			return true
 		"resolve":
 			return _resolve(p,site,choice)
@@ -292,7 +294,7 @@ func advance() -> void:
 	if tick%DAY==0:
 		BorderAffairs.daybreak(self)
 	if tick%300 == 0:
-		CompanyBooks.turnover(self)
+		Books.turnover(self)
 		for s: Dictionary in sites.values():
 			var reserve: int = RESERVE[s.kind]
 			if s.stock>reserve or s.safety<50:
@@ -305,7 +307,7 @@ func advance() -> void:
 func _step_party(p: Dictionary, seconds := STEP) -> void:
 	var speed := float(SPEED[p.kind])
 	if p.id>0:
-		speed *= CompanyBooks.pace(p)
+		speed *= Books.pace(p)
 		if p.food==0:
 			speed *= .57
 	elif p.has("cargo") and p.cargo.phase=="compact":
@@ -332,7 +334,7 @@ func _step_party(p: Dictionary, seconds := STEP) -> void:
 	if not offset.is_zero_approx():
 		p.dir = offset.normalized()
 	if p.id>0:
-		p.hunger += CompanyBooks.march(self,p,traveled)
+		p.hunger += Books.march(self,p,traveled)
 		if p.hunger>=32.0:
 			p.hunger -= 32.0
 			p.food = maxi(0,p.food-1)
@@ -357,8 +359,8 @@ func _arrive(p: Dictionary) -> void:
 			town.safety = mini(100,town.safety+2)
 			_announce(p.at,p.name+"送来驿报，治安回升。")
 			p.contract = ""
-			CompanyBooks.favor(p,town.realm,1)
-			CompanyBooks.note(self,p,"信件送抵%s，声望 +3" % town.name,18)
+			Books.favor(p,town.realm,1)
+			Books.note(self,p,"信件送抵%s，声望 +3" % town.name,18)
 		else:
 			_notice(p,"抵达%s" % town.name)
 		return
@@ -501,12 +503,12 @@ func _resolve(p: Dictionary, site: String, choice: int) -> bool:
 	events.erase(site)
 	var result := String(IncidentBook.STORIES[town.realm][2]) if event.phase.is_empty() and choice==0 else String(option[0])
 	_announce(site,"%s · %s" % [p.name,result])
-	CompanyBooks.favor(p,town.realm,3 if choice==0 else (-3 if option[3]<0 else 1))
+	Books.favor(p,town.realm,3 if choice==0 else (-3 if option[3]<0 else 1))
 	if event.phase.is_empty():
 		_send_convoy(town,choice)
 	else:
 		BorderAffairs.invite(self,site,event.phase,choice==1 and option[3]<0)
-	CompanyBooks.note(self,p,"%s　声望 %+d" % [result,option[3]],option[1])
+	Books.note(self,p,"%s　声望 %+d" % [result,option[3]],option[1])
 	return true
 
 
@@ -707,9 +709,9 @@ func restore(data: Dictionary, legacy := false) -> bool:
 				if legacy:
 					if p.has("company") or p.has("strides"):
 						return false
-					p.company=CompanyBooks.open()
+					p.company=Books.open()
 					p.strides=Vector2.ZERO
-				if not CompanyBooks.valid(self,p,data.tick):
+				if not Books.valid(self,p,data.tick):
 					return false
 				if p.plan_id not in [OFFLINE_REST,OFFLINE_TRAVEL,OFFLINE_MAIL] or (p.contract!="" and not sites.has(p.contract)):
 					return false

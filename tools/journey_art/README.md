@@ -45,7 +45,7 @@ foreach ($name in 'city','settlements','company','ship','riders','caravan','supp
 
 ## 手记与图集
 
-[旅团界面](../../scripts/ui/adventure/atlas_art.gd)使用 [6 张原始插画](../../assets/ui/expedition/)。均保留源尺寸，启用 mipmaps，导入压缩模式为 0，大小限制为 0。区域以源像素为单位，虚拟边距为零。替换时先核对图幅和绘制位置，再按[工程约定](../../AGENTS.md)校验导入后的尺寸。
+[旅团界面](../../scripts/ui/adventure/atlas_art.gd)和[账册](../../scripts/ui/adventure/ledger/paper.gd)使用 [7 张原始插画](../../assets/ui/expedition/)。均保留源尺寸，启用 mipmaps，导入压缩模式为 0，大小限制为 0。区域以源像素为单位，虚拟边距为零。替换时先核对图幅和绘制位置，再按[工程约定](../../AGENTS.md)校验导入后的尺寸。
 
 | 图片 | 源尺寸 | 采样 |
 | --- | --- | --- |
@@ -54,7 +54,26 @@ foreach ($name in 'city','settlements','company','ship','riders','caravan','supp
 | `daybreak.png` | 2172 × 724 | 旅团封面风景按容器比例居中裁取 |
 | `expedition_log.png` | 1536 × 1024 | 皮革装订的双页手记底图 |
 | `western_routes.png`、`eastern_routes.png` | 各 887 × 1774 | 每张 6 行，起点 y 为 6、301、597、893、1188、1484。取高 282，宽按 442 / 146 的展示比例居中裁取。前 11 幅按地区顺序，第 12 幅用于德玛西亚乡野 |
+| [caravan_goods.png](../../assets/ui/expedition/caravan_goods.png) | 1448 × 1086 RGBA | 四列三行，按 `paper.gd` 的 `GUTTERS` 顺序取区域。图案的透明空隙不等宽，避免按等分网格切图。前六格是商品，后六格对应向导、炊事官、行商、驮车、炊具和商站 |
+
+## 账册图标原始提示词
+
+使用内置 image_gen 从文字生成透明图集。调整或重绘后核对实际边界、透明度和小尺寸辨识度，再更新打包检查的图幅与取样坐标。
+
+```text
+Use case: stylized-concept
+Asset type: one transparent inventory sprite sheet for an original bright, painterly, high-fantasy caravan RPG. Landscape format 4:3.
+Arrange EXACTLY twelve fully isolated single-item icons, FOUR COLUMNS and THREE ROWS on an even invisible 4-by-3 grid. Center each icon within its own imaginary square cell. Leave clear transparent gutters all the way through between columns and rows and 12 percent empty padding in every cell. Render all icons to a similar chunky scale and visual weight. Do not let any two icons touch. No people or characters.
+Top row left to right: a roll of turquoise linen fabric with a cream edge tied with cord; a folded tawny brown thick fur pelt with white tufts; a small neat stack of silvery blue steel ingots; two chunky interlocking copper cogwheels.
+Middle row left to right: a tied bundle of vivid green medicinal leaves tipped with violet blossoms; a corked round glass flask full of radiant golden amber lamp oil; a brass pocket compass with blue enamel face and one red needle; a black iron cooking pot with a wooden ladle and hearty stew.
+Bottom row left to right: a soft red drawstring coin purse overflowing with gold coins; a small wooden covered trader's wagon with turquoise canvas roof; a little stone camp stove with an orange flame; a tiny half-timber roadside inn with red pitched roof and golden weathervane.
+Style: attractive handcrafted brushy 2.5D gouache fantasy inventory art. Warm upper-left highlights, cool shadow planes, crisp deep umber rim lines, slightly exaggerated silhouettes, distinct bright colors legible at 55 pixels, festive adventurous mood, gentle bevels, consistent three-quarter view. Transparent alpha background. No ground, ground shadows, glows outside the contours, platforms, frames, circles, borders, grid lines, slot boxes, captions, letters, text, numbers, branding or watermarks.
+```
+
+## 战斗音效
+
+[音效脚本](cues.py)仅使用 Python 标准库。在项目根目录执行 `python tools/journey_art/cues.py` 重建 [两条短音](../../assets/audio/combat/)。这会写回项目同名 WAV。重新导入后运行 `tests/verify_garen_skill_rules.gd` 并试听。播放器、触发时机与总线仍由角色场景与控制器负责。
 
 ## 看哪些地方
 
-运行 `tests/verify_campaign_world.gd`、`tests/verify_campaign_ui.gd`、`tests/verify_adventure_loop.gd` 和 `tests/verify_community_session.gd`。用 F5 检查 M 全境定位、拉近后建筑与文字的遮挡、Tab 势力边界、过桥和上下船，再用 C 换团旗。检查自己和其他人的旗色独立，扎营和登船后仍能认出同一支旅团。完整多端检查见[社区服说明](../../docs/adventure/community.md)。
+运行 `tests/verify_caravan_ledger.gd`、`tests/verify_campaign_world.gd`、`tests/verify_campaign_ui.gd`、`tests/verify_adventure_loop.gd` 和 `tests/verify_community_session.gd`。用 F5 检查 M 全境定位、拉近后建筑与文字的遮挡、Tab 势力边界、过桥和上下船，再用 C 换团旗。检查自己和其他人的旗色独立，扎营和登船后仍能认出同一支旅团。完整多端检查见[社区服说明](../../docs/adventure/community.md)。

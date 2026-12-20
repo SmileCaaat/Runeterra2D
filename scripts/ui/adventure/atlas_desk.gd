@@ -27,6 +27,9 @@ func _ready() -> void:
 	_leader = _flow.trip.leader
 	_portrait = JourneyArt.portrait(_leader)
 	$Company.pressed.connect(inspect.bind(PICK))
+	$Accounts.pressed.connect(func() -> void: requested.emit("ledger","",0))
+	$Inspect/Trade.pressed.connect(ledger)
+	$Dispatch.pressed.connect(func() -> void: requested.emit("ledger",_map.selected,3))
 	$Camp.pressed.connect(_order.bind("camp"))
 	$Locate.pressed.connect(_order.bind("locate"))
 	$Menu.pressed.connect(_order.bind("menu"))
@@ -61,6 +64,15 @@ func inspect(key: String) -> void:
 	queue_redraw()
 
 
+## Choose the closest useful leaf, respecting the town being previewed.
+func ledger() -> void:
+	var key: String=_map.selected
+	var leaf:=0
+	if _clock.world.sites.has(key):
+		leaf=1 if BorderAffairs.at(_clock.world,key)<0 else 3
+	requested.emit("ledger",key,leaf)
+
+
 func companions() -> void:
 	if _clock.session==null or not _clock.connected:
 		notify_player("在手记中创建或加入联机世界后，可查看同行旅团。")
@@ -82,6 +94,7 @@ func journal() -> void:
 
 ## Hide windows on a fresh map and drop obsolete snapshots and notices.
 func reset_views() -> void:
+	$Ledger.hide()
 	inspect("")
 	$Journal.hide()
 	$Companions.hide()
@@ -169,6 +182,7 @@ func _dispatch(index: int) -> void:
 
 func _process(delta: float) -> void:
 	_duration = maxf(_duration-delta,0)
+	$Dispatch.visible=_clock.connected and not $Companions.visible and not $Journal.visible
 	$Online.visible=_clock.connected and _clock.session!=null and not $Companions.visible and not $Journal.visible
 	if not _clock.connected:
 		$Notice.hide()
@@ -186,6 +200,10 @@ func _process(delta: float) -> void:
 		$Camp.caption = "拔营" if p.mode=="camp" else ("停步" if p.mode=="march" else "扎营")
 		if _panel.visible:
 			_show_panel(w,p)
+		if $Dispatch.visible:
+			var live: int=w.council.jobs.size()
+			var call:=BorderAffairs.at(w,p.at)
+			$Dispatch.caption="本地使团    ·    查看  H" if call>=0 else "使团来信    ·    %d 封   H" % live
 		if $Online.visible:
 			var count:=w.parties.keys().filter(func(id: int) -> bool: return id>0).size()
 			$Online.caption="同行   ·   %d 支在线    P" % count
@@ -206,7 +224,11 @@ func _process(delta: float) -> void:
 	_map.hovered = _map.site_at(mouse)
 	_map.party_id = _map.party_at(mouse)
 	_hover = ""
-	if _map.party_id and w.parties.has(_map.party_id) and _map.hovered.is_empty():
+	var letter:=_map.letter_at(mouse)
+	if w.council.jobs.has(letter):
+		var e: Dictionary=w.council.jobs[letter]
+		_hover="%s　·　%s → %s　　左键读信　右键前往"%[TradeCharter.LINKS[e.link][3],w.sites[e.source].name,w.sites[e.dest].name]
+	elif _map.party_id and w.parties.has(_map.party_id) and _map.hovered.is_empty():
 		var target: Dictionary = w.parties[_map.party_id]
 		_hover = target.name
 		if not target.target.is_empty():
@@ -216,6 +238,8 @@ func _process(delta: float) -> void:
 		_hover = "%s  ·  %s" % [GEO.geography.realms[town.realm][0],town.name]
 		if w.events.has(town.id):
 			_hover += "　"+IncidentBook.story(w.events[town.id],town.realm)[0]
+		if BorderAffairs.at(w,town.id)>=0:
+			_hover+="　使团来信 H"
 		_hover += "　　左键查看　右键行军"
 	_map.queue_redraw()
 	$Miniature.queue_redraw()
@@ -234,6 +258,7 @@ func _show_panel(w: OverlandWorld, p: Dictionary) -> void:
 	$Inspect/OptionA.disabled = not me and not local
 	$Inspect/OptionB.disabled = not me and not local
 	$Inspect/Action.disabled = false
+	$Inspect/Trade.caption="旅团营务  B" if me else ("使团来信  B" if BorderAffairs.at(w,_selection)>=0 else "查看货栈  B")
 	if me:
 		$Inspect/Faction.text = "无封地   /   自由旅团"
 		$Inspect/Place.text = p.name
@@ -273,7 +298,7 @@ func _show_panel(w: OverlandWorld, p: Dictionary) -> void:
 	if local:
 		$Inspect/Action.caption = "进入雄都" if s.id==OverlandWorld.OPEN_TOWN else ("拔营" if p.mode=="camp" else "在此扎营")
 	elif p.target==s.id:
-		$Inspect/Action.caption = "正在前往"+s.name
+		$Inspect/Action.caption = "正在前往"
 		$Inspect/Action.disabled = true
 	else:
 		$Inspect/Action.caption = "前往"+s.name
@@ -308,7 +333,7 @@ func _draw() -> void:
 		for box: Rect2 in [left,right,company]:
 			AtlasArt.field(self,box)
 	AtlasArt.company_flag(self,Vector2(72,54),29.,p.flag)
-	AtlasArt.write(self,"旅团行囊",Vector2(111,63),29,color,131,HORIZONTAL_ALIGNMENT_LEFT,true)
+	AtlasArt.write(self,"账册  B",Vector2(110,63),28,color,126,HORIZONTAL_ALIGNMENT_LEFT,true)
 	var values := [p.gold,p.food,p.fame,_flow.trip.seals]
 	var captions := ["银币","口粮","声望","城徽"]
 	for i in 4:
@@ -336,6 +361,9 @@ func _draw() -> void:
 	var destination := ""
 	if not p.contract.is_empty():
 		destination = "信使委托　送往%s  ·  余 %d 秒" % [world.sites[p.contract].name,ceili((p.contract_until-world.tick)*OverlandWorld.STEP)]
+	elif not p.company.writ.is_empty():
+		var freight: Dictionary=p.company.writ
+		destination="运单　%s → %s   ·   余 %d 秒   ·   账册 B" % [TradeCharter.GOODS[freight.goods],world.sites[freight.dest].name,ceili((freight.until-world.tick)*OverlandWorld.STEP)]
 	elif not p.target.is_empty():
 		destination = "正在前往"+world.sites[p.target].name
 	elif p.at==OverlandWorld.OPEN_TOWN:
@@ -351,9 +379,13 @@ func _draw() -> void:
 	elif not p.last.is_empty() and world.tick-p.updated<31:
 		destination=p.last
 	if _camera.atlas>.84:
-		tip="点击地区查首府  ·  点击叹号查事件  ·  点击地面放大  ·  M 返回"
+		tip="点地区查看  ·  叹号看当地事务  ·  信封看使团  ·  M 返回"
+		if _camera.politics:
+			tip="指向地区看商路   ·   青色通商   黄色往来   红色戒备   ·   Alt 全部关系"
 	if not _hover.is_empty():
 		tip = _hover
+	if $Ledger.visible:
+		return
 	if not destination.is_empty():
 		AtlasArt.write(self,destination,Vector2(511,998),24,AtlasArt.LIGHT,1080,HORIZONTAL_ALIGNMENT_CENTER,true,5)
 	AtlasArt.write(self,tip,Vector2(505,1043),19,AtlasArt.LIGHT,1095,HORIZONTAL_ALIGNMENT_CENTER,false,4)
@@ -371,7 +403,7 @@ func _draw() -> void:
 				AtlasArt.postcard(self,Rect2(origin+Vector2(27,384),Vector2(442,146)),town)
 				draw_rect(Rect2(origin+Vector2(27,384),Vector2(442,146)),AtlasArt.RULE,false,1.5)
 			if p.at!=_selection:
-				AtlasArt.write(self,"抵达后可补给、接信或处理当地事务",origin+Vector2(31,614),21,AtlasArt.MUTED)
+				AtlasArt.write(self,"%s   ·   信任 %+d   ·   可预览行情" % [TradeCharter.HOUSES[town.realm][0],p.company.trust[town.realm]],origin+Vector2(31,614),19,AtlasArt.MUTED)
 	if $Journal.visible:
 		AtlasArt.field(self,$Journal.get_rect())
 		AtlasArt.icon(self,7,$Journal.position+Vector2(61,49),59.)

@@ -1,6 +1,8 @@
 class_name CampaignMessages
 extends RefCounted
 
+const Books := preload("res://scripts/adventure/campaign/company_books.gd")
+
 ## Compact public frames for moving markers, infrequent public world data
 ## and a separate private itinerary. Inbound orders are fixed-width bytes:
 ## clients cannot send a serialized object, a party ID, a route or an award.
@@ -14,7 +16,7 @@ const PRIVATE := 7
 const MOTION := 8
 const QUIT := 9
 const PROTOCOL := 6
-const COMMANDS := ["move","stop","camp","visit","leave","buy","resolve","contract","plan","flag"] + CompanyBooks.ORDERS
+const COMMANDS := ["move","stop","camp","visit","leave","buy","resolve","contract","plan","flag"] + Books.ORDERS
 const STATES := ["idle","march","camp"]
 const ROW := 18
 const PACKET_ROWS := 60

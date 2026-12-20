@@ -14,6 +14,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/adventure/flagbook.tscn" id="silk"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/adventure/caravan_ledger.tscn" id="ledger"]
+
 [node name="WorldMap" type="Node3D"]
 script = ExtResource("game")
 
@@ -235,7 +237,7 @@ theme_override_constants/line_spacing = 4
 
 [node name="Action" type="Button" parent="Desk/Inspect"]
 layout_mode = 0
-offset_left = 28.0
+offset_left = 251.0
 offset_top = 667.0
 offset_right = 468.0
 offset_bottom = 726.0
@@ -243,6 +245,18 @@ focus_mode = 0
 script = ExtResource("button")
 caption = ""
 style = 5
+
+[node name="Trade" type="Button" parent="Desk/Inspect"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 667.0
+offset_right = 240.0
+offset_bottom = 726.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "查看货栈  B"
+style = 1
+font_size = 19
 
 [node name="OptionA" type="Button" parent="Desk/Inspect"]
 layout_mode = 0
@@ -436,17 +450,44 @@ style = 2
 visible = false
 layout_mode = 0
 offset_left = 1631.0
-offset_top = 804.0
+offset_top = 741.0
 offset_right = 1899.0
-offset_bottom = 856.0
+offset_bottom = 793.0
 focus_mode = 0
 script = ExtResource("button")
 caption = "同行   P"
 style = 5
 tooltip_text = "同行旅团　P"
 
+[node name="Dispatch" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 1631.0
+offset_top = 804.0
+offset_right = 1899.0
+offset_bottom = 856.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "查看使团   H"
+style = 5
+font_size = 19
+tooltip_text = "打开跨地区使团来信　H"
+
+[node name="Accounts" type="Button" parent="Desk"]
+layout_mode = 0
+offset_left = 31.0
+offset_top = 19.0
+offset_right = 230.0
+offset_bottom = 90.0
+focus_mode = 0
+script = ExtResource("button")
+caption = "旅团账册"
+style = 4
+tooltip_text = "营务、货栈、行会、使团与收支　B"
+
 [node name="Companions" parent="Desk" instance=ExtResource("players")]
 
 [node name="Flagbook" parent="Desk" instance=ExtResource("silk")]
 
 [node name="Logbook" parent="Desk" instance=ExtResource("book")]
+
+[node name="Ledger" parent="Desk" instance=ExtResource("ledger")]

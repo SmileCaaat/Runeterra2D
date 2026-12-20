@@ -20,11 +20,13 @@ var party_id := 0
 var watched := 0
 var _boxes := {}
 var _titles := {}
+var _letters: Dictionary={}
+var _stops: Dictionary={}
 var _troops := {}
 var _taken: Array[Rect2] = []
 var _covered: Array[Rect2] = []
 @onready var _windows: Array[Control] = [
-	$"../Inspect", $"../Journal", $"../Companions", $"../Notice", $"../Online", $"../Miniature", $"../Flagbook"
+	$"../Inspect", $"../Journal", $"../Companions", $"../Notice", $"../Online", $"../Miniature", $"../Flagbook", $"../Dispatch"
 ]
 var _details := false
 var _local: Dictionary
@@ -41,6 +43,15 @@ func site_at(screen: Vector2) -> String:
 	return ""
 
 
+## A sealed letter belongs to an origin, even if a local incident or a
+## second caravan has reached the same destination.
+func letter_at(screen: Vector2) -> int:
+	for home: int in _letters:
+		if _letters[home].has_point(screen):
+			return home
+	return -1
+
+
 func party_at(screen: Vector2) -> int:
 	for id: int in _troops:
 		if _troops[id].has_point(screen):
@@ -49,6 +60,8 @@ func party_at(screen: Vector2) -> int:
 
 
 func _draw() -> void:
+	_letters.clear()
+	_stops.clear()
 	_boxes.clear()
 	_titles.clear()
 	_troops.clear()
@@ -56,6 +69,11 @@ func _draw() -> void:
 	if not clock.connected:
 		return
 	var world := clock.world
+	for home: int in world.council.jobs:
+		var stop:=BorderAffairs.station(world.council.jobs[home])
+		if not _stops.has(stop):
+			_stops[stop]=[]
+		_stops[stop].append(home)
 	_local = clock.party()
 	if _local.is_empty():
 		return
@@ -71,6 +89,8 @@ func _draw() -> void:
 		_route(_local)
 	if view.atlas>.34:
 		if view.atlas>.84:
+			if view.politics:
+				_agreements()
 			_wind_rose()
 			_travelers()
 		_regions()
@@ -82,7 +102,7 @@ func _draw() -> void:
 	for site: Dictionary in world.sites.values():
 		if site.id==selected:
 			continue
-		if site.kind in ["city","port"] or world.events.has(site.id) or site.id in [_local.target,_local.contract,_local.at]:
+		if site.kind in ["city","port"] or world.events.has(site.id) or _stops.has(site.id) or site.id in [_local.target,_local.contract,_local.at,_local.company.writ.get("dest","")]:
 			_settlement(site,true)
 	for site: Dictionary in world.sites.values():
 		if not _boxes.has(site.id) and (view.distance<110 or _details):
@@ -157,6 +177,68 @@ func _region_alerts(region: int, crest: Vector2) -> void:
 		var rect := Rect2(spot-Vector2(15,16),Vector2(30,32))
 		_boxes[key]=rect
 		count+=1
+	for id: String in _stops:
+		if clock.world.sites[id].realm!=region:
+			continue
+		for home: int in _stops[id]:
+			var stamp:=crest-Vector2(34+_region_count(region)*31,0)
+			_letter(stamp,home)
+
+
+func _region_count(region: int) -> int:
+	var count:=0
+	for origin: int in _letters:
+		var e: Dictionary=clock.world.council.jobs[origin]
+		if clock.world.sites[BorderAffairs.station(e)].realm==region:
+			count+=1
+	return count
+
+
+func _letter(spot: Vector2, home: int) -> void:
+	var mark:=Rect2(spot-Vector2(15,14),Vector2(30,28))
+	if _obscured(mark):
+		return
+	_letters[home]=mark
+	var row: Dictionary=clock.world.council.jobs[home]
+	var paper: Color=AtlasArt.LIGHT if row.stage!=BorderAffairs.MOVING else Color("d1ebe2")
+	var line: Color=AtlasArt.ALERT if row.stage==BorderAffairs.HEARING else AtlasArt.TEAL
+	var box:=mark.grow_individual(-3,-5,-3,-5)
+	draw_rect(box.grow(2.),AtlasArt.INK)
+	draw_rect(box,paper)
+	draw_line(box.position,spot+Vector2(0,2),line,2.,true)
+	draw_line(box.position+Vector2(box.size.x,0),spot+Vector2(0,2),line,2.,true)
+	draw_circle(spot+Vector2(0,2),4.,line,true,-1,true)
+	if mark.has_point(get_local_mouse_position()):
+		draw_rect(box.grow(2.),AtlasArt.GOLD,false,2.)
+
+
+## Compact lines on the political overview show relationships only. The
+## pathfinder still uses terrain and ports. Hover a house to inspect its links.
+func _agreements() -> void:
+	var focus: int=GEO.realms[GEO.index(_local.pos)]
+	for site: String in [selected,hovered]:
+		if clock.world.sites.has(site):
+			focus=clock.world.sites[site].realm
+	for i in TradeCharter.LINKS.size():
+		var edge: Array=TradeCharter.LINKS[i]
+		if not _details and edge[0]!=focus and edge[1]!=focus:
+			continue
+		var a:=view.lens.unproject_position(GEO.surface(REGION_POS[edge[0]],.5))
+		var z:=view.lens.unproject_position(GEO.surface(REGION_POS[edge[1]],.5))
+		var dir:=a.direction_to(z)
+		# Pull near-horizontal chords above regional lettering.
+		var lift:=Vector2.UP*(44.*smoothstep(.68,.98,absf(dir.x)))
+		var tips:=minf(66.,a.distance_to(z)*.24)
+		a+=dir*tips+lift
+		z+=lift-dir*tips
+		var score: int=clock.world.council.ties[i]
+		var ink: Color=[Color("ff8862"),Color("ffdf92"),Color("83ffdb")][TradeCharter.tier(score)+1]
+		draw_dashed_line(a,z,Color("102b3b91"),5.,10.,true,true)
+		draw_dashed_line(a,z,ink,2.,10.,true,true)
+		var center:=a.lerp(z,.5)
+		if not _details:
+			draw_circle(center,15.,Color("16353fe0"),true,-1,true)
+			AtlasArt.write(self,"%+d"%score,center+Vector2(-20,5),14,ink,40,HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _alert(spot: Vector2, hot: bool) -> void:
@@ -210,7 +292,7 @@ func _settlement(site: Dictionary, important: bool) -> void:
 	var capital: bool = site.kind=="city"
 	var urgent := clock.world.events.has(id)
 	var focus: bool = id==selected or id==hovered
-	var target: bool = id in [_local.target,_local.contract,_local.at]
+	var target: bool = id in [_local.target,_local.contract,_local.at,_local.company.writ.get("dest","")]
 	var fs := 27 if capital else (21 if important else 19)
 	var ink := TOWN_COLOR if important else VILLAGE_COLOR
 	var span := clampf(66./view.distance,.45,2.)
@@ -220,7 +302,8 @@ func _settlement(site: Dictionary, important: bool) -> void:
 	var bounds := Rect2(pos-Vector2(0,fs),Vector2(width,fs+9))
 	var hit := (47. if capital else 28.) * span
 	var silhouette:=Rect2(center-Vector2(hit,hit*1.7),Vector2(hit*2,hit*2.4))
-	if _obscured(bounds.grow_individual(21.,3.,20. if urgent else 3.,3.)):
+	var letters: Array=_stops.get(id,[])
+	if _obscured(bounds.grow_individual(21.,3.,(20. if urgent else 3.)+letters.size()*29.,3.)):
 		_boxes[id]=silhouette
 		return
 	if not focus and not target:
@@ -238,6 +321,10 @@ func _settlement(site: Dictionary, important: bool) -> void:
 		var seal := Vector2(bounds.end.x+6,bounds.get_center().y-3)
 		_alert(seal,focus)
 		bounds = bounds.expand(seal+Vector2(12,0))
+	for home: int in letters:
+		var stamp:=Vector2(bounds.end.x+17.,bounds.get_center().y-2.)
+		_letter(stamp,home)
+		bounds=bounds.expand(stamp+Vector2(12,0))
 	if focus or target:
 		ink = Color("ffda75")
 		draw_line(pos+Vector2(4,7),pos+Vector2(width-4,7),ink,1.5,true)

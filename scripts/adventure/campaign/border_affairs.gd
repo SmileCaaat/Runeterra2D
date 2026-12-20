@@ -1,6 +1,8 @@
 class_name BorderAffairs
 extends RefCounted
 
+const Books := preload("res://scripts/adventure/campaign/company_books.gd")
+
 ## The shared council has no Node references or private travelers. One active
 ## dispatch per originating house, bounded globally. A public case can receive
 ## independent support, but only one final vote at its destination.
@@ -21,7 +23,7 @@ static func create(w: OverlandWorld) -> Dictionary:
 	traffic.resize(C.LINKS.size())
 	for link: Array in C.LINKS:
 		ties.append(link[2])
-	return {"stock":CompanyBooks.initial_stock(w),"ties":ties,"trips":trips,"jobs":{},"serial":0,"briefs":[],
+	return {"stock":Books.initial_stock(w),"ties":ties,"trips":trips,"jobs":{},"serial":0,"briefs":[],
 		"traffic":traffic,"yesterday":traffic.duplicate()}
 
 
@@ -106,7 +108,7 @@ static func advance(w: OverlandWorld) -> void:
 			var town: Dictionary=w.sites[e.dest]
 			town.stock=maxi(0,town.stock-1)
 			town.safety=maxi(0,town.safety-3)
-			_shift(w,e.link,-3 if e.backing==0 else -1,e.dest,"错过会期")
+			_shift(w,e.link,-3 if e.backing==0 else -1,e.dest,"错过会期",e.id)
 			board.jobs.erase(source)
 	# Keep the routes alive even when nobody visits a secondary incident.
 	if w.tick%700==0 and board.jobs.size()<2:
@@ -152,7 +154,7 @@ static func arrive(w: OverlandWorld, traveler: Dictionary, town: Dictionary) -> 
 	e.until=w.tick+C.ANSWER
 	town.stock=mini(20,town.stock+e.backing)
 	town.safety=mini(100,town.safety+e.helpers*2)
-	CompanyBooks.adjust_stock(w,town,C.HOUSES[cargo.house][3],e.backing)
+	Books.adjust_stock(w,town,C.HOUSES[cargo.house][3],e.backing)
 	w._announce(town.id,"「%s」抵达，%s等你主持议事。" % [C.LINKS[e.link][3],C.HOUSES[town.realm][1]])
 
 
@@ -165,6 +167,23 @@ static func list(w: OverlandWorld) -> Array:
 			return [1,2,0][a.stage]<[1,2,0][b.stage]
 		return a.id<b.id)
 	return entries
+
+
+## Resolve a place to the dispatch it currently serves. When several share
+## a target, a live vote has priority over an approaching party.
+static func at(w: OverlandWorld, site: String) -> int:
+	if site=="":
+		return -1
+	var result:=-1
+	var rank:=-1
+	for origin: int in w.council.jobs:
+		var entry: Dictionary=w.council.jobs[origin]
+		if station(entry)==site:
+			var score: int=[1,0,2][entry.stage]
+			if score>rank:
+				result=origin
+				rank=score
+	return result
 
 
 static func station(e: Dictionary) -> String:
@@ -193,11 +212,10 @@ static func describe(w: OverlandWorld, p: Dictionary, town: Dictionary, q: Dicti
 			q.blocked="已署名出资"
 		elif branch==0 and p.food<2:
 			q.blocked="口粮不足"
-		elif branch==1 and CompanyBooks.count(p,C.HOUSES[origin][3],-1,w)<1:
+		elif branch==1 and Books.count(p,C.HOUSES[origin][3],-1,w)<1:
 			q.blocked="缺少指定货物"
 	elif q.action=="settle" and e.stage==HEARING:
-		var motive: Array=C.LEGACIES[e.cause]
-		q.label=motive[2+branch]
+		q.label=C.RULINGS[e.link][branch]
 		q.silver=-(8-2*e.backing+int(e.private_deal)*2) if branch==0 else 14+e.backing*2
 	else:
 		return false
@@ -206,7 +224,7 @@ static func describe(w: OverlandWorld, p: Dictionary, town: Dictionary, q: Dicti
 	return true
 
 
-## Only after CompanyBooks.execute has rechecked still-visible conditions.
+## Only after Books.execute has rechecked still-visible conditions.
 static func commit(w: OverlandWorld, p: Dictionary, town: Dictionary, q: Dictionary) -> void:
 	if q.action=="charter" or q.action=="fulfill":
 		_commit_writ(w,p,town,q)
@@ -216,13 +234,13 @@ static func commit(w: OverlandWorld, p: Dictionary, town: Dictionary, q: Diction
 		if q.branch==0:
 			p.food-=2
 		else:
-			CompanyBooks.consume(w,p,C.HOUSES[q.origin][3],1)
+			Books.consume(w,p,C.HOUSES[q.origin][3],1)
 		e.backing=mini(SUPPORT,e.backing+q.branch+1)
 		e.helpers+=1
 		p.company.signed[q.origin]=e.id
-		CompanyBooks.favor(p,q.origin,2)
+		Books.favor(p,q.origin,2)
 		p.fame+=2
-		CompanyBooks.note(w,p,"%s · %s，声望 +2" % [C.LINKS[e.link][3],q.label])
+		Books.note(w,p,"%s · %s，声望 +2" % [C.LINKS[e.link][3],q.label])
 		if e.backing>=SUPPORT:
 			_depart(w,e,q.origin)
 		else:
@@ -230,16 +248,16 @@ static func commit(w: OverlandWorld, p: Dictionary, town: Dictionary, q: Diction
 		return
 	var choice:=settlement(e,q.branch)
 	p.fame+=choice.fame
-	CompanyBooks.favor(p,q.origin,choice.home)
-	CompanyBooks.favor(p,town.realm,choice.away)
+	Books.favor(p,q.origin,choice.home)
+	Books.favor(p,town.realm,choice.away)
 	var start: Dictionary=w.sites[e.source]
 	start.safety=clampi(start.safety+choice.origin_safety,0,100)
 	town.stock=clampi(town.stock+choice.stock,0,20)
 	town.safety=clampi(town.safety+choice.safety,0,100)
-	CompanyBooks.adjust_stock(w,town,C.HOUSES[q.origin][3],2 if q.branch==0 else -2)
-	_shift(w,e.link,choice.tie,town.id,p.name+" · "+q.label)
+	Books.adjust_stock(w,town,C.HOUSES[q.origin][3],2 if q.branch==0 else -2)
+	_shift(w,e.link,choice.tie,town.id,p.name+" · "+q.label,e.id,q.branch)
 	w.council.jobs.erase(q.origin)
-	CompanyBooks.note(w,p,"%s · %s，声望 %+d" % [C.LINKS[e.link][3],q.label,choice.fame],q.silver)
+	Books.note(w,p,"%s · %s，声望 %+d" % [C.LINKS[e.link][3],q.label,choice.fame],q.silver)
 
 
 ## The public-spirited vote helps both houses. The monopoly enriches the
@@ -252,12 +270,12 @@ static func settlement(e: Dictionary, branch: int) -> Dictionary:
 	return {"fame":-3,"home":3,"away":-5,"tie":-9,"stock":-2,"safety":-6,"origin_safety":-1}
 
 
-static func _shift(w: OverlandWorld, edge: int, delta: int, site: String, reason: String) -> void:
+static func _shift(w: OverlandWorld, edge: int, delta: int, site: String, reason: String, case_id:=0, branch:=-1) -> void:
 	var board: Dictionary=w.council
 	var before: int=board.ties[edge]
 	var after:=clampi(before+delta,-C.BOUND,C.BOUND)
 	board.ties[edge]=after
-	board.briefs.push_front([w.tick,edge,site,reason,after-before,after])
+	board.briefs.push_front([w.tick,edge,site,reason,after-before,after,case_id,branch])
 	if board.briefs.size()>C.BRIEF_SIZE:
 		board.briefs.pop_back()
 	w._announce(site,"%s，%s %+d · %s" % [reason,C.LINKS[edge][3],after-before,C.tie_name(after)])
@@ -285,7 +303,7 @@ static func _describe_writ(w: OverlandWorld, p: Dictionary, town: Dictionary, q:
 		var proposal:=offer(w,town,edge)
 		q.writ=proposal
 		q.key=[proposal.required,proposal.reward,co.next_writ]
-		q.label="签运单 · "+str(proposal.reward)+" 银"
+		q.label="签下运单"
 		if not active.is_empty():
 			q.blocked="尚有运单"
 		elif w.tick<co.next_writ:
@@ -301,9 +319,9 @@ static func _describe_writ(w: OverlandWorld, p: Dictionary, town: Dictionary, q:
 		q.label="交付 %d 箱" % C.LOTS
 		if active.until<=w.tick:
 			q.blocked="运单已到期"
-		elif CompanyBooks.count(p,active.goods,from,w)<C.LOTS:
+		elif Books.count(p,active.goods,from,w)<C.LOTS:
 			q.blocked="原产货物不足"
-		elif CompanyBooks.inventory(w,town,active.goods)+C.LOTS>C.CAP:
+		elif Books.inventory(w,town,active.goods)+C.LOTS>C.CAP:
 			q.blocked="货栈已满"
 	return true
 
@@ -312,22 +330,22 @@ static func _commit_writ(w: OverlandWorld, p: Dictionary, town: Dictionary, q: D
 	var co: Dictionary=p.company
 	if q.action=="charter":
 		co.writ=q.writ
-		CompanyBooks.note(w,p,"签下运单 · 送往"+w.sites[q.writ.dest].name)
+		Books.note(w,p,"签下运单 · 送往"+w.sites[q.writ.dest].name)
 		return
 	var active: Dictionary=co.writ
 	var from: int=w.sites[active.from].realm
-	co.profit+=q.silver-CompanyBooks.consume(w,p,active.goods,C.LOTS,from)
-	CompanyBooks.adjust_stock(w,town,active.goods,C.LOTS)
+	co.profit+=q.silver-Books.consume(w,p,active.goods,C.LOTS,from)
+	Books.adjust_stock(w,town,active.goods,C.LOTS)
 	town.stock=mini(20,town.stock+2)
 	town.safety=mini(100,town.safety+2)
 	co.delivered+=1
 	co.writ={}
 	co.next_writ=w.tick+C.INVOICE_DELAY
 	p.fame+=4
-	CompanyBooks.favor(p,from,2)
-	CompanyBooks.favor(p,town.realm,2)
+	Books.favor(p,from,2)
+	Books.favor(p,town.realm,2)
 	_shift(w,q.choice,5,town.id,p.name+"交付"+C.GOODS[active.goods])
-	CompanyBooks.note(w,p,"%s收到货，声望 +4" % town.name,q.silver)
+	Books.note(w,p,"%s收到货，声望 +4" % town.name,q.silver)
 
 
 ## No simulation wakeup is scheduled solely for an expired freight job.
@@ -336,7 +354,7 @@ static func expire(w: OverlandWorld, p: Dictionary) -> void:
 	if not p.company.writ.is_empty() and w.tick>=p.company.writ.until:
 		p.company.writ={}
 		p.company.version+=1
-		CompanyBooks.note(w,p,"运单到期，货物仍在车上。")
+		Books.note(w,p,"运单到期，货物仍在车上。")
 
 
 static func valid_writ(w: OverlandWorld, active: Dictionary) -> bool:
@@ -379,7 +397,7 @@ static func valid(w: OverlandWorld, board: Dictionary, traffic: Dictionary, tick
 	if total!=board.serial:
 		return false
 	for row: Variant in board.briefs:
-		if not row is Array or row.size()!=6 or not row[0] is int or row[0]<0 or row[0]>tick or not row[1] is int or row[1]<0 or row[1]>=C.LINKS.size() or not w.sites.has(row[2]) or not row[3] is String or not row[4] is int or not row[5] is int or absi(row[5])>C.BOUND:
+		if not row is Array or row.size()!=8 or not row[0] is int or row[0]<0 or row[0]>tick or not row[1] is int or row[1]<0 or row[1]>=C.LINKS.size() or not w.sites.has(row[2]) or not row[3] is String or not row[4] is int or not row[5] is int or absi(row[5])>C.BOUND or not row[6] is int or row[6]<0 or row[6]>board.serial or row[7] not in [-1,0,1]:
 			return false
 	var bound:={}
 	var seen:={}

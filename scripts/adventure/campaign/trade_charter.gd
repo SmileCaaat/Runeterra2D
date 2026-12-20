@@ -4,7 +4,7 @@ extends RefCounted
 ## Original local trading houses. A representative speaks for a guild, a road
 ## or a refuge, never for an entire canonical nation. Settlement IDs and the
 ## indices of goods, staff, houses and crossings are persisted. Append only.
-const GOODS := ["细麻布","厚毛皮","精铁锭","铜机件","药草束","灯鲸油"]
+const GOODS := ["细麻布","厚毛皮","精铁锭","铜机件","药草束","精炼灯油"]
 const BASE := [8,10,11,13,9,10]
 const STAFF := [
 	["洛芙","向导","行军速度 +18%","路段",10,8],
@@ -68,6 +68,30 @@ const LINKS := [
 	[6,9,-4,"瓶中的冷火","药师说冷火能照见暗礁，守灯人却在第一只瓶子上认出了故乡的封蜡。"],
 ]
 
+## Two resolutions per crossing. The first reconciles its trading houses,
+## the second benefits the source at its neighbour's expense. The reply can
+## still be read after a different player closes the hearing.
+const RULINGS := [
+	["公秤分粮","包下桥税","义仓门口挂起同一杆秤。送粮人只交一次桥钱。","大户买下了桥税。织工们沿河绕了整整半天。"],
+	["合用雪道","买断雪道","两地轮流铲雪。最后一支橇队也赶在天黑前过了山口。","出口挂了新锁。没买到路票的人只好回村。"],
+	["合开修橇棚","卖断橇刃","两边的铁匠在雪地里搭起工棚，一夜修好了六辆车。","一袋橇刃换了三倍价，剩下的货车滞在雪地。"],
+	["重铸通行印","独领关票","真假印信当众销毁。两家各保管半枚新印。","只有出发地的商人拿到了新关票，界桥又排起了长队。"],
+	["补发工钱","折价买债","工头领到了欠薪，船闸的绞盘又转起来了。","债主拿走了仓单，码头只剩半班苦力。"],
+	["均分井水","转售水票","船坞和驼队错峰取水，排在最后的人也灌满了水袋。","水票翻了一倍。港外的驼队拆营改道了。"],
+	["划出公道","独揽摊租","石阶正中留给背夫。两侧灯摊一直亮到天明。","一条阶道收了两遍摊租，山脚的灯市暗了半边。"],
+	["共建苗圃","追讨苗款","驼队腾出一间阴棚。药师带来了第一批耐旱的种苗。","药种被当作抵押留下。运水人再也没见过那位药师。"],
+	["按契交货","扣下木箱","药农认出了印记，雇打捞人一路送到了买主手上。","收货人等来半个空箱。下月的订单改走陆路。"],
+	["为船工担保","收购借据","两边船长拆开一条旧缆，把各自的船系在同一根桩上。","新债主扣下了船夫。渡口多了几条空船。"],
+	["共点雾灯","独收灯钱","第三盏雾灯终于亮了。两地各派一人轮值守夜。","灯还亮着，买不起灯票的小船却不敢离港。"],
+	["两户共守","独授驿牌","旧驿牌锯成两半，岔路两端都有了歇脚的地方。","领牌人堵住了旧路。另一家拆走了门前的饮马槽。"],
+	["合牧到春天","拍卖迷羊","牧人合着看了一冬的羊。开春后，母羊自己找到了家。","羊群被赶去拍卖，几个孩子还在雪里找自己的小羊。"],
+	["封缄转交","收费拆信","袋口盖上两枚火漆。渡岸时无人拆开一封家书。","旧信被拆开估价，码头的送信人连夜离开了。"],
+	["重测浅滩","买断引水权","渔人领着测绘员走了一趟。新图上标出了两条水道。","只有一家公司肯给引水员发薪，渔船纷纷让路。"],
+	["合力还钟","拍卖沉钟","作坊收回了钟。黄昏时两岸都听见了第一声。","沉钟装船卖往远方，作坊把港口列进拒收的名册。"],
+	["合立路碑","包揽路费","碑顶刷上两地的颜色。下次起风时，旅人知道该向谁求救。","关卡建在了流沙边，商贩宁可再走一天。"],
+	["归还封蜡","出售冷火","守灯人接过封蜡，替药师点起了第一盏浅滩信标。","商人带走整架药瓶，暗礁旁再也没有人领航。"],
+]
+
 ## These motives carry the outcome of the previous town vote into the
 ## dispatch, the benefit of backing it, and the two possible settlements.
 const LEGACIES := {
@@ -80,7 +104,7 @@ const LEGACIES := {
 ## Fixed-length indices avoid depending on translated site names. Contacts
 ## in the sourcing sheet use house index, never the personal display name.
 static func valid(realms: Array) -> bool:
-	if HOUSES.size()!=realms.size() or GOODS.size()!=BASE.size():
+	if RULINGS.size()!=LINKS.size() or HOUSES.size()!=realms.size() or GOODS.size()!=BASE.size():
 		return false
 	for i in HOUSES.size():
 		var home: Array=HOUSES[i]
@@ -88,7 +112,7 @@ static func valid(realms: Array) -> bool:
 			return false
 	for i in LINKS.size():
 		var edge: Array=LINKS[i]
-		if edge.size()!=5 or edge[0]<0 or edge[0]>=edge[1] or edge[1]>=HOUSES.size() or index(edge[0],edge[1])!=i or absi(edge[2])>BOUND:
+		if RULINGS[i].size()!=4 or edge.size()!=5 or edge[0]<0 or edge[0]>=edge[1] or edge[1]>=HOUSES.size() or index(edge[0],edge[1])!=i or absi(edge[2])>BOUND:
 			return false
 	return true
 
@@ -128,4 +152,4 @@ static func trust_name(value: int) -> String:
 
 ## A rules change invalidates the wire handshake before any orders arrive.
 static func fingerprint() -> int:
-	return hash([GOODS,BASE,STAFF,CART,TENT,LODGE,MOVE_LODGE,TREATY_AT,BOUND,CAP,LOTS,LEG_LENGTH,WRIT_TICKS,INVOICE_DELAY,ASSEMBLY,ANSWER,HOUSES,LINKS,LEGACIES])
+	return hash([GOODS,BASE,STAFF,CART,TENT,LODGE,MOVE_LODGE,TREATY_AT,BOUND,CAP,LOTS,LEG_LENGTH,WRIT_TICKS,INVOICE_DELAY,ASSEMBLY,ANSWER,HOUSES,LINKS,RULINGS,LEGACIES])

@@ -19,6 +19,7 @@ var _return_focus := Vector2.ZERO
 var _return_range := 0.0
 var _drag_anchor := Vector2.ZERO
 @onready var _book: Control = $Desk/Logbook
+@onready var _ledger: Control = $Desk/Ledger
 
 
 func _ready() -> void:
@@ -31,6 +32,28 @@ func _ready() -> void:
 	_clock.world_changed.connect(_reset_world)
 	_book.intent.connect(_book_action)
 	$Desk/Companions.located.connect(_watch_party)
+	_ledger.point.connect(_direct)
+	_ledger.submitted.connect(_transact)
+
+
+func _open_letter(home: int) -> void:
+	var mission: Dictionary=_clock.world.council.jobs[home]
+	_dragging=false
+	_desk.reset_views()
+	_ledger.open(BorderAffairs.station(mission),3,home)
+
+
+func _direct(site: String, march: bool) -> void:
+	if march:
+		_request("move",site)
+	else:
+		_desk.inspect(site)
+		_focus(_clock.world.sites[site].pos)
+
+
+func _transact(q: Dictionary) -> void:
+	if not _flow.changing and _clock.connected and _ledger.visible:
+		_clock.order(q.action,Vector2.ZERO,q.site,q.choice,q.stamp)
 
 
 func _reset_world() -> void:
@@ -107,7 +130,7 @@ func _process(delta: float) -> void:
 		_desk.inspect(p.at)
 	var move := Vector2(float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	if not _book.visible and not move.is_zero_approx():
+	if not _book.visible and not _ledger.visible and not move.is_zero_approx():
 		_follow=false
 		_view.pan(move.normalized()*delta*_view.distance*.66)
 	if _follow and not _dragging and not _view.is_flying():
@@ -123,7 +146,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _flow.changing or _book.visible or not _clock.connected:
+	if _flow.changing or _book.visible or _ledger.visible or not _clock.connected:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -135,6 +158,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_request("training")
 			KEY_C:
 				_desk.inspect("@company")
+			KEY_B:
+				_desk.ledger()
+			KEY_H:
+				_request("ledger",_symbols.selected,3)
 			KEY_J:
 				_desk.journal()
 			KEY_P:
@@ -186,6 +213,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _click(screen: Vector2, march: bool) -> void:
+	var letter:=_symbols.letter_at(screen)
+	if letter>=0 and _clock.world.council.jobs.has(letter):
+		var station:=BorderAffairs.station(_clock.world.council.jobs[letter])
+		if march:
+			_request("move",station)
+		else:
+			_open_letter(letter)
+		return
 	var site := _symbols.site_at(screen)
 	var who := _symbols.party_at(screen)
 	if not site.is_empty():
@@ -199,6 +234,10 @@ func _click(screen: Vector2, march: bool) -> void:
 		if who==_clock.local_id:
 			_desk.inspect("@company")
 		elif _clock.world.parties.has(who):
+			for e: Dictionary in _clock.world.council.jobs.values():
+				if e.carrier==who:
+					_open_letter(_clock.world.sites[e.source].realm)
+					return
 			var p: Dictionary = _clock.world.parties[who]
 			_desk.notify_player(p.name+"　"+("前往"+_clock.world.sites[p.target].name if not p.target.is_empty() else "正在停留"))
 	elif march:
@@ -234,6 +273,11 @@ func _request(action: String, site := "", choice := 0) -> void:
 		return
 	var p := _clock.party()
 	match action:
+		"ledger":
+			_dragging=false
+			var source:=BorderAffairs.at(_clock.world,site if site!="" else p.at)
+			_desk.reset_views()
+			_ledger.open(site,choice,source)
 		"menu":
 			_open_book()
 		"atlas":
