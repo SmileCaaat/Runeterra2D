@@ -256,7 +256,7 @@ func _accept(packet: PackedByteArray) -> void:
 			if content is Dictionary:
 				_codec.read_roster(world,content)
 		W.PLACES:
-			if content is Array and content.size()==4:
+			if content is Array and content.size()==5 and content[4] is Dictionary:
 				_codec.read_news(world,content)
 				resting=content[3]
 		W.PRIVATE:
@@ -265,12 +265,14 @@ func _accept(packet: PackedByteArray) -> void:
 
 
 ## A successful client submission is not an authoritative acknowledgement.
-func order(action: String, point := Vector2.ZERO, site := "", choice := 0) -> bool:
+func order(action: String, point := Vector2.ZERO, site := "", choice := 0, stamp := -1) -> bool:
 	if not ready or local_id<1:
 		return false
 	if authority:
-		return world.command(local_id,action,point,site,choice)
-	var packet:=_codec.intent(action,point,site,choice,world.events.get(site,{}).get("id",-1))
+		return world.command(local_id,action,point,site,choice,stamp)
+	if action=="resolve":
+		stamp=world.events.get(site,{}).get("id",-1)
+	var packet:=_codec.intent(action,point,site,choice,stamp)
 	if packet.is_empty():
 		return false
 	_send(1,packet)

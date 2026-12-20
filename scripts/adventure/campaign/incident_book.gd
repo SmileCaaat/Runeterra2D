@@ -76,7 +76,8 @@ static func offer(region: int, phase := "") -> Array:
 			]
 
 
-## Only a primary incident sends a convoy. Secondary decisions finish the chain.
+## Primary incidents send a local convoy. Secondary decisions pass their
+## motive to BorderAffairs, which owns a separate cross-region timetable.
 static func aftermath(region: int, choice: int) -> String:
 	if choice<0:
 		return "haven"

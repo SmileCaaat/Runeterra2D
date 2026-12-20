@@ -18,6 +18,7 @@ FILES = [
     *(SIM / f"{name}.gd" for name in (
         "overland_routes", "overland_world", "incident_book", "campaign_messages",
         "campaign_session", "campaign_store", "community_server",
+        "trade_charter", "company_books", "border_affairs",
     )),
 ]
 MANIFEST = {

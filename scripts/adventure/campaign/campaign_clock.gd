@@ -127,12 +127,12 @@ func party() -> Dictionary:
 
 ## A remote success only submits intent. Scene transitions must wait for the
 ## authoritative inside flag. No UI control can supply a player identity.
-func order(action: String, point := Vector2.ZERO, site := "", option := 0) -> bool:
+func order(action: String, point := Vector2.ZERO, site := "", option := 0, stamp := -1) -> bool:
 	if not connected:
 		return false
 	if session!=null:
-		return session.order(action,point,site,option)
-	return world.command(local_id,action,point,site,option)
+		return session.order(action,point,site,option,stamp)
+	return world.command(local_id,action,point,site,option,stamp)
 
 
 func _process(delta: float) -> void:

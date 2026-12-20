@@ -13,12 +13,12 @@ const PLACES := 6
 const PRIVATE := 7
 const MOTION := 8
 const QUIT := 9
-const PROTOCOL := 5
-const COMMANDS := ["move","stop","camp","visit","leave","buy","resolve","contract","plan","flag"]
+const PROTOCOL := 6
+const COMMANDS := ["move","stop","camp","visit","leave","buy","resolve","contract","plan","flag"] + CompanyBooks.ORDERS
 const STATES := ["idle","march","camp"]
 const ROW := 18
 const PACKET_ROWS := 60
-const PRIVATE_FIELDS := ["gold","food","contract","contract_until","last","updated","return_log","path","plan_id","goal"]
+const PRIVATE_FIELDS := ["gold","food","contract","contract_until","last","updated","return_log","path","plan_id","goal","company"]
 var sites: Array = []
 var signature: int
 var _indices := {"":0}
@@ -29,7 +29,7 @@ func _init() -> void:
 	for item: Array in OverlandWorld.GEO.geography.sites:
 		_indices[item[0]]=sites.size()
 		sites.append(item[0])
-	signature = hash([PROTOCOL,OverlandWorld.GEO.geography.sites,OverlandWorld.GEO.costs]) & 0xffffffff
+	signature = hash([PROTOCOL,OverlandWorld.GEO.geography.sites,OverlandWorld.GEO.costs,TradeCharter.fingerprint(),COMMANDS]) & 0xffffffff
 
 
 ## Commands sent over the network have the same indices as the local actions.
@@ -60,7 +60,7 @@ func apply(world: OverlandWorld, owner: int, packet: PackedByteArray) -> bool:
 			world._notice(world.parties[owner],"当地事务已经变化，请查看世界纪事。")
 		return false
 	var point := Vector2(packet.decode_float(4),packet.decode_float(8))
-	return world.command(owner,action,point,site,packet[3])
+	return world.command(owner,action,point,site,packet[3],packet.decode_s32(12))
 
 
 ## A single server encoding is reused for all online peers. Axis precision is
@@ -150,7 +150,7 @@ static func public_news(world: OverlandWorld) -> Array:
 	for town: Dictionary in world.sites.values():
 		stocks.append(town.stock)
 		stocks.append(town.safety)
-	return [stocks,world.events,world.news,world.absent.size()]
+	return [stocks,world.events,world.news,world.absent.size(),world.council]
 
 
 func read_roster(world: OverlandWorld, roster: Dictionary) -> void:
@@ -182,3 +182,4 @@ func read_news(world: OverlandWorld, items: Array) -> void:
 		i+=2
 	world.events=items[1]
 	world.news=items[2]
+	world.council=items[4]

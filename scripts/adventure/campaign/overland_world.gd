@@ -48,6 +48,8 @@ var offline_steps := 0
 var _wakeups := {}
 var news: Array = []
 var events := {}
+## Shared inventory, agreements and public cases. No traveler finances here.
+var council := {}
 var _provinces: Array = []
 var _next_id := -1
 var _serial := 0
@@ -65,8 +67,12 @@ func start(authority: bool) -> bool:
 			push_error("Unreachable site %s" % raw[1])
 			return false
 		var r := int(raw[3])
-		sites[raw[0]] = {"id":raw[0],"name":raw[1],"kind":raw[2],"realm":r,"pos":point,"stock":8,"safety":72}
+		sites[raw[0]] = {"id":raw[0],"name":raw[1],"slot":sites.size(),"kind":raw[2],"realm":r,"pos":point,"stock":8,"safety":72}
 		_provinces[r].append(raw[0])
+	if not TradeCharter.valid(GEO.geography.realms):
+		push_error("Trade houses or border links do not match the map")
+		return false
+	council=BorderAffairs.create(self)
 	if not authority:
 		return true
 	for list: Array in CARAVANS:
@@ -77,6 +83,7 @@ func start(authority: bool) -> bool:
 		_spawn("raider",list)
 	for place: String in ["silver","red","hawk","corsair","bridge","wheat"]:
 		_issue(place)
+	BorderAffairs.seed(self)
 	return true
 
 
@@ -88,6 +95,8 @@ func add_traveler(id: int, title: String) -> void:
 	var start_pos: Array = GEO.geography.start
 	var p := _party(id,"player",title,Vector2(start_pos[0],start_pos[1]))
 	p.flag=initial_flag(id)
+	p.company=CompanyBooks.open()
+	p.strides=Vector2.ZERO
 	p.merge({"gold":32, "food":9, "fame":0, "hunger":0.0, "inside":false, "contract":"", "contract_until":0, "last":"", "updated":0, "return_log":"", "plan_id":OFFLINE_TRAVEL})
 	parties[id] = p
 
@@ -122,7 +131,9 @@ func _spawn(role: String, plan: Array) -> void:
 
 ## All local and remote orders pass through this host check. A location name
 ## must resolve to the authored coordinate, never a position supplied by a peer.
-func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice := 0) -> bool:
+## Company orders require the stamp from the quote actually shown to the
+## traveler. A different offer is rejected even if the new cost is affordable.
+func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice := 0, stamp := -1) -> bool:
 	var p: Dictionary = parties.get(peer,{})
 	if p.is_empty() or p.kind != "player" or not point.is_finite():
 		return false
@@ -133,6 +144,8 @@ func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice
 		return true
 	if p.inside:
 		return false
+	if order in CompanyBooks.ORDERS:
+		return CompanyBooks.execute(self,p,order,site,choice,stamp)
 	match order:
 		"flag":
 			if choice<0 or choice>=FLAG_COUNT:
@@ -184,7 +197,7 @@ func command(peer: int, order: String, point := Vector2.ZERO, site := "", choice
 			p.gold -= price
 			p.food += 2
 			town.stock -= 2
-			_notice(p,"花费 %d 银币，在%s买入两份口粮。" % [price,town.name])
+			CompanyBooks.note(self,p,"在%s买入两份口粮" % town.name,-price)
 			return true
 		"resolve":
 			return _resolve(p,site,choice)
@@ -242,6 +255,8 @@ func _dispatch(p: Dictionary) -> void:
 	elif p.kind == "merchant" and sites[dest].safety < 50 and p.plan.size()>2:
 		p.leg = (p.leg+1)%p.plan.size()
 		dest = p.plan[p.leg]
+	if p.kind=="merchant":
+		p.trade_link=BorderAffairs.crossing(self,p.at,dest)
 	if not _march(p,sites[dest].pos,dest):
 		push_error("Invalid trade leg %s -> %s" % [p.at,dest])
 		p.mode = "blocked"
@@ -256,8 +271,11 @@ func advance() -> void:
 		elif p.id < 0 and p.mode == "idle" and p.wait <= tick:
 			_dispatch(p)
 		elif p.mode == "camp" and p.wait <= tick:
-			p.food = mini(12,p.food+1) if p.food<12 else p.food
+			var gathered:=2 if p.company.tent else 1
+			p.food = mini(12,p.food+gathered) if p.food<12 else p.food
 			p.wait = tick+FORAGE
+		if p.id>0 and not p.company.writ.is_empty():
+			BorderAffairs.expire(self,p)
 		if p.id>0 and not p.contract.is_empty() and tick>=p.contract_until:
 			p.contract = ""
 			_notice(p,"投递期限已过，委托人另寻了信使。")
@@ -270,7 +288,11 @@ func advance() -> void:
 				_offline_step(p)
 				_schedule(p)
 	_tick_events()
+	BorderAffairs.advance(self)
+	if tick%DAY==0:
+		BorderAffairs.daybreak(self)
 	if tick%300 == 0:
+		CompanyBooks.turnover(self)
 		for s: Dictionary in sites.values():
 			var reserve: int = RESERVE[s.kind]
 			if s.stock>reserve or s.safety<50:
@@ -282,8 +304,14 @@ func advance() -> void:
 
 func _step_party(p: Dictionary, seconds := STEP) -> void:
 	var speed := float(SPEED[p.kind])
-	if p.id>0 and p.food==0:
-		speed *= .57
+	if p.id>0:
+		speed *= CompanyBooks.pace(p)
+		if p.food==0:
+			speed *= .57
+	elif p.has("cargo") and p.cargo.phase=="compact":
+		speed *= BorderAffairs.speed(self,p.cargo)
+	elif p.get("trade_link",-1)>=0:
+		speed *= 1.0+TradeCharter.tier(council.ties[p.trade_link])*.12
 	if not p.target.is_empty() and sites[p.target].safety<50:
 		speed *= .8
 	var previous: Vector2 = p.pos
@@ -304,7 +332,7 @@ func _step_party(p: Dictionary, seconds := STEP) -> void:
 	if not offset.is_zero_approx():
 		p.dir = offset.normalized()
 	if p.id>0:
-		p.hunger += traveled
+		p.hunger += CompanyBooks.march(self,p,traveled)
 		if p.hunger>=32.0:
 			p.hunger -= 32.0
 			p.food = maxi(0,p.food-1)
@@ -329,7 +357,8 @@ func _arrive(p: Dictionary) -> void:
 			town.safety = mini(100,town.safety+2)
 			_announce(p.at,p.name+"送来驿报，治安回升。")
 			p.contract = ""
-			_notice(p,"信件送抵%s。获得 18 银币与 3 声望。" % town.name)
+			CompanyBooks.favor(p,town.realm,1)
+			CompanyBooks.note(self,p,"信件送抵%s，声望 +3" % town.name,18)
 		else:
 			_notice(p,"抵达%s" % town.name)
 		return
@@ -339,6 +368,7 @@ func _arrive(p: Dictionary) -> void:
 	p.wait = tick + 35 + absi(p.id)%30
 	match p.kind:
 		"merchant":
+			BorderAffairs.report(self,p.get("trade_link",-1))
 			town.stock = mini(20,town.stock+3)
 		"patrol":
 			town.safety = mini(100,town.safety+6)
@@ -387,6 +417,9 @@ func _send_convoy(town: Dictionary, choice: int) -> void:
 func _receive_convoy(convoy: Dictionary, town: Dictionary) -> void:
 	parties.erase(convoy.id)
 	var cargo: Dictionary = convoy.cargo
+	if cargo.phase=="compact":
+		BorderAffairs.arrive(self,convoy,town)
+		return
 	var effect: Array = IncidentBook.CONSEQUENCES[cargo.phase]
 	town.stock = clampi(town.stock+effect[2],0,20)
 	town.safety = clampi(town.safety+effect[3],0,100)
@@ -423,6 +456,8 @@ func _tick_events() -> void:
 			_send_convoy(town,-1)
 		else:
 			_announce(site,IncidentBook.story(event,town.realm)[2])
+			if council.jobs.size()<2:
+				BorderAffairs.invite(self,site,event.phase,true)
 	var phase:=tick%230
 	if phase not in [0,75,115,155]:
 		return
@@ -466,9 +501,12 @@ func _resolve(p: Dictionary, site: String, choice: int) -> bool:
 	events.erase(site)
 	var result := String(IncidentBook.STORIES[town.realm][2]) if event.phase.is_empty() and choice==0 else String(option[0])
 	_announce(site,"%s · %s" % [p.name,result])
+	CompanyBooks.favor(p,town.realm,3 if choice==0 else (-3 if option[3]<0 else 1))
 	if event.phase.is_empty():
 		_send_convoy(town,choice)
-	_notice(p,"%s　声望 %+d" % [result,option[3]])
+	else:
+		BorderAffairs.invite(self,site,event.phase,choice==1 and option[3]<0)
+	CompanyBooks.note(self,p,"%s　声望 %+d" % [result,option[3]],option[1])
 	return true
 
 
@@ -564,6 +602,8 @@ func sign_in(id: int) -> bool:
 		_offline_step(p)
 	absent.erase(id)
 	parties[id]=p
+	var expired: bool=not p.company.writ.is_empty() and tick>=p.company.writ.until
+	BorderAffairs.expire(self,p)
 	var seconds:=int((tick-p.since)*STEP)
 	var elapsed:="%d 秒" % seconds if seconds<60 else "%d 分" % floori(seconds/60.)
 	var event: String="沿途行军" if p.mode=="march" else ("停航" if GEO.lanes[GEO.index(p.pos)] else "休整")
@@ -572,6 +612,8 @@ func sign_in(id: int) -> bool:
 	elif p.at!="" and p.plan_id==OFFLINE_TRAVEL:
 		event="抵达"+sites[p.at].name
 	p.return_log="离线 %s  ·  %s\n银币 %+d　口粮 %+d　声望 %+d" % [elapsed,event,p.gold-p.left_gold,p.food-p.left_food,p.fame-p.left_fame]
+	if expired:
+		p.return_log+="　运单到期，留货。"
 	_notice(p,p.return_log.replace("\n","　"))
 	for field: String in ["since","off_tick","left_gold","left_food","left_fame","left_mail","wake"]:
 		p.erase(field)
@@ -587,7 +629,7 @@ func record() -> Dictionary:
 		labels[place.id]=place.name
 		values.append(place.stock)
 		values.append(place.safety)
-	return {"tick":tick,"party":parties,"absent":absent,"values":values,"labels":labels,"events":events,"news":news,"next":_next_id,"serial":_serial}
+	return {"tick":tick,"party":parties,"absent":absent,"values":values,"labels":labels,"council":council,"events":events,"news":news,"next":_next_id,"serial":_serial}
 
 
 ## Localized names can change independently of routes and save identity.
@@ -613,7 +655,7 @@ func _relabel(previous: Dictionary) -> void:
 
 ## Apply a compatible record to a fresh, empty world. Restored client slots
 ## are detached once so a restarted host never has phantom online players.
-func restore(data: Dictionary) -> bool:
+func restore(data: Dictionary, legacy := false) -> bool:
 	if not nav.bake():
 		return false
 	if not data.has_all(["tick","party","absent","values","events","news","next","serial"]):
@@ -622,8 +664,18 @@ func restore(data: Dictionary) -> bool:
 		return false
 	if not data.values is PackedByteArray or data.values.size()!=sites.size()*2:
 		return false
-	if data.tick<0 or data.next>=0 or data.serial<0 or data.news.size()>20:
+	if not data.tick is int or not data.next is int or not data.serial is int or data.tick<0 or data.next>=0 or data.serial<0 or data.news.size()>20:
 		return false
+	if legacy:
+		if data.has("council"):
+			return false
+	else:
+		if not data.get("council") is Dictionary or not BorderAffairs.valid(self,data.council,data.party,data.tick):
+			return false
+		council=data.council
+	for index in data.values.size():
+		if data.values[index]>(20 if index%2==0 else 100):
+			return false
 	for key: Variant in data.events:
 		if not sites.has(key) or not data.events[key] is Dictionary:
 			return false
@@ -652,6 +704,13 @@ func restore(data: Dictionary) -> bool:
 			if id>0 and (p.kind!="player" or not p.has_all(["gold","food","inside","fame","contract","contract_until","last","updated","plan_id","hunger"])):
 				return false
 			if id>0:
+				if legacy:
+					if p.has("company") or p.has("strides"):
+						return false
+					p.company=CompanyBooks.open()
+					p.strides=Vector2.ZERO
+				if not CompanyBooks.valid(self,p,data.tick):
+					return false
 				if p.plan_id not in [OFFLINE_REST,OFFLINE_TRAVEL,OFFLINE_MAIL] or (p.contract!="" and not sites.has(p.contract)):
 					return false
 				if not p.has("flag"):
@@ -660,6 +719,8 @@ func restore(data: Dictionary) -> bool:
 					return false
 				if not p.has("return_log"):
 					p.return_log=""
+			if p.has("trade_link") and (not p.trade_link is int or p.trade_link< -1 or p.trade_link>=TradeCharter.LINKS.size() or p.kind!="merchant"):
+				return false
 			if id<0 and not p.has("cargo"):
 				count+=1
 	if count!=CARAVANS.size()+RAIDS.size()+_provinces.size():
